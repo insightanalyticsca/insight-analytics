@@ -342,6 +342,91 @@
           "reason": "volume 50 (source: industry-rss)"
         }
       ]
+    },
+    "insights/the-hidden-costs-of-ai-adoption.html": {
+      "currentTargetTerm": "ai adoption",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-11-29T15:00:30.883Z",
+      "variantHistory": [
+        {
+          "date": "2026-11-29T15:00:30.883Z",
+          "targetTerm": "ai adoption",
+          "termVolume": 100,
+          "titleBefore": "The hidden costs of AI adoption | Insight Analytics",
+          "titleAfter": "AI Adoption: Quantify Hidden Costs | Insight Analytics",
+          "descBefore": "The primary risk of current AI adoption strategies is not technological failure, but the emergence of hidden operational costs that erode operating margin",
+          "descAfter": "Measure the true cost of AI adoption before scaling. Our dashboard isolates hidden operational expenses to protect margins and validate ROI.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/is-your-executive-energy-built-for-the-boardroom.html": {
+      "currentTargetTerm": "capital allocation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-11-29T15:00:30.883Z",
+      "variantHistory": [
+        {
+          "date": "2026-11-29T15:00:30.883Z",
+          "targetTerm": "capital allocation",
+          "termVolume": 100,
+          "titleBefore": "Is your executive energy built for the boardroom? | Insight Analytics",
+          "titleAfter": "Master Capital Allocation Strategy for Boards | Insight Analytics",
+          "descBefore": "The primary risk for executives transitioning to non-executive roles is the misalignment between their operational executive energy and the strategic, over",
+          "descAfter": "Refine your capital allocation framework to drive superior governance. Align executive oversight with strategic resource deployment for measurable fiduciary impact.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/what-to-do-when-your-old-boss-is-your-new-chair.html": {
+      "currentTargetTerm": "capital allocation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-11-29T15:00:30.883Z",
+      "variantHistory": [
+        {
+          "date": "2026-11-29T15:00:30.883Z",
+          "targetTerm": "capital allocation",
+          "termVolume": 100,
+          "titleBefore": "What to do when your old boss is your new chair | Insight Analytics",
+          "titleAfter": "Capital Allocation Risks in CEO-Chair Shifts | Insight Analytics",
+          "descBefore": "The primary governance risk in a CEO-chair transition where the former subordinate assumes the chairmanship is the erosion of independent oversight, which",
+          "descAfter": "Analyze how governance gaps distort capital allocation during CEO-chair transitions. Protect fiduciary duty with independent oversight frameworks.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/a-low-tech-intervention-can-help-migrant-families-survive-the-lean-season.html": {
+      "currentTargetTerm": "capital allocation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-11-29T15:00:30.883Z",
+      "variantHistory": [
+        {
+          "date": "2026-11-29T15:00:30.883Z",
+          "targetTerm": "capital allocation",
+          "termVolume": 100,
+          "titleBefore": "Low-Tech Solution Aids Migrant Families Through Lean Season",
+          "titleAfter": "Capital Allocation: Boosting Farm Output | Insight Analytics",
+          "descBefore": "Insight Analytics reveals that a $90 liquidity injection and low‑tech tools can cut remittance friction, boosting agricultural output by 12% and helping migrant families survive the lean season.",
+          "descAfter": "Optimize capital allocation with low-tech liquidity tools. This strategy cuts remittance friction and raises agricultural output by 12% for migrant families.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/agentic-ai-in-strategic-sourcing-hype-or-hero.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-11-29T15:00:30.883Z",
+      "variantHistory": [
+        {
+          "date": "2026-11-29T15:00:30.883Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 100,
+          "titleBefore": "Agentic AI in Strategic Sourcing: Hype or Hero? Insights",
+          "titleAfter": "AI Implementation: Sourcing ROI | Insight Analytics",
+          "descBefore": "Explore how agentic AI transforms strategic sourcing, delivering double‑digit TCO reductions through advanced analytics, automation, and robust governance.",
+          "descAfter": "Evaluate AI implementation in strategic sourcing. We quantify TCO reductions and governance risks to guide your enterprise adoption strategy.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
     }
   }
 }

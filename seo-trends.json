@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-11-28T15:00:46.838Z",
+  "collectedAt": "2026-11-29T15:00:30.883Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 427,
+  "totalTerms": 421,
   "trends": [
     {
       "term": "ai dashboard",
@@ -274,6 +274,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "world",
+      "volume": 100,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ai dashboard design",
       "volume": 90,
       "source": "google-autocomplete",
@@ -479,12 +485,6 @@
     },
     {
       "term": "financial",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "world",
       "volume": 90,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -748,7 +748,7 @@
       "seed": "fuzzy matching"
     },
     {
-      "term": "energy analytics companies",
+      "term": "energy analytics lab",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "energy analytics"
@@ -916,12 +916,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "tech",
-      "volume": 70,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "financial times",
       "volume": 70,
       "source": "industry-rss",
@@ -982,7 +976,7 @@
       "seed": "fuzzy matching"
     },
     {
-      "term": "energy analytics lab",
+      "term": "energy analytics course",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "energy analytics"
@@ -1150,6 +1144,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "energy",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "iese ranks",
       "volume": 60,
       "source": "industry-rss",
@@ -1216,7 +1216,7 @@
       "seed": "fuzzy matching"
     },
     {
-      "term": "energy analytics course",
+      "term": "energy analytics institute",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "energy analytics"
@@ -1390,6 +1390,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "tech",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "customer",
       "volume": 50,
       "source": "industry-rss",
@@ -1397,18 +1403,6 @@
     },
     {
       "term": "foundation",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "energy",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "leading",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1427,24 +1421,6 @@
     },
     {
       "term": "leaders",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "launch",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "best",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "since",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1498,7 +1474,7 @@
       "seed": "fuzzy matching"
     },
     {
-      "term": "energy analytics institute",
+      "term": "energy analytics kazakhstan",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "energy analytics"
@@ -1666,6 +1642,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "scale",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "needs",
       "volume": 40,
       "source": "industry-rss",
@@ -1690,6 +1672,24 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "leading",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "finance",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "beyond",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ranked",
       "volume": 40,
       "source": "industry-rss",
@@ -1708,13 +1708,19 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "launch",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "chair",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "2024",
+      "term": "china",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1766,12 +1772,6 @@
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "fuzzy matching"
-    },
-    {
-      "term": "energy analytics kazakhstan",
-      "volume": 30,
-      "source": "google-autocomplete",
-      "seed": "energy analytics"
     },
     {
       "term": "time series prediction using lstm",
@@ -1948,25 +1948,19 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "government",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "transforming",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "scale",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "computing",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "india",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1984,7 +1978,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "finance",
+      "term": "plan",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1996,7 +1990,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "beyond",
+      "term": "trade",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2062,7 +2056,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "risk",
+      "term": "firms",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2110,6 +2104,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "welcomes",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "foundation launch",
       "volume": 30,
       "source": "industry-rss",
@@ -2117,6 +2117,12 @@
     },
     {
       "term": "social",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "open",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2146,6 +2152,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "best",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "alumni",
       "volume": 30,
       "source": "industry-rss",
@@ -2153,12 +2165,6 @@
     },
     {
       "term": "research",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "2025",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2182,49 +2188,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "china",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "luxury",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "team",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "test",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "prices",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "best week",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "week",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "week since",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
