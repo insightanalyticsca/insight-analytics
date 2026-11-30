@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-11-29T15:00:30.883Z",
+  "collectedAt": "2026-11-30T18:15:51.256Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 421,
+  "totalTerms": 427,
   "trends": [
     {
       "term": "ai dashboard",
@@ -52,7 +52,7 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence analyst",
+      "term": "business intelligence",
       "volume": 100,
       "source": "google-autocomplete",
       "seed": "business intelligence"
@@ -130,7 +130,7 @@
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi",
+      "term": "ai roi cung se khac lyrics",
       "volume": 100,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -142,7 +142,7 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation",
+      "term": "ai implementation consultant",
       "volume": 100,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -214,7 +214,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership council",
+      "term": "executive leadership",
       "volume": 100,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -250,12 +250,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "2026",
-      "volume": 100,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "business",
       "volume": 100,
       "source": "industry-rss",
@@ -274,12 +268,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "world",
-      "volume": 100,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "ai dashboard design",
       "volume": 90,
       "source": "google-autocomplete",
@@ -292,13 +280,13 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence",
+      "term": "business intelligence analyst",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline meaning",
+      "term": "data pipeline architecture",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -322,7 +310,7 @@
       "seed": "ai power automate"
     },
     {
-      "term": "fuzzy matching excel",
+      "term": "fuzzy matching algorithms",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "fuzzy matching"
@@ -364,13 +352,13 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy jobs",
+      "term": "ai strategy for legal leaders",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi cung se khac lyrics",
+      "term": "ai roi",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -382,13 +370,13 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation jobs",
+      "term": "ai implementation",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "ai implementation"
     },
     {
-      "term": "cost optimization hub",
+      "term": "cost optimization meaning",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "cost optimization"
@@ -454,7 +442,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership",
+      "term": "executive leadership council",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -484,7 +472,19 @@
       "seed": "change management"
     },
     {
+      "term": "2026",
+      "volume": 90,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "financial",
+      "volume": 90,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "world",
       "volume": 90,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -502,13 +502,13 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence analyst salary",
+      "term": "business intelligence analyst jobs",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline tools",
+      "term": "data pipeline meaning",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -532,7 +532,7 @@
       "seed": "ai power automate"
     },
     {
-      "term": "fuzzy matching meaning",
+      "term": "fuzzy matching excel",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "fuzzy matching"
@@ -574,13 +574,13 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy certificate",
+      "term": "ai strategy and leadership program",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi conference",
+      "term": "ai roi calculator",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -592,13 +592,13 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation specialist",
+      "term": "ai implementation jobs",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "ai implementation"
     },
     {
-      "term": "cost optimization meaning",
+      "term": "cost optimization hub",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "cost optimization"
@@ -652,13 +652,13 @@
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance jobs",
+      "term": "climate finance fellowship",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance jobs",
+      "term": "corporate governance an international review",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "corporate governance"
@@ -688,7 +688,7 @@
       "seed": "organizational culture"
     },
     {
-      "term": "change management meaning",
+      "term": "change management process",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "change management"
@@ -700,7 +700,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard examples",
+      "term": "ai dashboard builder",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -712,13 +712,13 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence analyst jobs",
+      "term": "business intelligence analyst salary",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "business intelligence"
     },
     {
-      "term": "data pipelines examples",
+      "term": "data pipeline system design",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -784,13 +784,13 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy game",
+      "term": "ai strategy jobs",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi calculator",
+      "term": "ai roi conference",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -802,7 +802,7 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation consultant",
+      "term": "ai implementation specialist",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -820,7 +820,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management framework",
+      "term": "risk management ucsf",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -856,19 +856,19 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions meaning",
+      "term": "carbon emissions by industry",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance columbia",
+      "term": "climate finance jobs",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance an international review",
+      "term": "corporate governance jobs",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "corporate governance"
@@ -892,13 +892,13 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture theory",
+      "term": "organizational culture examples",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management process",
+      "term": "change management meaning",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "change management"
@@ -916,6 +916,18 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "four",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "tech",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "financial times",
       "volume": 70,
       "source": "industry-rss",
@@ -928,7 +940,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard builder",
+      "term": "ai dashboard examples",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -946,7 +958,7 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline architecture",
+      "term": "data pipelines examples",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -970,7 +982,7 @@
       "seed": "ai power automate"
     },
     {
-      "term": "fuzzy matching algorithms",
+      "term": "fuzzy matching meaning",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "fuzzy matching"
@@ -1012,7 +1024,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy consulting",
+      "term": "ai strategy certificate",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -1030,13 +1042,13 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation companies",
+      "term": "ai implementation consultant salary",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "ai implementation"
     },
     {
-      "term": "cost optimization hub aws",
+      "term": "cost optimization hub pricing",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "cost optimization"
@@ -1084,25 +1096,25 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions data centers",
+      "term": "carbon emissions meaning",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance fellowship",
+      "term": "climate finance columbia",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance awards 2026",
+      "term": "corporate governance law",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership team",
+      "term": "executive leadership certificate",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -1120,31 +1132,19 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture examples",
+      "term": "organizational culture theory",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management jobs",
+      "term": "change management frameworks",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "change management"
     },
     {
       "term": "economics",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "four",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "energy",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1162,12 +1162,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "8217",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "ai dashboard ideas",
       "volume": 50,
       "source": "google-autocomplete",
@@ -1180,13 +1174,13 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence engineer",
+      "term": "business intelligence specialist",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline engineer",
+      "term": "data pipeline tools",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -1252,7 +1246,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy courses",
+      "term": "ai strategy game",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -1270,13 +1264,13 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation certification",
+      "term": "ai implementation companies",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "ai implementation"
     },
     {
-      "term": "cost optimization hub pricing",
+      "term": "cost optimization hub aws",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "cost optimization"
@@ -1288,7 +1282,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management salary",
+      "term": "risk management framework",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1336,13 +1330,13 @@
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance law",
+      "term": "corporate governance institute",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership certificate",
+      "term": "executive leadership team",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -1366,13 +1360,19 @@
       "seed": "organizational culture"
     },
     {
-      "term": "change management models",
+      "term": "change management jobs",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "change management"
     },
     {
       "term": "growth",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "make",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1390,19 +1390,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "tech",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "customer",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "foundation",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "energy",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1420,7 +1414,31 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "leaders",
+      "term": "data",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "launch",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "8217",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chair",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "stocks",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1444,7 +1462,7 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline diagram",
+      "term": "data pipeline engineer",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -1510,7 +1528,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy and leadership program",
+      "term": "ai strategy consulting",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -1528,7 +1546,7 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation specialist salary",
+      "term": "ai implementation certification",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -1546,7 +1564,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management insurance",
+      "term": "risk management salary",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1564,7 +1582,7 @@
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management salary",
+      "term": "treasury management officer",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -1582,7 +1600,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions definition",
+      "term": "carbon emissions data centers",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1594,7 +1612,7 @@
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance awards",
+      "term": "corporate governance certification",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "corporate governance"
@@ -1618,22 +1636,16 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture is best described as",
+      "term": "organizational culture synonym",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management framework",
+      "term": "change management models",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "change management"
-    },
-    {
-      "term": "make",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
     },
     {
       "term": "building",
@@ -1642,7 +1654,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "scale",
+      "term": "customer",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1678,13 +1690,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "finance",
+      "term": "retail",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "beyond",
+      "term": "leaders",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "programs",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1708,19 +1726,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "launch",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chair",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "china",
+      "term": "since",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1738,7 +1744,7 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence tools",
+      "term": "business intelligence engineer",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "business intelligence"
@@ -1798,7 +1804,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy for business leaders",
+      "term": "ai strategy courses",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -1810,13 +1816,13 @@
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption by country",
+      "term": "ai adoption statistics",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation engineer",
+      "term": "ai implementation specialist salary",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -1834,7 +1840,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management association",
+      "term": "risk management insurance",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1846,13 +1852,13 @@
       "seed": "mergers acquisitions"
     },
     {
-      "term": "capital allocation partners",
+      "term": "capital allocation book",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management simmons bank",
+      "term": "treasury management specialist salary",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -1870,13 +1876,13 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions calculator",
+      "term": "carbon emissions definition",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance llc",
+      "term": "climate finance solutions careers",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "climate finance"
@@ -1888,7 +1894,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership solutions",
+      "term": "executive leadership meaning",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -1906,16 +1912,28 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture synonym",
+      "term": "organizational culture assessment instrument (ocai)",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management strategies",
+      "term": "change management books",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "change management"
+    },
+    {
+      "term": "operations",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "designing",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
     },
     {
       "term": "next",
@@ -1948,19 +1966,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "government",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "transforming",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "computing",
+      "term": "scale",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1978,19 +1990,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "plan",
+      "term": "finance",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "america",
+      "term": "beyond",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "trade",
+      "term": "planning",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2002,31 +2014,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "retail",
+      "term": "market",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "brand",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "changing",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "does",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "nvidia",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2044,19 +2038,31 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "data",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "challenges",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "firms",
+      "term": "jensen",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "jensen huang",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "huang",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "rise",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2098,13 +2104,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "management",
+      "term": "jobs",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "welcomes",
+      "term": "management",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2122,18 +2128,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "open",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "programs",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "according",
       "volume": 30,
       "source": "industry-rss",
@@ -2141,12 +2135,6 @@
     },
     {
       "term": "according financial",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "iese 8217",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2170,7 +2158,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "market",
+      "term": "2025",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2182,13 +2170,61 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "campus",
+      "term": "team",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "team",
+      "term": "nvidia",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "black",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "black friday",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "friday",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "supply",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "supply chains",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chains",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "month",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "venezuela",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2206,13 +2242,13 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence meaning",
+      "term": "business intelligence analyst snowflake",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline design",
+      "term": "data pipeline diagram",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -2260,7 +2296,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy cornell",
+      "term": "ai strategy for business leaders",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -2272,13 +2308,13 @@
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption statistics",
+      "term": "ai adoption specialist salary",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation specialist jobs",
+      "term": "ai implementation engineer",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -2296,7 +2332,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management plan",
+      "term": "risk management solutions",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2308,13 +2344,13 @@
       "seed": "mergers acquisitions"
     },
     {
-      "term": "capital allocation book",
+      "term": "capital allocation line and efficient frontier",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management specialist salary",
+      "term": "treasury management salary",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -2332,25 +2368,25 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by year",
+      "term": "carbon emissions calculator",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance solutions careers",
+      "term": "climate finance masters",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance certification",
+      "term": "corporate governance structure",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership meaning",
+      "term": "executive leadership development program",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2368,13 +2404,13 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument (ocai)",
+      "term": "organizational culture vs climate",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management plan",
+      "term": "change management curve",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "change management"
@@ -2392,19 +2428,19 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence developer salary",
+      "term": "business intelligence data analyst openx",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline icon",
+      "term": "data pipeline etl",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "data pipeline"
     },
     {
-      "term": "data lineage in databricks",
+      "term": "data lineage pronunciation",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "data lineage"
@@ -2446,7 +2482,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy roles",
+      "term": "ai strategy consultant jobs",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -2458,13 +2494,13 @@
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption specialist jobs",
+      "term": "ai adoption metrics",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation consultant jobs",
+      "term": "ai implementation business",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -2482,7 +2518,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management process",
+      "term": "risk management plan",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2494,13 +2530,13 @@
       "seed": "mergers acquisitions"
     },
     {
-      "term": "capital allocation line and efficient frontier",
+      "term": "capital allocation model",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management officer",
+      "term": "treasury management products",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -2518,25 +2554,25 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions from ai",
+      "term": "carbon emissions by year",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance masters",
+      "term": "climate finance degree",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance institute",
+      "term": "corporate governance documents",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership institute",
+      "term": "executive leadership solutions",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2554,13 +2590,13 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture vs climate",
+      "term": "organizational culture is best described as",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management jobs remote",
+      "term": "change management plan",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "change management"
