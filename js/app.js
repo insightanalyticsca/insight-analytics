@@ -862,5 +862,55 @@
       } catch(e) {}
       new Image().src = BEACON_EP + '?op=beacon&page=' + encodeURIComponent(window.location.pathname) + '&site=main&uid=' + encodeURIComponent(visitorUid) + '&cb=' + Date.now();
     }
+
+    // ─── Click tracking for internal product/demo links ───────────────
+    // When a visitor clicks a link from an insight article to a demo,
+    // dashboard, or other product page, fire a beacon with a special
+    // page value: click:source-path→destination-path
+    // This lets us see which articles drive the most demo click-throughs.
+    (function() {
+      function trackClick(e) {
+        var link = e.target.closest('a');
+        if (!link) return;
+        var href = link.getAttribute('href') || '';
+        if (!href) return;
+        // Only track internal links to demos/dashboards/product pages
+        var isProductLink = href.indexOf('/demos/') === 0 ||
+                            href.indexOf('/dashboards-preview/') === 0 ||
+                            href.indexOf('/solutions-showcase/') === 0 ||
+                            (href.indexOf('insightanalyticsca.github.io/dashboards/') !== -1);
+        // Also track contextual-link and internal-product-link class links
+        if (!isProductLink && link.className &&
+            (link.className.indexOf('internal-product-link') !== -1 ||
+             link.className.indexOf('contextual-link') !== -1)) {
+          isProductLink = true;
+        }
+        if (!isProductLink) return;
+
+        // Build the click tracking page value
+        var source = window.location.pathname;
+        var dest = href;
+        // Normalize: strip protocol+host for external links
+        if (dest.indexOf('https://insightanalyticsca.github.io') === 0) {
+          dest = dest.replace('https://insightanalyticsca.github.io', '');
+        }
+        // Strip query strings
+        dest = dest.split('?')[0].split('#')[0];
+        var clickPage = 'click:' + source + '→' + dest;
+
+        // Fire beacon — use sendBeacon if available (survives page navigation)
+        var uid = '';
+        try { uid = localStorage.getItem('ia-visitor-uid') || ''; } catch(e) {}
+        var beaconUrl = BEACON_EP + '?op=beacon&page=' + encodeURIComponent(clickPage) + '&site=main&uid=' + encodeURIComponent(uid) + '&cb=' + Date.now();
+        try {
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(beaconUrl);
+          } else {
+            new Image().src = beaconUrl;
+          }
+        } catch(e) {}
+      }
+      document.addEventListener('click', trackClick, true);
+    })();
   })();
 })();
