@@ -1149,7 +1149,7 @@
       Frequently Asked Questions
       <i class="fas fa-arrow-right" aria-hidden="true" style="font-size:0.7rem;"></i>
     </a>
-    <button onclick="var d=document.getElementById('seo-insights');if(d){d.open=!d.open;this.querySelector('.arrow').textContent=d.open?'\u25BE':'\u25B8'}" style="display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border:1px solid var(--border);border-radius:999px;font-size:0.85rem;font-weight:600;color:var(--text-muted);background:transparent;cursor:pointer;transition:all .2s ease;margin-left:12px;font-family:inherit;">
+    <button onclick="var d=document.getElementById('seo-insights');if(d){var show=d.style.display==='none';d.style.display=show?'block':'none';this.querySelector('.arrow').textContent=show?'\u25BE':'\u25B8'}" style="display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border:1px solid var(--border);border-radius:999px;font-size:0.85rem;font-weight:600;color:var(--text-muted);background:transparent;cursor:pointer;transition:all .2s ease;margin-left:12px;font-family:inherit;">
       <i class="fas fa-lightbulb" aria-hidden="true"></i>
       AI Insights
       <span class="arrow">▸</span>
@@ -1159,7 +1159,7 @@
   <!-- ============================ FOOTER ============================ -->
   
 <!-- SEO: Latest articles list (collapsed, crawlable by Google, invisible by default) -->
-<details id="seo-insights" style="max-width:760px;margin:0 auto 20px;padding:0 24px;font-size:.85rem;color:var(--text)">
+<div id="seo-insights" style="display:none;max-width:760px;margin:0 auto 20px;padding:0 24px;font-size:.85rem;color:var(--text)">
 <ul style="margin:8px 0 0;padding-left:20px;line-height:1.6">
 <li><a href="/insights/nsa-advises-immediate-transition-to-post-quantum-cryptography">NSA Advises Immediate Transition to Post-Quantum Cryptography</a> — Corporate Governance. The NSA has issued an urgent advisory for National Security Systems operators to immediately acceler</li>
 <li><a href="/insights/your-legacy-as-ceo-is-what-happens-after-you-leave">Your legacy as CEO is what happens after you leave</a> — Corporate Governance. Quantify capital allocation efficiency to mitigate succession risk. Our dashboard links governance d</li>
@@ -1175,7 +1175,7 @@
 <li><a href="/insights/why-cfos-need-to-become-keepers-of-culture">Why CFOs need to become “keepers of culture”</a> — Executive Strategy. Explore how modern CFOs are shifting from pure financial stewards to cultural custodians, driving ta</li>
 </ul>
 <p style="margin:12px 0 0;text-align:right"><a href="/insights/" style="color:var(--accent,#6366f1);text-decoration:none;font-weight:600;font-size:.85rem">View all insights →</a></p>
-</details>
+</div>
 <footer class="footer">
     <div class="container">
       <div class="footer-top">
