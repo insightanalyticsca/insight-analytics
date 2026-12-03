@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-02T01:05:23.584Z",
+  "collectedAt": "2026-12-03T06:10:22.057Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 428,
+  "totalTerms": 425,
   "trends": [
     {
       "term": "ai dashboard",
@@ -244,13 +244,19 @@
       "seed": "change management"
     },
     {
-      "term": "world",
+      "term": "global",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "global",
+      "term": "value",
+      "volume": 100,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "world",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -478,12 +484,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "2026",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "future",
       "volume": 90,
       "source": "industry-rss",
@@ -700,7 +700,7 @@
       "seed": "change management"
     },
     {
-      "term": "value",
+      "term": "2026",
       "volume": 80,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -910,10 +910,16 @@
       "seed": "organizational culture"
     },
     {
-      "term": "change management jobs",
+      "term": "change management process",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "change management"
+    },
+    {
+      "term": "agentic",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
     },
     {
       "term": "financial times",
@@ -1120,19 +1126,19 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture examples",
+      "term": "organizational culture assessment instrument",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "organizational culture"
     },
     {
-      "term": "change management process",
+      "term": "change management jobs",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "change management"
     },
     {
-      "term": "supply",
+      "term": "trade",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1151,6 +1157,12 @@
     },
     {
       "term": "tech",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "leading",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1360,7 +1372,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument",
+      "term": "organizational culture synonym",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1372,25 +1384,19 @@
       "seed": "change management"
     },
     {
-      "term": "agentic",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "leaders",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "work",
+      "term": "supply",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "building",
+      "term": "work",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1414,19 +1420,13 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "human",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "leadership",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "management",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "data",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1636,7 +1636,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture synonym",
+      "term": "organizational culture is best described as",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1646,12 +1646,6 @@
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "change management"
-    },
-    {
-      "term": "model",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
     },
     {
       "term": "lessons",
@@ -1678,7 +1672,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "scale",
+      "term": "japan",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "building",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1696,19 +1696,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "leading",
+      "term": "finance",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "human",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "digital",
+      "term": "data",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1726,6 +1720,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "management",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "chair",
       "volume": 40,
       "source": "industry-rss",
@@ -1738,31 +1738,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "market",
+      "term": "research",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "changing",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "team",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "warren",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "warren buffett",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "buffett",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1948,7 +1936,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture is best described as",
+      "term": "organizational culture assessment instrument (ocai)",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1960,13 +1948,19 @@
       "seed": "change management"
     },
     {
-      "term": "operating",
+      "term": "supply chain",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "operating model",
+      "term": "chain",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "north",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1979,6 +1973,18 @@
     },
     {
       "term": "matters",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "built",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "2027",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2014,12 +2020,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "banking",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "navigating",
       "volume": 30,
       "source": "industry-rss",
@@ -2044,12 +2044,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "finance",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "beyond",
       "volume": 30,
       "source": "industry-rss",
@@ -2068,25 +2062,25 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "partner",
+      "term": "visibility",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "strategy",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "build",
+      "term": "systems",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "crisis",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "capital",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2104,7 +2098,25 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "investors",
+      "term": "digital",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "jensen",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "jensen huang",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "huang",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2176,31 +2188,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "best",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "million",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "alumni",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "research",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "changing",
+      "term": "market",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2218,25 +2212,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "trump",
+      "term": "blind",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply chains",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chains",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "dies",
+      "term": "nvidia",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2416,7 +2398,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument (ocai)",
+      "term": "organizational culture types",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -2596,7 +2578,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture types",
+      "term": "organizational culture in nursing",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "organizational culture"
