@@ -179,7 +179,7 @@ const postHTML = `<!DOCTYPE html>
 <div class="article-eyebrow">${escHtml(String(p.category))}</div>
 <h1>${escHtml(cleanTitle)}</h1>
 <div class="article-meta"><span>Insight Analytics</span><span class="sep">·</span><span>${new Date(dateStr).toLocaleDateString("en-US", {month:"short",day:"numeric",year:"numeric"})}</span><span class="sep">·</span><span>${readTime} min read</span></div>
-<div style="margin-top:14px;font-size:.8rem;color:var(--text-muted);line-height:1.5"><a href="/insights/" style="color:var(--accent);text-decoration:none;font-weight:600">Analyst-grade executive briefings</a> on AI implementation, governance, markets & supply chain — sourced from Gartner, McKinsey, BCG, HBR and NSA advisories. Part of the <a href="/insights/" style="color:var(--accent);text-decoration:none;font-weight:600">AI Insights series</a>.</div>
+<div style="margin-top:14px;font-size:.8rem;color:var(--text-muted);line-height:1.5"><div style="margin-bottom:6px"><a href="/insights/" style="color:var(--accent);text-decoration:none;font-weight:600">Part of the AI Insights series</a> — analyst-grade executive briefings on AI implementation, governance, markets & supply chain, sourced from Gartner, McKinsey, BCG, HBR and NSA advisories.</div><div>Brought to you by <a href="https://insight-analytics.ca/" style="color:var(--accent);text-decoration:none;font-weight:600">Insight Analytics</a> — executive advisory in data, AI dashboards & supply-chain automation.</div></div>
 </div>
 </section>
 <section class="article-body" style="max-width:720px;margin:0 auto;padding:48px 24px 64px;">
@@ -253,5 +253,42 @@ const newUrl = `  <url>
 sitemap = sitemap.replace('</urlset>', newUrl + '</urlset>');
 writeFileSync(sitemapPath, sitemap);
 console.log('✅ sitemap.xml updated');
+
+// ── Insert entry at TOP of homepage "AI Insights" segment ───────────────
+// The homepage has a collapsible, crawlable #seo-insights <ul> listing the
+// latest articles (capped at 12). Insert the new one first; trim overflow.
+const homepagePath = join(REPO_ROOT, 'index.html');
+let homeHTML = readFileSync(homepagePath, 'utf-8');
+const seoDiv = '<div id="seo-insights"';
+const seoIdx = homeHTML.indexOf(seoDiv);
+const ulMarker = '<ul style="margin:8px 0 0;padding-left:20px;line-height:1.6">';
+const ulIdx = homeHTML.indexOf(ulMarker, seoIdx >= 0 ? seoIdx : 0);
+if (seoIdx < 0 || ulIdx < 0) {
+  console.error('FATAL: homepage seo-insights list not found in index.html — homepage NOT updated (article + card were written; investigate before committing)');
+  process.exit(4);
+}
+if (homeHTML.indexOf('href="/insights/' + slug + '"', seoIdx) >= 0) {
+  console.error('FATAL: homepage seo-insights already links /insights/' + slug + ' — duplicate');
+  process.exit(3);
+}
+// Excerpt: plain text of the body, word-boundary truncated ~140 chars.
+const plainExcerpt = decodeEntities(bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+let excerpt = plainExcerpt.slice(0, 140);
+const cut = excerpt.lastIndexOf(' ');
+if (cut > 60) excerpt = excerpt.slice(0, cut);
+const homeLi = `<li><a href="/insights/${slug}">${escHtml(cleanTitle)}</a> — ${escHtml(String(p.category))}. ${escHtml(excerpt)}</li>\n`;
+homeHTML = homeHTML.slice(0, ulIdx + ulMarker.length) + '\n' + homeLi + homeHTML.slice(ulIdx + ulMarker.length);
+// Cap the list at 12 entries: drop oldest overflow from the end of the ul.
+const ulStart = homeHTML.indexOf(ulMarker, seoIdx) + ulMarker.length;
+const ulEnd = homeHTML.indexOf('</ul>', ulStart);
+let listSeg = homeHTML.slice(ulStart, ulEnd);
+const liCount = (listSeg.match(/<li>/g) || []).length;
+if (liCount > 12) {
+  const lis = listSeg.split(/(?=<li>)/).filter(s => s.includes('<li>'));
+  listSeg = lis.slice(0, 12).join('');
+}
+homeHTML = homeHTML.slice(0, ulStart) + listSeg + homeHTML.slice(ulEnd);
+writeFileSync(homepagePath, homeHTML);
+console.log('✅ homepage index.html seo-insights: entry inserted at top (' + liCount + ' entries after trim)');
 
 console.log('\nDONE ' + JSON.stringify({ slug, title: cleanTitle, category: p.category, source: p.sourceName, words, readTime }));
