@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-03T06:10:22.057Z",
+  "collectedAt": "2026-12-04T14:19:00.995Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 425,
+  "totalTerms": 420,
   "trends": [
     {
       "term": "ai dashboard",
@@ -245,12 +245,6 @@
     },
     {
       "term": "global",
-      "volume": 100,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "value",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -478,7 +472,19 @@
       "seed": "change management"
     },
     {
-      "term": "europe",
+      "term": "2026",
+      "volume": 90,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "value",
+      "volume": 90,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "executive",
       "volume": 90,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -640,7 +646,7 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience certificate",
+      "term": "supply chain resilience examples",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
@@ -698,18 +704,6 @@
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "change management"
-    },
-    {
-      "term": "2026",
-      "volume": 80,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "executive",
-      "volume": 80,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
     },
     {
       "term": "ai dashboard generator",
@@ -826,7 +820,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis formula",
+      "term": "profitability analysis template",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -856,7 +850,7 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience examples",
+      "term": "supply chain resilience certificate",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
@@ -916,7 +910,7 @@
       "seed": "change management"
     },
     {
-      "term": "agentic",
+      "term": "data",
       "volume": 70,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1024,7 +1018,7 @@
       "seed": "ai strategy"
     },
     {
-      "term": "ai rồi cũng sẽ khác",
+      "term": "ai roi study",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -1048,7 +1042,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis template",
+      "term": "profitability analysis in sap",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -1126,7 +1120,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument",
+      "term": "organizational culture examples",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1138,13 +1132,19 @@
       "seed": "change management"
     },
     {
-      "term": "trade",
+      "term": "agentic",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "next",
+      "term": "supply",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "europe",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1162,7 +1162,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "leading",
+      "term": "market",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1270,7 +1270,7 @@
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi study",
+      "term": "ai rồi cũng sẽ khác",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -1288,13 +1288,13 @@
       "seed": "ai implementation"
     },
     {
-      "term": "cost optimization hub pricing",
+      "term": "cost optimization strategies",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis in sap",
+      "term": "profitability analysis formula",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -1330,7 +1330,7 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy pdf",
+      "term": "sustainability strategy consultant",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -1372,7 +1372,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture synonym",
+      "term": "organizational culture assessment instrument",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1384,13 +1384,43 @@
       "seed": "change management"
     },
     {
+      "term": "changing",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "leaders",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply",
+      "term": "supply chain",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chain",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "next",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "economics",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "intelligence",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1408,25 +1438,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "power",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "role",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "human",
+      "term": "leading",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "leadership",
+      "term": "management",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1444,7 +1468,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard generator free",
+      "term": "jobs",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "ai dashboard ui",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -1552,7 +1582,7 @@
       "seed": "ai implementation"
     },
     {
-      "term": "cost optimization strategies",
+      "term": "cost optimization hub pricing",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "cost optimization"
@@ -1594,7 +1624,7 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy consultant",
+      "term": "sustainability strategy pdf",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -1636,7 +1666,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture is best described as",
+      "term": "organizational culture synonym",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1648,7 +1678,7 @@
       "seed": "change management"
     },
     {
-      "term": "lessons",
+      "term": "matters",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1660,25 +1690,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "economics",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "intelligence",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "japan",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "building",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "needs",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1696,13 +1714,19 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "power",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "finance",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "data",
+      "term": "challenges",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1715,12 +1739,6 @@
     },
     {
       "term": "world financial",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "management",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1744,19 +1762,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "changing",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "team",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard ui",
+      "term": "ai dashboard generator free",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -1864,7 +1876,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management plan",
+      "term": "risk management association",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1936,7 +1948,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument (ocai)",
+      "term": "organizational culture is best described as",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1948,13 +1960,25 @@
       "seed": "change management"
     },
     {
-      "term": "supply chain",
+      "term": "update",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "chain",
+      "term": "operating",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "operating model",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "model",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1972,19 +1996,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "matters",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "built",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "2027",
+      "term": "lessons",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2008,25 +2020,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "customer",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "needs",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "navigating",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "opportunity",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2038,37 +2032,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "healthcare",
+      "term": "agents",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "beyond",
+      "term": "turn",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "planning",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "advantage",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "visibility",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "systems",
+      "term": "trust",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2080,13 +2056,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "capital",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "challenges",
+      "term": "human",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2104,25 +2074,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "jensen",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "jensen huang",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "huang",
+      "term": "investors",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "programs",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "leadership",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2194,7 +2158,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "market",
+      "term": "support",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2206,19 +2170,25 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "china",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "blind",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "nvidia",
+      "term": "trump",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "jobs data",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "says",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2242,13 +2212,13 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline design",
+      "term": "data pipeline etl",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "data pipeline"
     },
     {
-      "term": "data lineage map",
+      "term": "data lineage document",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "data lineage"
@@ -2326,7 +2296,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management association",
+      "term": "risk management plan",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2350,13 +2320,13 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience synonym",
+      "term": "supply chain resilience adalah",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy diagram",
+      "term": "sustainability strategy intern",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -2398,7 +2368,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture types",
+      "term": "organizational culture assessment instrument (ocai)",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -2428,13 +2398,13 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline etl",
+      "term": "data pipeline design",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "data pipeline"
     },
     {
-      "term": "data lineage document",
+      "term": "data lineage map",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "data lineage"
@@ -2470,7 +2440,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy roles",
+      "term": "ai strategy for legal leaders",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -2530,19 +2500,19 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience adalah",
+      "term": "supply chain resilience synonym",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy intern",
+      "term": "sustainability strategy diagram",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions from ai",
+      "term": "carbon emissions of ai",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -2560,7 +2530,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership meaning",
+      "term": "executive leadership solutions",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2578,7 +2548,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture in nursing",
+      "term": "organizational culture types",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "organizational culture"
