@@ -1,0 +1,6 @@
+{
+  "lastRunAt": null,
+  "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
+  "published": [],
+  "log": []
+}
