@@ -764,7 +764,50 @@ No H2 headers. No bullet lists. No preamble like "Here is the summary". No news-
       writeFileSync(indexPath, indexHTML);
       console.log('  ✅ Updated insights/index.html');
     }
-    
+
+    // ── 3b. Feature the new articles on the homepage AI Insights segment ──
+    // index.html (site root) has a collapsible, crawlable #seo-insights <ul>
+    // listing the latest articles (capped at 12). Insert the new posts at
+    // the top so the homepage mirrors the /insights page recency order.
+    try {
+      const homepagePath = join(REPO_ROOT, 'index.html');
+      let homeHTML = readFileSync(homepagePath, 'utf-8');
+      const seoDivIdx = homeHTML.indexOf('<div id="seo-insights"');
+      const ulMarker = '<ul style="margin:8px 0 0;padding-left:20px;line-height:1.6">';
+      const ulIdx = homeHTML.indexOf(ulMarker, seoDivIdx >= 0 ? seoDivIdx : 0);
+      if (seoDivIdx < 0 || ulIdx < 0) {
+        console.log('  ⚠️ homepage seo-insights list not found — homepage not updated (non-fatal)');
+      } else {
+        const homeLis = generated.map(post => {
+          // Excerpt from the generated article's meta description.
+          let excerpt = '';
+          try {
+            const art = readFileSync(join(REPO_ROOT, 'insights', post.slug + '.html'), 'utf-8');
+            const dm = art.match(/<meta name="description" content="([^"]*)"/);
+            if (dm) excerpt = dm[1];
+          } catch (e) {}
+          if (excerpt.length > 150) {
+            const cut = excerpt.slice(0, 150).lastIndexOf(' ');
+            if (cut > 60) excerpt = excerpt.slice(0, cut);
+          }
+          const t = post.title.replace(/&#8217;/g, "'").replace(/&#8216;/g, "'").replace(/&amp;/g, '&').replace(/&#8211;/g, '-');
+          return `<li><a href="/insights/${post.slug}">${escHtml(t)}</a> — ${escHtml(post.category)}. ${escHtml(excerpt)}</li>`;
+        }).join('\n');
+        homeHTML = homeHTML.slice(0, ulIdx + ulMarker.length) + '\n' + homeLis + '\n' + homeHTML.slice(ulIdx + ulMarker.length);
+        // Cap the list at 12 entries: drop oldest overflow from the end.
+        const ulStart = homeHTML.indexOf(ulMarker, seoDivIdx) + ulMarker.length;
+        const ulEnd = homeHTML.indexOf('</ul>', ulStart);
+        let listSeg = homeHTML.slice(ulStart, ulEnd);
+        const lis = listSeg.split(/(?=<li>)/).filter(s => s.includes('<li>'));
+        if (lis.length > 12) listSeg = lis.slice(0, 12).join('');
+        homeHTML = homeHTML.slice(0, ulStart) + listSeg + homeHTML.slice(ulEnd);
+        writeFileSync(homepagePath, homeHTML);
+        console.log('  ✅ Updated homepage index.html seo-insights (newest first, capped at 12)');
+      }
+    } catch (e) {
+      console.log('  ⚠️ homepage update failed (non-fatal): ' + e.message);
+    }
+
     // ── 4. Update sitemap.xml ──
     console.log('\n--- Updating sitemap.xml ---');
     const sitemapPath = join(REPO_ROOT, 'sitemap.xml');
