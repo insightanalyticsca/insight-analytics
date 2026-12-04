@@ -546,6 +546,7 @@ function generateBlogPostHTML({ title, body, category, sourceUrl, sourceName, ke
 <div class="article-eyebrow">${escHtml(category)}</div>
 <h1>${escHtml(title)}</h1>
 <div class="article-meta"><span>Insight Analytics</span><span class="sep">·</span><span>${new Date(dateStr).toLocaleDateString("en-US", {month:"short",day:"numeric",year:"numeric"})}</span><span class="sep">·</span><span>${readTime} min read</span></div>
+<div style="margin-top:14px;font-size:.8rem;color:var(--text-muted);line-height:1.5"><a href="/insights/" style="color:var(--accent);text-decoration:none;font-weight:600">Analyst-grade executive briefings</a> on AI implementation, governance, markets & supply chain — sourced from Gartner, McKinsey, BCG, HBR and NSA advisories. Part of the <a href="/insights/" style="color:var(--accent);text-decoration:none;font-weight:600">AI Insights series</a>.</div>
 </div>
 </section>
 <section class="article-body" style="max-width:720px;margin:0 auto;padding:48px 24px 64px;">
