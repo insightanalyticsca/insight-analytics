@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-04T14:19:00.995Z",
+  "collectedAt": "2026-12-05T15:10:50.461Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 420,
+  "totalTerms": 421,
   "trends": [
     {
       "term": "ai dashboard",
@@ -244,6 +244,12 @@
       "seed": "change management"
     },
     {
+      "term": "value",
+      "volume": 100,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "global",
       "volume": 100,
       "source": "industry-rss",
@@ -256,7 +262,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "business",
+      "term": "future",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -478,25 +484,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "value",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "executive",
       "volume": 90,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "future",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "financial",
+      "term": "business",
       "volume": 90,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -706,6 +700,12 @@
       "seed": "change management"
     },
     {
+      "term": "financial",
+      "volume": 80,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ai dashboard generator",
       "volume": 70,
       "source": "google-autocomplete",
@@ -910,7 +910,7 @@
       "seed": "change management"
     },
     {
-      "term": "data",
+      "term": "supply",
       "volume": 70,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1138,7 +1138,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply",
+      "term": "supply chain",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chain",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "growth",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1150,19 +1162,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "four",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "tech",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "market",
+      "term": "finance",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "management",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1396,18 +1408,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply chain",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chain",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "next",
       "volume": 50,
       "source": "industry-rss",
@@ -1432,6 +1432,18 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "four",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "building",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "foundation",
       "volume": 50,
       "source": "industry-rss",
@@ -1450,7 +1462,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "management",
+      "term": "faculty",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1468,13 +1480,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "jobs",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "ai dashboard ui",
+      "term": "ai dashboard generator free",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -1678,19 +1684,19 @@
       "seed": "change management"
     },
     {
-      "term": "matters",
+      "term": "lessons",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "growth",
+      "term": "2027",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "building",
+      "term": "european",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1709,18 +1715,6 @@
     },
     {
       "term": "energy",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "power",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "finance",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1768,7 +1762,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard generator free",
+      "term": "nvidia",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "trump",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "ai dashboard ui",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -1960,6 +1966,18 @@
       "seed": "change management"
     },
     {
+      "term": "companies",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "action",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "update",
       "volume": 30,
       "source": "industry-rss",
@@ -1996,25 +2014,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "lessons",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "designing",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "european",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "media",
+      "term": "trillion",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2026,13 +2032,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "sustainability",
+      "term": "power",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "agents",
+      "term": "sustainability",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2045,6 +2051,12 @@
     },
     {
       "term": "trust",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "market",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2074,7 +2086,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "investors",
+      "term": "strategic",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "buffett",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "best",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2122,12 +2146,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "faculty",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "foundation launch",
       "volume": 30,
       "source": "industry-rss",
@@ -2158,7 +2176,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "support",
+      "term": "fund",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2170,25 +2188,13 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "china",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "blind",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "trump",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "jobs data",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "says",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
