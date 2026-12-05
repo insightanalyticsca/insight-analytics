@@ -1,6 +1,22 @@
 {
-  "lastRunAt": null,
+  "lastRunAt": "2026-12-05T01:07:14Z",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
-  "published": [],
-  "log": []
+  "published": [
+    {
+      "slug": "congress-nears-a-permanent-chinese-car-ban-what-the-connected-vehicle-security-act-means-for-auto-supply-chains",
+      "publishedAt": "2026-12-05T01:07:14Z",
+      "story": "US bipartisan Connected Vehicle Security Act deal \u2014 House vote week of Dec 7, 2026",
+      "source": "https://www.reddit.com/r/Economics/comments/1ybj6f3/us_lawmakers_set_to_vote_on_shutting_chinese/"
+    }
+  ],
+  "log": [
+    {
+      "at": "2026-12-05T01:07:14Z",
+      "decision": "published",
+      "slug": "congress-nears-a-permanent-chinese-car-ban-what-the-connected-vehicle-security-act-means-for-auto-supply-chains",
+      "story": "Congress Chinese car ban deal (r/popular top, r/Economics, r/technology, r/electricvehicles)",
+      "gates": "G1 pass (Dec 3-4), G2 pass (front-page + 5 major subs, cross-platform evidence), G3 pass (auto/trade/supply chain), G4 pass (House Select Committee PR + CNBC + USA Today opened), G5 pass (no site coverage), G6 pass (statute-vs-tariff permanence angle)",
+      "note": "unverified details excluded: 2042 horizon, Mercedes exemption"
+    }
+  ]
 }
