@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-05T01:07:14Z",
+  "lastRunAt": "2026-12-05T19:02:46Z",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -17,6 +17,11 @@
       "story": "Congress Chinese car ban deal (r/popular top, r/Economics, r/technology, r/electricvehicles)",
       "gates": "G1 pass (Dec 3-4), G2 pass (front-page + 5 major subs, cross-platform evidence), G3 pass (auto/trade/supply chain), G4 pass (House Select Committee PR + CNBC + USA Today opened), G5 pass (no site coverage), G6 pass (statute-vs-tariff permanence angle)",
       "note": "unverified details excluded: 2042 horizon, Mercedes exemption"
+    },
+    {
+      "at": "2026-12-05T19:02:46Z",
+      "decision": "no-action",
+      "reason": "Strongest candidate (OpenAI Q4 revenue stall -> AI selloff, WSB/StockMarket threads) already covered by insights/openai-revenue-shortfall-report-sparks-fresh-ai-stock-selloff.html (auto-blog Dec 4 12:47Z) \u2014 G5 dedupe fail. 23/5 trading launch candidate failed G2 (no Reddit-scale virality evidence)."
     }
   ]
 }
