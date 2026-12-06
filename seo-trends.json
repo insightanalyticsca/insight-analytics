@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-05T15:10:50.461Z",
+  "collectedAt": "2026-12-06T15:10:57.123Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 421,
+  "totalTerms": 426,
   "trends": [
     {
       "term": "ai dashboard",
@@ -700,6 +700,12 @@
       "seed": "change management"
     },
     {
+      "term": "supply",
+      "volume": 80,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "financial",
       "volume": 80,
       "source": "industry-rss",
@@ -910,7 +916,19 @@
       "seed": "change management"
     },
     {
-      "term": "supply",
+      "term": "supply chain",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chain",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "tech",
       "volume": 70,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1120,7 +1138,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture examples",
+      "term": "organizational culture assessment instrument",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1132,43 +1150,13 @@
       "seed": "change management"
     },
     {
-      "term": "agentic",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "supply chain",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chain",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "growth",
+      "term": "next",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "europe",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "tech",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "finance",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1187,6 +1175,12 @@
     },
     {
       "term": "ranks",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "china",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1384,7 +1378,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument",
+      "term": "organizational culture synonym",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1408,7 +1402,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "next",
+      "term": "agentic",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1438,13 +1432,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "building",
+      "term": "foundation",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "foundation",
+      "term": "energy",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1475,6 +1469,24 @@
     },
     {
       "term": "8217",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "nvidia",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "investors",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "says",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1672,7 +1684,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture synonym",
+      "term": "organizational culture is best described as",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1684,7 +1696,7 @@
       "seed": "change management"
     },
     {
-      "term": "lessons",
+      "term": "america",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1696,7 +1708,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "european",
+      "term": "growth",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "building",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1714,7 +1732,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "energy",
+      "term": "finance",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1757,18 +1775,6 @@
     },
     {
       "term": "team",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "nvidia",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "trump",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1954,7 +1960,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture is best described as",
+      "term": "organizational culture assessment instrument (ocai)",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1973,6 +1979,12 @@
     },
     {
       "term": "action",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "trade",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2008,7 +2020,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "america",
+      "term": "lessons",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "operations",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2020,7 +2038,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "trillion",
+      "term": "european",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "computing",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2068,6 +2092,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "data",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "human",
       "volume": 30,
       "source": "industry-rss",
@@ -2092,7 +2122,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "buffett",
+      "term": "beyond",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2176,19 +2206,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "fund",
+      "term": "funds",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "bloomberg",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "artificial",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "china",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2374,7 +2404,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture assessment instrument (ocai)",
+      "term": "organizational culture types",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -2554,7 +2584,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture types",
+      "term": "organizational culture profile",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "organizational culture"

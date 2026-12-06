@@ -288,6 +288,66 @@
       "descBefore": "Explore how agentic AI transforms strategic sourcing, delivering double‑digit TCO reductions through advanced analytics, automation, and robust governance.",
       "descAfter": "Evaluate AI implementation in strategic sourcing. We quantify TCO reductions and governance risks to guide your enterprise adoption strategy.",
       "reason": "trend match 47%, vol 100 (source: google-autocomplete)"
+    },
+    {
+      "date": "2026-12-06T15:10:57.123Z",
+      "relPath": "insights/anthropics-2-trillion-debut-who-will-capture-the-value-of-supply-chain-ai.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 70,
+      "titleBefore": "Anthropic’s $2 Trillion Debut: Who Will Capture the Value of Supply Chain AI? | Insight Analytics",
+      "titleAfter": "Supply Chain AI: Capturing Value in the $2T Era | Insight Analytics",
+      "descBefore": "The consolidation of AI infrastructure into a single entity valued at $2 trillion signals that the cost of intelligence is becoming a fixed, non-negotiable",
+      "descAfter": "Analyze how supply chain leaders capture value amid the $2T AI consolidation. This briefing details strategic shifts in infrastructure costs and operational leverage.",
+      "reason": "trend match 100%, vol 70 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-06T15:10:57.123Z",
+      "relPath": "insights/freight-costs-rise-as-warehouse-ai-advances-supply-chain-logistics-news-of-the-week.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 70,
+      "titleBefore": "Freight Costs Rise as Warehouse AI Advances: Supply Chain &amp; Logistics News of the Week | Insight Analytics",
+      "titleAfter": "Supply Chain Trends: Freight Costs vs AI | Insight Analytics",
+      "descBefore": "The divergence between rising freight costs and stagnant shipment volumes signals a critical margin compression risk for supply chain leaders entering 2027",
+      "descAfter": "Analyze how rising freight costs clash with warehouse AI adoption. Discover actionable strategies to protect margins and optimize your supply chain operations.",
+      "reason": "trend match 100%, vol 70 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-06T15:10:57.123Z",
+      "relPath": "insights/intermodals-next-test-is-service-consistency-not-the-lowest-rate.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 70,
+      "titleBefore": "Intermodal’s Next Test Is Service Consistency, Not the Lowest Rate | Insight Analytics",
+      "titleAfter": "Supply Chain Resilience: Beat Rate Volatility | Insight Analytics",
+      "descBefore": "The critical determinant for durable intermodal conversion is no longer the lowest spot rate, but the service consistency of the entire supply chain networ",
+      "descAfter": "Prioritize service consistency over spot rates to secure durable intermodal conversion. Our data reveals how stable supply chain networks drive long-term logistics value.",
+      "reason": "trend match 100%, vol 70 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-06T15:10:57.123Z",
+      "relPath": "insights/introducing-the-supply-chain-logistics-video-library-expert-insights-from-arc-advisory-group.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 70,
+      "titleBefore": "Introducing the Supply Chain &amp; Logistics Video Library: Expert Insights from ARC Advisory Group | Insight Analytics",
+      "titleAfter": "Supply Chain Video Library: Expert Logistics Insights | Insight Analytics",
+      "descBefore": "The rapid proliferation of supply chain technologies, from AI-driven forecasting to warehouse automation, is creating a critical governance gap where execu",
+      "descAfter": "Access analyst-grade supply chain video insights. Evaluate AI logistics tools and governance strategies to optimize operational efficiency and strategic decision-making.",
+      "reason": "trend match 100%, vol 70 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-06T15:10:57.123Z",
+      "relPath": "insights/kinaxis-reports-22-saas-growth-in-q3-2026-raises-full-year-outlook.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 70,
+      "titleBefore": "Kinaxis Reports 22% SaaS Growth in Q3 2026, Raises Full-Year Outlook | Insight Analytics",
+      "titleAfter": "Supply Chain SaaS Growth: Kinaxis Q3 2026 Data | Insight Analytics",
+      "descBefore": "Kinaxis’s 22% SaaS growth in Q3 2026 signals a structural shift in supply chain software valuation, where orchestration capabilities are now commanding pre",
+      "descAfter": "Analyze Kinaxis Q3 2026 results to understand how 22% SaaS growth reshapes supply chain valuation. Access analyst-grade insights on market shifts.",
+      "reason": "trend match 100%, vol 70 (source: industry-rss)"
     }
   ]
 }
