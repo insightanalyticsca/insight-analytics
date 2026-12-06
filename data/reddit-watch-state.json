@@ -1,12 +1,18 @@
 {
-  "lastRunAt": "2026-12-05T19:02:46Z",
+  "lastRunAt": "2026-12-06T01:08:46Z",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
       "slug": "congress-nears-a-permanent-chinese-car-ban-what-the-connected-vehicle-security-act-means-for-auto-supply-chains",
       "publishedAt": "2026-12-05T01:07:14Z",
-      "story": "US bipartisan Connected Vehicle Security Act deal \u2014 House vote week of Dec 7, 2026",
+      "story": "US bipartisan Connected Vehicle Security Act deal — House vote week of Dec 7, 2026",
       "source": "https://www.reddit.com/r/Economics/comments/1ybj6f3/us_lawmakers_set_to_vote_on_shutting_chinese/"
+    },
+    {
+      "slug": "nvidias-delayed-10-q-is-a-governance-event-not-an-earnings-delay",
+      "publishedAt": "2026-12-06T01:08:46Z",
+      "story": "Nvidia files SEC Form 12b-25 delaying Q3 FY2027 10-Q — material ICFR weaknesses, board probe of Jensen Huang, PwC ICFR report withdrawn, Taiwan export-control shipment re-evaluation",
+      "source": "https://www.reddit.com/r/wallstreetbets/comments/1ycppqu/nvidia_stock_plummets_on_report_it_is_delaying"
     }
   ],
   "log": [
@@ -21,7 +27,15 @@
     {
       "at": "2026-12-05T19:02:46Z",
       "decision": "no-action",
-      "reason": "Strongest candidate (OpenAI Q4 revenue stall -> AI selloff, WSB/StockMarket threads) already covered by insights/openai-revenue-shortfall-report-sparks-fresh-ai-stock-selloff.html (auto-blog Dec 4 12:47Z) \u2014 G5 dedupe fail. 23/5 trading launch candidate failed G2 (no Reddit-scale virality evidence)."
+      "reason": "Strongest candidate (OpenAI Q4 revenue stall -> AI selloff, WSB/StockMarket threads) already covered by insights/openai-revenue-shortfall-report-sparks-fresh-ai-stock-selloff.html (auto-blog Dec 4 12:47Z) — G5 dedupe fail. 23/5 trading launch candidate failed G2 (no Reddit-scale virality evidence)."
+    },
+    {
+      "at": "2026-12-06T01:08:46Z",
+      "decision": "published",
+      "slug": "nvidias-delayed-10-q-is-a-governance-event-not-an-earnings-delay",
+      "story": "Nvidia 10-Q delay / 12b-25 with material weaknesses (r/wallstreetbets 9.6K/872 + r/stocks + r/NvidiaStock + r/NVDA_Stock)",
+      "gates": "G1 pass (broke Dec 3-4, still exploding overnight), G2 pass (dominant WSB thread 9.6K/872 + 5 major subs + WSJ/Reuters/CNBC lead coverage — cross-platform), G3 pass (governance/finance/tech), G4 pass (SEC EDGAR 12b-25 + CNBC + Motley Fool opened), G5 pass (no 10-Q/material-weakness slug; Nov 19 pieces pre-date filing), G6 pass (ICFR withdrawal + export-control revenue exposure angle)",
+      "note": "excluded unverified: Reuters 3.5% extended-trading figure, S&P worst-December-since-1931 stat, 'first missed deadline in 20 years' claim, market-cap figures; Tesla/SpaceX candidate rejected on G5 (a-4-trillion-spacex-tesla-merger-loom... already on site)"
     }
   ]
 }
