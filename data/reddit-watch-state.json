@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-06T19:05:00Z",
+  "lastRunAt": "2026-12-07T01:04:32Z",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -55,6 +55,11 @@
       "story": "NSA + 8 tech giants post-quantum warning repriced crypto below $2T; BTC under $41K (low $40,906.74), ~50% down in a month; WSB milestone thread 'underwater over 5 years' on hot+rising + WSB_memes mirror; Strategy $23B unrealized losses, mNAV 1.12; record ETF outflows (r/wallstreetbets + r/Bitcoin + r/CryptoCurrency)",
       "gates": "G1 pass (broke Dec 3, still exploding Dec 6 — WSB thread 18h old, Yahoo trending #1 ticker -16.53%), G2 pass (flagship thread on hot+rising simultaneously + @WSB_memes Twitter mirror + 4-sub spread r/WSB r/Bitcoin r/CryptoCurrency r/CryptoMarkets + Yahoo trending #1 + 3 Reuters pieces Dec 3/4/5 + CNBC + WSJ + AA — equivalent cross-platform confirmation per Nvidia precedent; caveat: flagship thread vote count not verifiable from search snippets), G3 pass (markets/macro/corporate treasury/security), G4 pass (CNBC Dec 5 + Anadolu Agency Dec 3 + The Block Dec 4 all opened with exact figures), G5 pass (site has only adjacent angles: NSA advisory technicals Dec 2 + wallet-movement Dec 5; crash repricing/MSTR/ETF flows uncovered — article links NSA piece), G6 pass (leveraged treasury model break + security budget reallocation + bitcoin governance discount + institutional retreat)",
       "note": "excluded unverified: thread's +7.54% 5-year figure, IonQ +20.32%, Cloudflare +11%/IBM +6% premarket, +39.12% post-quantum name, MSCI exclusion $2.8B passive sales, $75,424 avg cost basis (from search snippets only, sources not opened); NVDA continuation drop rejected on G5 (10-Q saga already published Dec 6); 23/5 trading re-rejected on G2 (prior run)"
+    },
+    {
+      "at": "2026-12-07T01:04:32Z",
+      "decision": "no-action",
+      "reason": "G2 fail (3rd consecutive) on 23/5 trading launch: launch night arrived (first overnight session Dec 6 9pm ET) with 6 fresh threads across 4 major finance subs (r/wallstreetbets x2, r/investing x2, r/stocks, r/Daytrading) but no verifiable Reddit-scale virality — no 30K+ flagship visible, no outlet reporting a 'viral Reddit' reaction (targeted search returned zero); activity profile consistent with pre-covered scheduled event, not explosion. G4 sources opened (Yahoo Finance fact base complete) but never triggered. Other candidates: Claude Fable/Mythos 5.2 release is stale (G1 fail — Nov 9 announcement, 2-3 week-old threads); NVDA -11% continuation (G5 dedupe vs Dec 6 10-Q article)."
     }
   ]
 }
