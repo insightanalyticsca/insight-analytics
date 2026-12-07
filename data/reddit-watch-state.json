@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-07T13:03:52Z",
+  "lastRunAt": "2026-12-08T03:10:00+08:00",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -19,6 +19,12 @@
       "publishedAt": "2026-12-06T19:05:00Z",
       "story": "BTC below $41K / crypto under $2T after NSA + 8 tech giants post-quantum warning; WSB milestone thread 'underwater over 5 years'; Strategy's $23B unrealized losses vs mNAV 1.12; record ETF outflows",
       "source": "https://www.reddit.com/r/wallstreetbets/comments/1yd4vc2/btc_tanks_14_on_the_day_and_is_now_officially"
+    },
+    {
+      "slug": "the-nsa-is-quietly-becoming-ais-regulator-and-three-labs-have-already-paused-research",
+      "publishedAt": "2026-12-08T03:10:00+08:00",
+      "story": "NSA weighing sweeping restrictions on AI cryptography research (clearances, curbs on commercial users, first-look mandate); Google/OpenAI/Anthropic paused crypto research at NSA request; Google standstill Nov, Anthropic Oct; Axios 'secret scramble' companion report; r/news + r/politics + r/technology x2 + r/agi + r/singularity x2 + r/ArtificialInteligence + r/cybersecurity + WSB",
+      "source": "https://www.reddit.com/r/news/comments/1yen7lq/us_nsa_weighs_sweeping_restrictions_on_aipowered"
     }
   ],
   "log": [
@@ -65,6 +71,14 @@
       "at": "2026-12-07T13:03:52Z",
       "decision": "no-action",
       "reason": "G1 fail on all candidates. (1) Anthropic lattice-crypto discovery + 'cracked PQC' + 6-week model delay: broke Nov 30 (Guardian/Reuters/NY Post/QC Report all Nov 30; 4 papers published; PQShield expert rebuttal already out) — 7 days old, mature cycle, live r/technology thread is Nov 30 vintage with ongoing chatter (G1 fail; also G5-adjacent: site's Dec 2 NSA + Dec 6 bitcoin articles already lean on this backstory). (2) OpenAI+Anthropic joint PQC-migration acceleration to H1 2027: Saturday Dec 5, outside 24h window (G1 fail). (3) 23/5 first overnight session (ended 4am ET today): no launch-night outcome stories, volume/glitch reports, or Reddit reaction found (G2 fail, 4th consecutive). (4) RDDT ad-revenue/Digg-revival story: business news about Reddit, no viral-Reddit-thread evidence (G2 fail). (5) NVDA continuation: G5 dedupe vs Dec 6 article."
+    },
+    {
+      "at": "2026-12-08T03:10:00+08:00",
+      "decision": "published",
+      "slug": "the-nsa-is-quietly-becoming-ais-regulator-and-three-labs-have-already-paused-research",
+      "story": "NSA weighs sweeping restrictions on AI-powered cryptography research; three frontier labs paused at NSA request (r/news flagship + 7 other subs)",
+      "gates": "G1 pass (Reuters exclusive Dec 6 1:39PM PST + CNBC Dec 6 5:41PM EST + Bloomberg Dec 7 + Axios Dec 6/7; WSB post minutes old at detection, story still exploding at 19:00 UTC Dec 7), G2 pass (r/news + r/politics + r/technology x2 + r/agi + r/singularity x2 + r/ArtificialInteligence + r/cybersecurity + WSB = 8+ major subs within 24h + Reuters tweet 123.5K views + Bloomberg/Yahoo Dec 7 pickups — equivalent cross-platform confirmation per Nvidia/bitcoin precedents), G3 pass (AI governance/enterprise IT), G4 pass (Reuters wire via Yahoo opened + CNBC opened; Gizmodo + Cybernews opened carrying NYT/FT/The Information attributions), G5 pass (no slug or article covers research-restriction angle; Dec 2 advisory + Dec 6 bitcoin repricing are adjacent only — both linked), G6 pass (de-facto IC governance regime: clearance staffing bottleneck, first-look IP/governance questions, US-China 90-day asymmetry, compressed PQC procurement)",
+      "note": "excluded unverified: exact thread vote counts (Reddit direct-fetch blocked), Axios CAISI-specific body claim (body Cloudflare-blocked, headline-level only), 'small team' detail attributed to NYT via opened secondary sources, China 90-day estimate kept hedged as 'some estimates' per CNBC wording; 23/5 trading and RDDT candidates not re-deliberated (prior-log rule)"
     }
   ]
 }
