@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-07T01:04:32Z",
+  "lastRunAt": "2026-12-07T13:03:52Z",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -60,6 +60,11 @@
       "at": "2026-12-07T01:04:32Z",
       "decision": "no-action",
       "reason": "G2 fail (3rd consecutive) on 23/5 trading launch: launch night arrived (first overnight session Dec 6 9pm ET) with 6 fresh threads across 4 major finance subs (r/wallstreetbets x2, r/investing x2, r/stocks, r/Daytrading) but no verifiable Reddit-scale virality — no 30K+ flagship visible, no outlet reporting a 'viral Reddit' reaction (targeted search returned zero); activity profile consistent with pre-covered scheduled event, not explosion. G4 sources opened (Yahoo Finance fact base complete) but never triggered. Other candidates: Claude Fable/Mythos 5.2 release is stale (G1 fail — Nov 9 announcement, 2-3 week-old threads); NVDA -11% continuation (G5 dedupe vs Dec 6 10-Q article)."
+    },
+    {
+      "at": "2026-12-07T13:03:52Z",
+      "decision": "no-action",
+      "reason": "G1 fail on all candidates. (1) Anthropic lattice-crypto discovery + 'cracked PQC' + 6-week model delay: broke Nov 30 (Guardian/Reuters/NY Post/QC Report all Nov 30; 4 papers published; PQShield expert rebuttal already out) — 7 days old, mature cycle, live r/technology thread is Nov 30 vintage with ongoing chatter (G1 fail; also G5-adjacent: site's Dec 2 NSA + Dec 6 bitcoin articles already lean on this backstory). (2) OpenAI+Anthropic joint PQC-migration acceleration to H1 2027: Saturday Dec 5, outside 24h window (G1 fail). (3) 23/5 first overnight session (ended 4am ET today): no launch-night outcome stories, volume/glitch reports, or Reddit reaction found (G2 fail, 4th consecutive). (4) RDDT ad-revenue/Digg-revival story: business news about Reddit, no viral-Reddit-thread evidence (G2 fail). (5) NVDA continuation: G5 dedupe vs Dec 6 article."
     }
   ]
 }
