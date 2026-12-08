@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-08T09:03:57+08:00",
+  "lastRunAt": "2026-12-08T21:03:52+08:00",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -84,6 +84,11 @@
       "at": "2026-12-08T09:03:57+08:00",
       "decision": "no-action",
       "reason": "Re-execution of job 562500: NSA/AI-crypto-regulation story already published by the 03:10 run of this same job (commit on origin/main, live on site) — G5 dedupe blocks it. Sweep found no new candidate passing G2: UK AI-minister extinction comments (r/Futurology 6h, r/ukpolitics thread 21 upvotes, no 'viral Reddit thread' coverage) fail G2 scale + weak G6; China-linked AI-assisted FBI/CIA breach (21h, NYT via wire) has no Reddit-scale signal; '12000 applicants/0 hires' thread is June 2025 (G1 fail); WSB front page = already-covered BTC-underwater thread + meme noise."
+    },
+    {
+      "at": "2026-12-08T21:03:52+08:00",
+      "decision": "no-action",
+      "reason": "G2 fail on the Jensen Huang/Alice Huang DOJ-intelligence story complex (AG Blanche 'no crime' Sunday-show statements Dec 6-7, Ratcliffe CIA confirmation Dec 5, DOJ FARA probe of Alice Huang, House Intel classified hearing set Dec 10): massive cross-platform MEDIA storm (NYT, WaPo, Reuters, CNBC, CBS, NBC, ABC, SNL skit) but verified Reddit threads are far below the 30K bar — r/politics chip-smuggling thread 461 votes/94 comments, r/technology 190 votes/91 comments, r/stocks + r/NvidiaStock + r/WSB threads in low hundreds, and no outlet describes a 'viral Reddit thread'. Journal: the intelligence/legal-governance angle is DISTINCT from the Dec 6 published 10-Q briefing (that article covered only the filing/ICFR dimension; Megaspeed mentioned once as background), so if a future run verifies Reddit-scale virality (e.g. around the Dec 10 HPSCI classified hearing or the Dec 9 10-Q deadline), this angle may be re-deliberated without re-litigating the G5 overlap. Secondary candidates this run: MiniMax SSD-offload inference release (single r/singularity post, no scale/mainstream pickup — G2 fail); Fortnite Infinite AI backlash (G3 gaming reject); '12000 applicants/0 hires' thread (June 2025 — G1 fail, already logged 09:20 run)."
     }
   ]
 }
