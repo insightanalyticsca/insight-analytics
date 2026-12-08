@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-08T03:10:00+08:00",
+  "lastRunAt": "2026-12-08T09:03:57+08:00",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -79,6 +79,11 @@
       "story": "NSA weighs sweeping restrictions on AI-powered cryptography research; three frontier labs paused at NSA request (r/news flagship + 7 other subs)",
       "gates": "G1 pass (Reuters exclusive Dec 6 1:39PM PST + CNBC Dec 6 5:41PM EST + Bloomberg Dec 7 + Axios Dec 6/7; WSB post minutes old at detection, story still exploding at 19:00 UTC Dec 7), G2 pass (r/news + r/politics + r/technology x2 + r/agi + r/singularity x2 + r/ArtificialInteligence + r/cybersecurity + WSB = 8+ major subs within 24h + Reuters tweet 123.5K views + Bloomberg/Yahoo Dec 7 pickups — equivalent cross-platform confirmation per Nvidia/bitcoin precedents), G3 pass (AI governance/enterprise IT), G4 pass (Reuters wire via Yahoo opened + CNBC opened; Gizmodo + Cybernews opened carrying NYT/FT/The Information attributions), G5 pass (no slug or article covers research-restriction angle; Dec 2 advisory + Dec 6 bitcoin repricing are adjacent only — both linked), G6 pass (de-facto IC governance regime: clearance staffing bottleneck, first-look IP/governance questions, US-China 90-day asymmetry, compressed PQC procurement)",
       "note": "excluded unverified: exact thread vote counts (Reddit direct-fetch blocked), Axios CAISI-specific body claim (body Cloudflare-blocked, headline-level only), 'small team' detail attributed to NYT via opened secondary sources, China 90-day estimate kept hedged as 'some estimates' per CNBC wording; 23/5 trading and RDDT candidates not re-deliberated (prior-log rule)"
+    },
+    {
+      "at": "2026-12-08T09:03:57+08:00",
+      "decision": "no-action",
+      "reason": "Re-execution of job 562500: NSA/AI-crypto-regulation story already published by the 03:10 run of this same job (commit on origin/main, live on site) — G5 dedupe blocks it. Sweep found no new candidate passing G2: UK AI-minister extinction comments (r/Futurology 6h, r/ukpolitics thread 21 upvotes, no 'viral Reddit thread' coverage) fail G2 scale + weak G6; China-linked AI-assisted FBI/CIA breach (21h, NYT via wire) has no Reddit-scale signal; '12000 applicants/0 hires' thread is June 2025 (G1 fail); WSB front page = already-covered BTC-underwater thread + meme noise."
     }
   ]
 }
