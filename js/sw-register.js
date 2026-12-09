@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.73.0-dataset-license';
+  var EXPECTED_SW_VERSION = 'v5.74.0-showcase-fix';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
