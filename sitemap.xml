@@ -1344,4 +1344,10 @@
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://insight-analytics.ca/insights/m3-ceo-itaru-tanimura-a-philosophy-of-continuous-challenge</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
