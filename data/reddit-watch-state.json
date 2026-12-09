@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-09T09:03:08+08:00",
+  "lastRunAt": "2026-12-10T03:02:30+08:00",
   "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
   "published": [
     {
@@ -99,6 +99,16 @@
       "at": "2026-12-09T09:03:08+08:00",
       "decision": "no-action",
       "reason": "G2 + G1 fail on the two Dec 7-break candidates. (1) Accenture fires Americas CEO John Walsh for cause over undisclosed employee relationship (FT/WSJ/Reuters Dec 7; outside-counsel review, 8-K, forfeits $13M+ equity, no severance, Manish Sharma named successor): G4 pass, G6 strong (post-Nvidia tone-at-the-top contagion, Americas is largest region) but G2 fail — r/byebyejob 222 votes/18 comments, r/business 81 votes/10 comments, no outlet frames it as a viral Reddit thread. (2) Tesla/SpaceX call off largest-merger-in-history talks Dec 7 over valuation (Reuters/WSJ/NBC Dec 7; Tesla 8-K/filing; TSLA -10.36% to $368.12, record ~$168B one-day market-cap wipeout, SpaceX -2.89% to $128.20 per r/investing thread): G1 fail — broke ~34h ago, peaked Dec 7 session, stabilizing Dec 8; G2 unverified (no large-thread counts). Journal: Tesla/SpaceX angle remains uncovered by this watch — re-deliberate on fresh escalation (Musk response, private-valuation second-order effects); PwC-resignation rumor fails G4 (unnamed source, no comment) until the 10-Q lands. Next catalysts: Dec 9 10-Q deadline + Fed (quarter-point hike expected) + Broadcom earnings; Dec 10 HPSCI classified testimony + CPI."
+    },
+    {
+      "at": "2026-12-09T21:03:00+08:00",
+      "decision": "no-action",
+      "reason": "G2 fail on the escalating Nvidia complex (run aborted mid-deliberation due to context limit; sweep evidence logged here by the next run): DOJ indicted a Chinese CEO + three tech executives for Megaspeed-linked Nvidia chip smuggling (WSJ Morning Risk Report Dec 9, NPR Dec 9); NYT Dec 8: multiple Megaspeed executives — not just Alice Huang — in contact with China's MSS; GOP cracks over Trump-Nvidia; r/technology thread 1.8K votes max, r/news/r/WSB indictment threads without large counts — nothing near 30K, no 'viral Reddit thread' coverage."
+    },
+    {
+      "at": "2026-12-10T03:02:30+08:00",
+      "decision": "no-action",
+      "reason": "G2 fail across the Nvidia complex despite daily escalation; no new candidate elsewhere. 10-Q NOT confirmed filed as of 19:00 UTC Dec 9 (deadline day runs to 5:30pm ET EDGAR cutoff; IR page still shows only Dec 4 NT 10-Q; r/NvidiaStock thread speculates on a miss); Fed quarter-point hike decision landing at 19:00 UTC (not yet indexed, expected outcome); HPSCI classified hearing Dec 10. Reddit-scale ceiling observed on the whole complex: 1.8K votes (r/technology Megaspeed-MSS thread) vs 30K gate; indictment threads (r/news 1yg1t2s, WSB 1yg7ibr/1yg1pvj) show no large counts; WSB new-feed = already-covered NSA resurface + memes. EDGAR submissions JSON fetched but stale (latest entry 2026-12-02, Dec 4 NT 10-Q absent) — could not confirm/refute tonight's filing. Journal: next runs (Dec 10 09:00/21:00 +08) must check (a) whether the 10-Q landed and its ICFR/export-control disclosures, (b) missed-deadline consequences if not (delinquent-filer status), (c) Fed statement + market reaction, (d) HPSCI hearing leak/reaction — each could produce the first Reddit-scale thread; re-deliberate per journal rules."
     }
   ]
 }
