@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-10T21:00:00+08:00",
+  "lastRunAt": "2026-12-11T03:03:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -119,6 +119,11 @@
       "at": "2026-12-10T21:00:00+08:00",
       "decision": "no-action",
       "reason": "G2 fail on every candidate. Strongest new verified story: NVDA filed 10-Q Dec 9 (EDGAR acc 0001045810-26-000101) + 8-K (acc 0001045810-26-000100) disclosing Huang resigned Nov 11 over Code of Conduct/COI violations, forfeited ~$189M unvested equity, reinstated Nov 22 after White House assurances via outside counsel, $1 salary + no cash bonus through FY2028, Kress interim-CEO $250K stipend + $20M RSU, 4 execs $15M retention RSUs — confirmed via SEC filing + Fox Business/The Hill/Nasdaq (G4 pass), but Reddit peak 194 votes r/NVDA_Stock / 47 r/technology vs 30k gate; no outlet reports a viral thread. Also checked: Google quantum-vs-BTC threads (no scale evidence), Fed 25bp hike Dec 9 (resolved, logged 09:00), connected-vehicle House vote (G5 dup of Dec 5 publish), Solidigm $45B NY fab cancellation (single aggregator source, G2/G4 unproven)."
+    },
+    {
+      "at": "2026-12-11T03:03:00+08:00",
+      "decision": "no-action",
+      "reason": "G2 fail on all candidates; journal items resolved. (1) HPSCI classified hearing with Huang was held Dec 10 2pm ET (CNN/NBC/CBS/CNBC/NPR all opened pre-hearing) but outcome and Reddit reaction not yet indexed at run time; prior runs of this complex peaked at 194-1.8K votes vs 30K gate. (2) Nov CPI fell 0.1% m/m, 3.7% y/y, core 2.9% — exactly in line with Dow Jones/FactSet consensus (CNBC + BLS release + NYT live opened): in-line print, no explosion. (3) Real selloff day (Dow -2.01%/-1,018 pts at 10:33am ET, intraday -1,400 pts/-2.8% per Investopedia, S&P -2.1% worst day in ~3 weeks per AP/ADN, Reuters confirms) driven by hawkish Fed follow-through + CPI stickiness + NVDA risk-factor reveal ('losing Jensen Huang as CEO' listed in 10-Q, Yahoo live blog) — but zero Reddit-scale threads: WSB feed = memes + NSA-resurface (G5 dup of Dec 8 publish) + 23/5 quant meme; r/StockMarket hot = normal scale. (4) Solidigm $45B NY fab drop resurfaced on r/StockMarket 6h-old but story broke Dec 4 (G1 fail; prior G2 fail 1.8K peak logged Dec 6). (5) Anthropic Dec 15 lockup expiry (303M shares ~$33B, float +21% per 22V, short interest climbing — Yahoo/Nasdaq/Fool) is a pre-covered scheduled event: per the 23/5-trading precedent (4 consecutive G2 fails) scheduled catalysts do not explode; re-deliberate only if the unlock itself produces Reddit-scale reaction Dec 15-16. Journal: check HPSCI hearing outcome + reaction + any leak in next run (Dec 11 09:00 +08); Dec 17 Senate Banking hearing (Lutnick) upcoming; NVDA $1-salary now corroborated as background by CNN but still verify against filing before any use."
     }
   ]
 }
