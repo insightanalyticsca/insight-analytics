@@ -1,6 +1,6 @@
 {
-  "lastRunAt": "2026-12-10T09:01:15+08:00",
-  "note": "Reddit explosion watch state. published[] is the permanent dedupe memory; log[] capped at 200.",
+  "lastRunAt": "2026-12-10T21:00:00+08:00",
+  "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
       "slug": "congress-nears-a-permanent-chinese-car-ban-what-the-connected-vehicle-security-act-means-for-auto-supply-chains",
@@ -114,6 +114,11 @@
       "at": "2026-12-10T09:01:15+08:00",
       "decision": "no-action",
       "reason": "G2 fail on both Dec 9 catalysts, both now resolved: (1) Fed RAISED 25bp to 4.00-4.25%, unanimous, projecting at least two more hikes in 2027 (Fed statement, CNBC, Reuters, NYT — all opened); no large Reddit thread surfaced (r/Economics normal scale, preview threads pre-decision). (2) Nvidia FILED the 10-Q on Dec 9 deadline day, no restatement per early coverage, NVDA closed +2.26% at $132.79 on relief — WSB 'NVDA files 10-Q' thread just 54 votes/356 comments; r/stocks thread uncounted. Reddit ceiling on the whole complex remains ~3.6K (a WSB meme) — 30K gate unmet for the 5th consecutive run. Journal: HPSCI classified hearing is TODAY Dec 10 + CPI; Dec 17 Senate Banking hearing (Lutnick). If the site ever covers the 10-Q resolution or the hiking cycle, verify no-restatement + 'Jensen salary to $1' claims against the actual filing/proxy first (single-source tradingnews + Reddit title, not yet opened-authority-verified)."
+    },
+    {
+      "at": "2026-12-10T21:00:00+08:00",
+      "decision": "no-action",
+      "reason": "G2 fail on every candidate. Strongest new verified story: NVDA filed 10-Q Dec 9 (EDGAR acc 0001045810-26-000101) + 8-K (acc 0001045810-26-000100) disclosing Huang resigned Nov 11 over Code of Conduct/COI violations, forfeited ~$189M unvested equity, reinstated Nov 22 after White House assurances via outside counsel, $1 salary + no cash bonus through FY2028, Kress interim-CEO $250K stipend + $20M RSU, 4 execs $15M retention RSUs — confirmed via SEC filing + Fox Business/The Hill/Nasdaq (G4 pass), but Reddit peak 194 votes r/NVDA_Stock / 47 r/technology vs 30k gate; no outlet reports a viral thread. Also checked: Google quantum-vs-BTC threads (no scale evidence), Fed 25bp hike Dec 9 (resolved, logged 09:00), connected-vehicle House vote (G5 dup of Dec 5 publish), Solidigm $45B NY fab cancellation (single aggregator source, G2/G4 unproven)."
     }
   ]
 }
