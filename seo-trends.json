@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-10T21:57:55.971Z",
+  "collectedAt": "2026-12-11T22:51:17.778Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 422,
+  "totalTerms": 428,
   "trends": [
     {
       "term": "ai dashboard",
@@ -250,13 +250,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "2026",
+      "term": "world",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "world",
+      "term": "2026",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -394,7 +394,7 @@
       "seed": "risk management"
     },
     {
-      "term": "mergers acquisitions and other restructuring activities",
+      "term": "mergers acquisitions and buyouts",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "mergers acquisitions"
@@ -472,18 +472,6 @@
       "seed": "change management"
     },
     {
-      "term": "business",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "work",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "global",
       "volume": 90,
       "source": "industry-rss",
@@ -502,7 +490,7 @@
       "seed": "ai dashboard"
     },
     {
-      "term": "executive dashboard power bi",
+      "term": "executive dashboard templates",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "executive dashboard"
@@ -622,7 +610,7 @@
       "seed": "risk management"
     },
     {
-      "term": "mergers acquisitions and buyouts",
+      "term": "mergers acquisitions and other restructuring activities",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "mergers acquisitions"
@@ -646,7 +634,7 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy consulting jobs",
+      "term": "sustainability strategy examples",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -688,7 +676,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture and leadership",
+      "term": "organizational culture theory",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -706,7 +694,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "2027",
+      "term": "business",
       "volume": 80,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -730,7 +718,7 @@
       "seed": "ai dashboard"
     },
     {
-      "term": "executive dashboard templates",
+      "term": "executive dashboard power bi",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "executive dashboard"
@@ -838,7 +826,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis template",
+      "term": "profitability analysis formula",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -868,13 +856,13 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience certificate",
+      "term": "supply chain resilience initiative",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy examples",
+      "term": "sustainability strategy meaning",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -916,7 +904,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture theory",
+      "term": "organizational culture and leadership",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -928,19 +916,19 @@
       "seed": "change management"
     },
     {
-      "term": "growth",
-      "volume": 70,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "value",
-      "volume": 70,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "supply",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "work",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "2027",
       "volume": 70,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -970,7 +958,7 @@
       "seed": "ai dashboard"
     },
     {
-      "term": "executive dashboard design",
+      "term": "executive dashboard excel",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "executive dashboard"
@@ -988,7 +976,7 @@
       "seed": "data pipeline"
     },
     {
-      "term": "data lineage vs data provenance",
+      "term": "data lineage example",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "data lineage"
@@ -1018,7 +1006,7 @@
       "seed": "energy analytics"
     },
     {
-      "term": "time series prediction methods",
+      "term": "time series prediction python",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "time series prediction"
@@ -1078,7 +1066,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis in sap",
+      "term": "profitability analysis template",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -1108,13 +1096,13 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience initiative",
+      "term": "supply chain resilience certificate",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy meaning",
+      "term": "sustainability strategy pdf",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -1126,13 +1114,13 @@
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance fellowship",
+      "term": "climate finance jobs nyc",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance awards 2026",
+      "term": "corporate governance law",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "corporate governance"
@@ -1168,7 +1156,37 @@
       "seed": "change management"
     },
     {
-      "term": "digital",
+      "term": "agentic",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "value",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "growth",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "team",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "tech",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "faculty",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1192,7 +1210,7 @@
       "seed": "ai dashboard"
     },
     {
-      "term": "executive dashboard excel",
+      "term": "executive dashboard design",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "executive dashboard"
@@ -1210,7 +1228,7 @@
       "seed": "data pipeline"
     },
     {
-      "term": "data lineage example",
+      "term": "data lineage vs data provenance",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "data lineage"
@@ -1240,7 +1258,7 @@
       "seed": "energy analytics"
     },
     {
-      "term": "time series prediction python",
+      "term": "time series prediction algorithms",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "time series prediction"
@@ -1276,7 +1294,7 @@
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi meaning",
+      "term": "ai rồi cũng sẽ khác",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -1300,7 +1318,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis formula",
+      "term": "profitability analysis in sap",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -1336,25 +1354,25 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy pdf",
+      "term": "sustainability strategy manager",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by source",
+      "term": "carbon emissions definition",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance jobs nyc",
+      "term": "climate finance fellowship",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "climate finance"
     },
     {
-      "term": "corporate governance law",
+      "term": "corporate governance awards 2026",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "corporate governance"
@@ -1390,25 +1408,13 @@
       "seed": "change management"
     },
     {
-      "term": "team",
+      "term": "supply chain",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "agentic",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "market",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "companies",
+      "term": "chain",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1426,42 +1432,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply chain",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chain",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "four",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "tech",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "data",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "faculty",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "management",
       "volume": 50,
       "source": "industry-rss",
@@ -1474,7 +1444,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard ui",
+      "term": "ai dashboard generator free",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -1528,7 +1498,7 @@
       "seed": "energy analytics"
     },
     {
-      "term": "time series prediction algorithms",
+      "term": "time series prediction using lstm",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "time series prediction"
@@ -1558,19 +1528,19 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy and leadership program",
+      "term": "ai strategy for business leaders",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai strategy"
     },
     {
-      "term": "ai rồi cũng sẽ khác",
+      "term": "ai roi meaning",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption meaning",
+      "term": "ai adoption statistics",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai adoption"
@@ -1630,7 +1600,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions definition",
+      "term": "carbon emissions by source",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1678,13 +1648,31 @@
       "seed": "change management"
     },
     {
-      "term": "building",
+      "term": "matters",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "economics",
+      "term": "market",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "real",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "four",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "energy",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1726,7 +1714,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "ai dashboard generator free",
+      "term": "ai dashboard ui",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai dashboard"
@@ -1780,7 +1768,7 @@
       "seed": "energy analytics"
     },
     {
-      "term": "time series prediction using lstm",
+      "term": "time series prediction methods",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "time series prediction"
@@ -1798,7 +1786,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy for business leaders",
+      "term": "ai strategy and leadership program",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -1810,13 +1798,13 @@
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption statistics",
+      "term": "ai adoption meaning",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation engineer",
+      "term": "ai implementation business",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -1828,7 +1816,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis pdf",
+      "term": "profitability analysis of nepal bank limited",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -1864,13 +1852,13 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy manager",
+      "term": "sustainability strategy intern",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by year",
+      "term": "carbon emissions calculator",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1918,7 +1906,43 @@
       "seed": "change management"
     },
     {
+      "term": "play",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "infrastructure",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "enterprise",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "challenge",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "digital",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "talk",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "building",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1930,19 +1954,25 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "scale",
+      "term": "software",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "organization",
+      "term": "companies",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "adoption",
+      "term": "trade",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "still",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1960,7 +1990,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "european",
+      "term": "economics",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1972,7 +2002,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "five",
+      "term": "reshape",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "need",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1984,25 +2020,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "impact",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "needs",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "build",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "crisis",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "data",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2026,19 +2050,31 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "real",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "energy",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "strategic",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "faculty prediction",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "prediction",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "prediction series",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "series",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2086,7 +2122,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "leadership",
+      "term": "among",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2170,19 +2206,25 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "center",
+      "term": "administraci",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "capability",
+      "term": "made",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "nvidia",
+      "term": "warehouse",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "deal",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2194,7 +2236,7 @@
       "seed": "ai dashboard"
     },
     {
-      "term": "executive dashboard ideas",
+      "term": "executive dashboard color palette",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "executive dashboard"
@@ -2206,7 +2248,7 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline etl",
+      "term": "data pipeline design",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -2236,7 +2278,7 @@
       "seed": "fuzzy matching"
     },
     {
-      "term": "energy analytics kazakhstan",
+      "term": "energy analytics institute",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "energy analytics"
@@ -2278,7 +2320,7 @@
       "seed": "ai adoption"
     },
     {
-      "term": "ai implementation business",
+      "term": "ai implementation engineer",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai implementation"
@@ -2290,7 +2332,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis of nepal bank limited",
+      "term": "profitability analysis pdf",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -2302,7 +2344,7 @@
       "seed": "risk management"
     },
     {
-      "term": "mergers acquisitions and strategic alliances",
+      "term": "mergers acquisitions due diligence",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "mergers acquisitions"
@@ -2326,19 +2368,19 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy intern",
+      "term": "sustainability strategy diagram",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions calculator",
+      "term": "carbon emissions by year",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance action",
+      "term": "climate finance meaning",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "climate finance"
@@ -2350,7 +2392,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership solutions",
+      "term": "executive leadership meaning",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2386,7 +2428,7 @@
       "seed": "ai dashboard"
     },
     {
-      "term": "executive dashboard tableau",
+      "term": "executive dashboard ideas",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "executive dashboard"
@@ -2398,7 +2440,7 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline icon",
+      "term": "data pipeline etl",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -2428,12 +2470,6 @@
       "seed": "fuzzy matching"
     },
     {
-      "term": "energy analytics institute",
-      "volume": 10,
-      "source": "google-autocomplete",
-      "seed": "energy analytics"
-    },
-    {
       "term": "time series prediction github",
       "volume": 10,
       "source": "google-autocomplete",
@@ -2458,7 +2494,7 @@
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi conference section",
+      "term": "ai rồi cũng già",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai roi"
@@ -2482,7 +2518,7 @@
       "seed": "cost optimization"
     },
     {
-      "term": "profitability analysis in sap s/4hana",
+      "term": "profitability analysis report",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "profitability analysis"
@@ -2494,7 +2530,7 @@
       "seed": "risk management"
     },
     {
-      "term": "mergers acquisitions due diligence",
+      "term": "mergers acquisitions and strategic alliances",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "mergers acquisitions"
@@ -2518,7 +2554,7 @@
       "seed": "supply chain resilience"
     },
     {
-      "term": "sustainability strategy diagram",
+      "term": "sustainability strategy development",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "sustainability strategy"
@@ -2530,7 +2566,7 @@
       "seed": "carbon emissions"
     },
     {
-      "term": "climate finance meaning",
+      "term": "climate finance action",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "climate finance"
@@ -2542,7 +2578,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership meaning",
+      "term": "executive leadership institute",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2560,7 +2596,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture vs climate",
+      "term": "organizational culture in nursing",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "organizational culture"
