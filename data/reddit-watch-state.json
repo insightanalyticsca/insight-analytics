@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-12T21:04:00+08:00",
+  "lastRunAt": "2026-12-13T03:04:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -149,6 +149,11 @@
       "at": "2026-12-12T21:04:00+08:00",
       "decision": "no-action",
       "reason": "NSCALE-HALT CANDIDATE RETIRED per journal rule (one final count-check run executed). Decisive negative signal: the @WSB_memes Twitter mirror of the WSB capex thread (posted 11:11am Dec 10) shows only 255 views — no cross-platform amplification, vs the 12-06 bitcoin case whose mirror-propagation helped pass G2. Combined evidence: 3 runs of targeted count-searches returned zero visible vote counts on all 6 threads, no outlet ever reported a viral Reddit thread for the story, Nscale's Reddit history is 37-149 upvotes, and the core story is now 3d old (G1 fail). Do not re-deliberate Nscale unless a NEW escalation produces verifiable Reddit-scale threads. No other candidates: sweep clean (Reuters tech headlines 'Nvidia trades chip sales for rentals, taking on risks of aging hardware' and 'OpenAI will not reveal hardware device in 2026' have no Reddit-scale signal; CNBC 'Nscale signed $100 billion in AI deals' is context for the halt story, no Reddit signal; TechCrunch SpaceX 64-foot-data-center-wall item is curiosita with no virality evidence; r/NVDA_Stock top thread asking about Nov-17-guidance vs Dec-9-disclosures reconciliation has no visible count). Journal: Anthropic Dec 15 lockup is now 3 days out (303M shares, ~$33B at ~$118, float +21% per 22V) — watch Dec 15-16 for Reddit-scale unlock reaction; ANT +55% 10-day rally + 'IPO banks weigh in Monday' remain verify-before-use angles; Dec 17 Senate Banking hearing (Lutnick) upcoming."
+    },
+    {
+      "at": "2026-12-13T03:04:00+08:00",
+      "decision": "no-action",
+      "reason": "Considered candidates: (1) Wendy's WEN meme rally — G2 pass-equivalent (Yahoo Finance + WSJ both report 'viral Reddit post' on r/wallstreetbets driving +25% Wed / +10% premarket Thu, 200M+ shares traded, 'We need to save Wendy's' thread + CFO Cirulis appointment) but G3 fail (consumer fast-food chain; runbook explicitly rejects consumer products) + G6 weak (meme-rally dynamics not an executive mechanism; Peltz/Trian take-private chatter per FT is a separate unconfirmed M&A story, not the Reddit explosion) + G1 strained (viral moment Dec 9-10, peaked before Dec 11 close). Do not re-deliberate unless the story becomes a confirmed structural M&A/market-structure event with its own Reddit-scale signal. (2) Axios exclusive 'NSA's secret scramble to slow down AI' (VandeHei, Dec 6) — G1 hard fail (6d old; the fresh WSB post is a repost of the stale story) + G5 risk (Dec 8 published NSA-as-AI-regulator article). (3) Anthropic Dec 15 lockup — anticipatory coverage only (Yahoo prediction, Fool explainer, Nasdaq, YouTube), no Reddit-scale reaction yet. (4) Nvidia chip-leasing model (The Information/Reuters) — re-confirmed no Reddit-scale signal; OpenAI hardware device likewise. (5) Nscale — stays retired: Reuters/WSJ/WestVirginiaWatch items are the same Dec 10-11 halt story, no new escalation, no verifiable Reddit-scale threads. Weekend WSB = memes/reposts/loss porn. Journal: Anthropic lockup T-2 (Mon Dec 15, 303M shares ~$33B at ~$118; watch Dec 15 21:00 + Dec 16 runs for post-US-session Reddit-scale unlock reaction; ANT +55% 10-day rally context); Dec 17 Senate Banking hearing (Lutnick) upcoming."
     }
   ]
 }
