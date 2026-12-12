@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-12T09:04:00+08:00",
+  "lastRunAt": "2026-12-12T21:04:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -144,6 +144,11 @@
       "at": "2026-12-12T09:04:00+08:00",
       "decision": "no-action",
       "reason": "G2 fail on Nscale-halt (second consecutive run of count verification, third run as top candidate): 6-sub Reddit spread (1yh6zrb/1yhm6z8/1yhjnqi/1yhrzcf/1yhjhxs/1yhfu4h) + @WSB_memes Twitter mirror of the WSB capex thread, but zero visible vote counts on any thread, no outlet reports a viral Reddit thread, Nscale Reddit history tiny (37-149 upvotes) — the 12-06 bitcoin equivalence precedent (@WSB_memes mirror + Yahoo trending #1 + 18h-old hot+rising flagship) had hard scale signals this story lacks. G1 strained: core halt broke Dec 9-10 (~42h+); Dec 11 escalation layer (board sale talks per FT/SeekingAlpha/TipRanks — 2,250-acre Monarch Compute Campus, 8GW potential, 'last resort'; 'managed ramp-down' begins per Yahoo; Anyscale $1.65B talks ended per DataCenterDynamics). G4 now has 3 top-tier sources identified but unopened: Reuters (reuters.com/business/nscale-temporarily-pause-work-west-virginia-ai-campus-over-financing-delays-2026-12-10), WSJ, FT — plus detail layer: ~$30B still to raise, financing expected to close Q1 2027, work to resume once financing closes. G5 pass, G6 pass. Story now 2.5d old — G1 will close permanently unless fresh escalation produces a Reddit-scale thread; next run: one count-check on the WSB thread, then retire. BTC -14% artifact on WSB top listing RULED OUT (stale crawl of the Dec 6 published story; actual Dec 11 BTC -2.1% at ~$48K per Economic Times, CoinDesk Dec 11 '33% below long-term trend'; BTC -45.8% YTD 2026 per ET = context, not news). Anthropic ANT +55% in ~10 days ($121 vs $76, WSB 1yby3d5 count unknown, Dec 9-10 vintage) + 'IPO banks weigh in Monday' — potential future angle, verify facts before any use. Anthropic Dec 15 lockup 3d out. No other candidates at scale (WSB top = loss porn + memes; Blanche and 23/5 reposts)."
+    },
+    {
+      "at": "2026-12-12T21:04:00+08:00",
+      "decision": "no-action",
+      "reason": "NSCALE-HALT CANDIDATE RETIRED per journal rule (one final count-check run executed). Decisive negative signal: the @WSB_memes Twitter mirror of the WSB capex thread (posted 11:11am Dec 10) shows only 255 views — no cross-platform amplification, vs the 12-06 bitcoin case whose mirror-propagation helped pass G2. Combined evidence: 3 runs of targeted count-searches returned zero visible vote counts on all 6 threads, no outlet ever reported a viral Reddit thread for the story, Nscale's Reddit history is 37-149 upvotes, and the core story is now 3d old (G1 fail). Do not re-deliberate Nscale unless a NEW escalation produces verifiable Reddit-scale threads. No other candidates: sweep clean (Reuters tech headlines 'Nvidia trades chip sales for rentals, taking on risks of aging hardware' and 'OpenAI will not reveal hardware device in 2026' have no Reddit-scale signal; CNBC 'Nscale signed $100 billion in AI deals' is context for the halt story, no Reddit signal; TechCrunch SpaceX 64-foot-data-center-wall item is curiosita with no virality evidence; r/NVDA_Stock top thread asking about Nov-17-guidance vs Dec-9-disclosures reconciliation has no visible count). Journal: Anthropic Dec 15 lockup is now 3 days out (303M shares, ~$33B at ~$118, float +21% per 22V) — watch Dec 15-16 for Reddit-scale unlock reaction; ANT +55% 10-day rally + 'IPO banks weigh in Monday' remain verify-before-use angles; Dec 17 Senate Banking hearing (Lutnick) upcoming."
     }
   ]
 }
