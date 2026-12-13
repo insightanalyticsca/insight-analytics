@@ -512,6 +512,91 @@
           "reason": "volume 70 (source: industry-rss)"
         }
       ]
+    },
+    "demos/ai-dashboard-builder.html": {
+      "currentTargetTerm": "ai dashboard",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-13T20:53:57.124Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-13T20:53:57.124Z",
+          "targetTerm": "ai dashboard",
+          "termVolume": 100,
+          "titleBefore": "AI Dashboard Builder Demo — Plain English to Executive Dashboard | Insight Analytics",
+          "titleAfter": "Build Your AI Dashboard: Live Demo & Specs | Insight Analytics",
+          "descBefore": "AI dashboard builder demo: type a brief or pick a preset, and Groq generates a complete dashboard spec — 4 KPIs + 4 chart tiles — on the fly. Renders live in your browser on the same ECharts engine as our 50+ production deployments.",
+          "descAfter": "Generate a production-ready AI dashboard from plain text. See our live demo convert briefs into KPIs and charts instantly for faster insights.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/m3-ceo-itaru-tanimura-a-philosophy-of-continuous-challenge.html": {
+      "currentTargetTerm": "capital allocation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-13T20:53:57.124Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-13T20:53:57.124Z",
+          "targetTerm": "capital allocation",
+          "termVolume": 100,
+          "titleBefore": "M3 CEO Itaru Tanimura: A philosophy of continuous challenge | Insight Analytics",
+          "titleAfter": "Capital Allocation: M3 CEO Strategy | Insight Analytics",
+          "descBefore": "The central strategic imperative for modern boards is that sustained operating margin expansion relies less on static cost-cutting and more on a governance",
+          "descAfter": "Analyze M3 CEO Itaru Tanimura's approach to capital allocation. Learn how continuous challenge drives margin expansion and governance for modern boards.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/why-americas-biggest-law-firms-keep-collapsing.html": {
+      "currentTargetTerm": "corporate governance",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-13T20:53:57.124Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-13T20:53:57.124Z",
+          "targetTerm": "corporate governance",
+          "termVolume": 100,
+          "titleBefore": "Why America's Biggest Law Firms Keep Collapsing | Insight Analytics",
+          "titleAfter": "Corporate Governance: Fixing Law Firm Failures | Insight Analytics",
+          "descBefore": "The dissolution of Weil Gotshal &amp; Manges highlights a critical structural vulnerability in partnership-based professional services: the absence of a centra",
+          "descAfter": "Analyze how weak corporate governance drives law firm collapses. Apply these structural fixes to secure your organization against partnership risks.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/ai-is-changing-the-customer-success-capacity-equation.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 90,
+      "lastRewriteDate": "2026-12-13T20:53:57.124Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-13T20:53:57.124Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 90,
+          "titleBefore": "AI Is Changing The Customer Success Capacity Equation | Insight Analytics",
+          "titleAfter": "AI Implementation: Reshaping CS Unit Economics | Insight Analytics",
+          "descBefore": "AI-driven productivity in customer success is reshaping the unit economics of retention, yet the prevailing assumption that efficiency gains mandate headco",
+          "descAfter": "Evaluate how AI implementation transforms customer success capacity. Access analyst-grade data on retention economics and operational efficiency metrics.",
+          "reason": "volume 90 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/alphabet-just-had-its-worst-day-as-a-public-company-bofa-now-values-google-search-at-a-lower-multiple-than-fossil-fuel-s.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 90,
+      "lastRewriteDate": "2026-12-13T20:53:57.124Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-13T20:53:57.124Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 90,
+          "titleBefore": "Alphabet just had its worst day as a public company. BofA now values Google search at a lower multiple than fossil fuel stocks | Insight Analytics",
+          "titleAfter": "AI Implementation: BofA's Alphabet Valuation Shift | Insight Analytics",
+          "descBefore": "Bank of America’s re-rating of Alphabet’s core search business to a 10x earnings multiple, below the S&amp;P 500 average of 18.7x, signals a fundamental shift",
+          "descAfter": "Analyze how BofA's re-rating of Alphabet signals a new AI implementation standard. Discover the valuation gap between search and fossil fuels.",
+          "reason": "volume 90 (source: google-autocomplete)"
+        }
+      ]
     }
   }
 }
