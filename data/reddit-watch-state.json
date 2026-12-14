@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-14T09:00:00+08:00",
+  "lastRunAt": "2026-12-14T21:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -169,6 +169,11 @@
       "at": "2026-12-14T09:00:00+08:00",
       "decision": "no-action",
       "reason": "Sunday evening ET sweep, no Reddit-scale explosion in window. (1) Viral-hiring thread ('12,000 applicants, 450 interviewed, 0 hires' at an unnamed tech company, via yourstory) - G2 fail (no visible counts, no major outlet), G4 fail (unnamed-company anecdote, nothing to verify), G6 weak. (2) Anthropic Dec 15 lockup - still anticipatory explainer coverage (Yahoo lock-up calendar, Nasdaq prediction, wolf.financial staged-release guide), zero Reddit-scale reaction; ANT ~$121.29. (3) Oracle Q2 FY27 earnings confirmed by Oracle IR for Mon Dec 14 AFTER market close (Street: EPS $1.89 -16% YoY, revenue +32% to $21.32B; stock ~-60% from highs / 'lost about half its value in 2026') - anticipatory, earnings not out yet. (4) WSB weekend thread + Weekly Earnings Thread routine; tickers NVDA $128.28 / ANT $121.29, no exploding single-name thread. (5) Storage-shortage aggregator blogs (accuristech, designnews) - not authoritative, no new data point. Journal: Anthropic unlock Mon Dec 15 - watch Dec 15 21:00 (US morning) + Dec 16 03:00 (post-US-close) runs for Reddit-scale unlock reaction; Oracle earnings reaction lands in Dec 15 09:00 run; Micron earnings + Lutnick Senate Banking hearing Thu Dec 17 (post-close reaction in Dec 18 03:00 run); Fed hawkish backdrop with Nov PPI Tue Dec 15."
+    },
+    {
+      "at": "2026-12-14T21:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Monday-morning ET sweep (pre-market). Strongest new candidate: Nasdaq-100 annual reconstitution - CoreWeave removed (ALNY/CRWV/DXCM/MCHP/ODFL out), Anthropic added via Fast Entry (with GM/HLT/KMB/MDLN), effective before open Mon Dec 21. Symbolic AI-rotation story (CRWV ~-63% from first-day close / ~-78% off peak at ~$41 per r/CRWV) with an executive-grade angle, but G1 fail (Nasdaq IR PR dated Dec 11, 3d old; X/market recap confirms Friday Dec 11 announcement) and G2 fail (WSB 1yiwenn + r/CRWV 1yirjhh show no visible vote counts; Yahoo coverage is index-mechanics framing, no 'viral Reddit thread' reporting). Also: 23/5 equities trading launched Sun Dec 6 9pm ET (Nasdaq PR + BBC) - week-old, G1 fail, no fresh Reddit-scale. Pre-market tickers: ANT $117.68 -3.26% ahead of tomorrow's unlock (anticipatory drift, not an explosion); ORCL $99.55 +2.44% into tonight's after-close earnings; NVDA $128.02; MU $762.60. Wendy's resurfaced via Yahoo resyndication - G3 fail stands. Journal: Oracle Q2 FY27 after close Mon Dec 14 (~16:05 ET = 05:05 +08 Tue) - AH reaction lands in Dec 15 09:00 run; Anthropic unlock Tue Dec 15 (303M shares ~$33B; ANT staged release per S-1: 174M Class A + 129M Class N) - watch Dec 15 21:00 run (US Tue morning) + Dec 16 03:00 run (post-close); note ANT joins Nasdaq-100 effective Dec 21 (third unlock-window date: leverageshares lists analyst-coverage + index + options-expiry dates); Micron earnings + Lutnick hearing Thu Dec 17; Nov PPI Tue Dec 15."
     }
   ]
 }
