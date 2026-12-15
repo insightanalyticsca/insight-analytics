@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-15T21:01:00+08:00",
+  "lastRunAt": "2026-12-16T03:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -189,6 +189,11 @@
       "at": "2026-12-15T21:01:00+08:00",
       "decision": "no-action",
       "reason": "Anthropic unlock-day morning run (Tue Dec 15 08:00 ET, US pre-market; PPI due 8:30 ET not yet out). Unlock tape: ANT $125.33 +3.03% on WSB sidebar (vs $117.40 early pre-market low per Yahoo/BMO note; implied Mon close ~$121.6) - index-fund forced buying (Yahoo: $8-12.7B needed before Nasdaq-100 entry Dec 21; JPM est ~$12B) absorbing the ~$35B / 303M-share unlock (174M Class A + 129M Class N); MS note 'could soar 44%'. Reddit-scale check FAILS: unlock threads are old anticipatory ones (r/stocks 1y8v08r Dec 8, r/Anthropic 1y17s5w Dec 4-5), WSB dailies routine, zero visible counts, no outlet 'viral Reddit' framing - G2 fail on the anticipatory story itself; the REAL reaction (session close + whether ANT dumps or rips) lands later today. Oracle overnight: ORCL $101.67 +4.62% (WSB sidebar), futures Dow +1.4% / Nasdaq+S&P +1.5% on Oracle sentiment + PPI awaited (TipRanks/KotakNeo) - sentiment phase, no Reddit-scale overnight DD emerged (40-vote weekly thread still the hub). DEC 16 03:00 RUN CHECKLIST (all four land there): (a) Oracle day-2 + last Reddit-scale re-check before decay, (b) ANT unlock-day session close + Reddit reaction, (c) Nov PPI print (cons -0.2% m/m) + market reaction, (d) general sweep."
+    },
+    {
+      "at": "2026-12-16T03:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Tue Dec 15 ~14:00 ET mid-session run; executed the 4-item DEC-16 checklist from the 21:00 run. (a) Oracle day-2 FINAL re-check: ORCL $108.25 +9.78% (WSB sidebar; Yahoo hist close $108.23, Dec-14 close $98.60) on Q2 FY27 beat ($22.1B rev +38%, cloud $14.3B +80%, FCF -$24.4B) - but WSB hub thread 1ykymsn only 1.6K votes/300 comments (search-snippet count), no outlet 'viral Reddit' framing -> G2 fail; per journal Oracle now DECAYS, no further re-litigation. (b) ANT unlock-day session: ANT $126.65 +2.79% to $129.88 +5.42% (two WSB sidebar snapshots) - unlock ABSORBED by index demand, no dump; Reddit reaction still anticipatory explainers (r/stocks 1xyyzl7, r/sanfrancisco 1xzzo8x, r/EconomyCharts 1y0d8vy, r/stocks 1y8v08r Dec 8), no scale counts, no 'viral Reddit' coverage -> G2 fail; ANT unlock window CLOSED (next catalyst Nasdaq-100 inclusion Dec 21). (c) Nov PPI printed 8:30 ET: headline -0.1% m/m (goods -1.4%, services +0.5%), core +0.4% ABOVE consensus (BLS 12/15, Yahoo, Schwab) - mixed report, stocks rose; routine macro, zero Reddit virality -> not a candidate. (d) General sweep: Reuters Dec-15 EXCLUSIVE Nvidia suspends shipments of 4 US-compliant AI chips to China (L20, RTX Pro 5000, RTX Pro 6000D per Investing.com/Yahoo) - fresh fact but no Reddit-scale reaction, and Huang-testimony/Megaspeed complex is Dec 3-8 (G1 fail, 12d-old threads; r/NvidiaStock Megaspeed thread 414 votes) and overlaps the published 10-Q governance article -> G1/G2/G5 fail. WSB daily routine, mood 42%. NO ACTION. FORWARD: Thu Dec 17 = Micron FY27 Q2 earnings + Lutnick Senate hearing -> reaction window is the 12-18 03:00 run; Nasdaq-100 inclusion Dec 21 (ANT) -> watch 12-19/12-21 runs."
     }
   ]
 }
