@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-15T09:01:00+08:00",
+  "lastRunAt": "2026-12-15T21:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -184,6 +184,11 @@
       "at": "2026-12-15T09:01:00+08:00",
       "decision": "no-action",
       "reason": "Oracle Q2 FY27 earnings reaction (journal-flagged candidate) - G1 pass (broke ~4h ago, post-close Mon Dec 14), G3 pass, G6 pass (strongest AI-capex financing story of the quarter: per TradingKey/Newsbreak EPS $2.04 beat +8% vs $1.89 est; cloud revenue +80%; AI revenue +146% per Nasdaq headline 'Massive Spending Raises Questions'; FCF NEGATIVE $24.4B; ~$553-638B backlog/RPO figures reported across sources; initial AH pop +6-8% then 'shares slide as investors refocus on dilution and spending risk' per QuiverQuant; Mon close $97.18) - but G2 FAIL: WSB Weekly Earnings Thread Dec 14-18 (the Oracle hub) shows 40 votes/137 comments, no 30K-vote thread, zero outlets framing the Reddit reaction as viral; the Yahoo live-blog 'viral Reddit thread' hit is the retired Wendy's complex. Reddit-scaled earnings meltdowns usually need an overnight DD post - re-check Dec 16 03:00 run before the story decays; do NOT re-deliberate after that without fresh scale evidence. Other: ANT declined ~3.5-4% overnight to ~$117.40 on unlock eve (BMO initiated coverage per Yahoo) - unlock is TODAY Tue Dec 15, reaction windows are Dec 15 21:00 (US Tue morning) + Dec 16 03:00 (post-close) runs; Nov PPI Tue 8:30am ET; several central-bank decisions this week incl ECB hike chatter (~2.75% per previews); Micron + Lutnick Thu Dec 17; mlq listing mentions 'OpenAI and Oracle walked away from a planned expansion' - undated, unverified, monitor only."
+    },
+    {
+      "at": "2026-12-15T21:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Anthropic unlock-day morning run (Tue Dec 15 08:00 ET, US pre-market; PPI due 8:30 ET not yet out). Unlock tape: ANT $125.33 +3.03% on WSB sidebar (vs $117.40 early pre-market low per Yahoo/BMO note; implied Mon close ~$121.6) - index-fund forced buying (Yahoo: $8-12.7B needed before Nasdaq-100 entry Dec 21; JPM est ~$12B) absorbing the ~$35B / 303M-share unlock (174M Class A + 129M Class N); MS note 'could soar 44%'. Reddit-scale check FAILS: unlock threads are old anticipatory ones (r/stocks 1y8v08r Dec 8, r/Anthropic 1y17s5w Dec 4-5), WSB dailies routine, zero visible counts, no outlet 'viral Reddit' framing - G2 fail on the anticipatory story itself; the REAL reaction (session close + whether ANT dumps or rips) lands later today. Oracle overnight: ORCL $101.67 +4.62% (WSB sidebar), futures Dow +1.4% / Nasdaq+S&P +1.5% on Oracle sentiment + PPI awaited (TipRanks/KotakNeo) - sentiment phase, no Reddit-scale overnight DD emerged (40-vote weekly thread still the hub). DEC 16 03:00 RUN CHECKLIST (all four land there): (a) Oracle day-2 + last Reddit-scale re-check before decay, (b) ANT unlock-day session close + Reddit reaction, (c) Nov PPI print (cons -0.2% m/m) + market reaction, (d) general sweep."
     }
   ]
 }
