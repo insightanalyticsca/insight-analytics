@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-15T03:01:00+08:00",
+  "lastRunAt": "2026-12-15T09:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -179,6 +179,11 @@
       "at": "2026-12-15T03:01:00+08:00",
       "decision": "no-action",
       "reason": "Monday-afternoon ET run (US session live, Oracle reports after close ~16:05 ET - results NOT out at run time). Session picture: AI jitters return - Dow up but S&P/Nasdaq slip, chip stocks slide ahead of Micron earnings (Yahoo live blog, Investopedia 8:38am EST snapshot); Friday had seen modest tech rebound (Nasdaq +1%, S&P +0.3%, Schwab); last week Dow/S&P fell >3% on AI-trade concerns. WSB leaderboard top threads by comments: Moves Tomorrow 128 / Zitron-Doctorow AI-skeptics 56 / Daily 50 / 'AI Needs More Money Than Ever' 30 - no thread near Reddit scale, no 30K-vote post, no outlet 'viral Reddit' framing. Only 'viral Reddit thread' hit = Wendy's complex resurface (new management/store closures/China expansion) - G3 consumer fail + G1 stale (Dec 9-10 peak), stands retired. Megaspeed/SMCI smuggling thread at 14 comments - dead. Swaggystocks: NVDA 675 mentions 74.7% bullish rank #1, ANT in top-12 mentions on unlock eve; ANT $115.36 is the flagged level for lockup expiry (tradingkey). Central banks: several hike decisions possible this week (Schwab). Journal: Oracle Q2 FY27 AH print ~16:05 ET Mon = 05:05 +08 Tue - AH reaction lands in Dec 15 09:00 run (stock -50~60% from highs, PT range $90-300, +2% premarket); Anthropic unlock Tue Dec 15 (303M shares) - watch Dec 15 21:00 (US Tue morning) + Dec 16 03:00 (post-close) runs; Nov PPI Tue Dec 15 8:30am ET; Micron + Lutnick Thu Dec 17."
+    },
+    {
+      "at": "2026-12-15T09:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Oracle Q2 FY27 earnings reaction (journal-flagged candidate) - G1 pass (broke ~4h ago, post-close Mon Dec 14), G3 pass, G6 pass (strongest AI-capex financing story of the quarter: per TradingKey/Newsbreak EPS $2.04 beat +8% vs $1.89 est; cloud revenue +80%; AI revenue +146% per Nasdaq headline 'Massive Spending Raises Questions'; FCF NEGATIVE $24.4B; ~$553-638B backlog/RPO figures reported across sources; initial AH pop +6-8% then 'shares slide as investors refocus on dilution and spending risk' per QuiverQuant; Mon close $97.18) - but G2 FAIL: WSB Weekly Earnings Thread Dec 14-18 (the Oracle hub) shows 40 votes/137 comments, no 30K-vote thread, zero outlets framing the Reddit reaction as viral; the Yahoo live-blog 'viral Reddit thread' hit is the retired Wendy's complex. Reddit-scaled earnings meltdowns usually need an overnight DD post - re-check Dec 16 03:00 run before the story decays; do NOT re-deliberate after that without fresh scale evidence. Other: ANT declined ~3.5-4% overnight to ~$117.40 on unlock eve (BMO initiated coverage per Yahoo) - unlock is TODAY Tue Dec 15, reaction windows are Dec 15 21:00 (US Tue morning) + Dec 16 03:00 (post-close) runs; Nov PPI Tue 8:30am ET; several central-bank decisions this week incl ECB hike chatter (~2.75% per previews); Micron + Lutnick Thu Dec 17; mlq listing mentions 'OpenAI and Oracle walked away from a planned expansion' - undated, unverified, monitor only."
     }
   ]
 }
