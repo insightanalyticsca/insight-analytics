@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-16T09:01:00+08:00",
+  "lastRunAt": "2026-12-16T21:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -199,6 +199,11 @@
       "at": "2026-12-16T09:01:00+08:00",
       "decision": "no-action",
       "reason": "Tue Dec 15 ~20:00 ET post-close run. Session: Dow -786/-1.62% WIPED OUT ALL 2026 GAINS (negative YTD, correction territory 47,713); S&P -1.2%+; Nasdaq -0.8%; NVDA closed <$120 = lowest since May 2025, mkt cap -~50%/-~$2.9T from Oct peak (Yahoo live); BTC briefly toward $45K = 3-yr low, 2nd December milestone (MarketWatch ticker $45,596 -1.91%); ORCL +8.92% day-2; ANT $129.40 +5.02%; PPI mixed (headline -0.1%, core +0.4% hot). Candidates: (1) NVDA -50% complex incl. WSB 'erases 50% of its market cap' thread + Huang's 3rd/classified hearing today + 'adding export controls' announcement (Yahoo Breaking 4h) - G2 FAIL (no thread counts visible, WSB dailies 44 votes/170 comments, zero 'viral Reddit' coverage) + G5 FAIL (covered by published 10-Q-governance + NSA-regulator slugs); (2) 4-senator letter to Lutnick Dec 14 demanding immediate revocation of NVDA export licenses for China+SEA (MarketWatch) - G2 FAIL, G5 overlap; (3) Apple Houston Mac mini first US shipments Dec 15 (CNBC/Apple Newsroom/MacRumors, r/apple 1ylfsdc 10h, $600B US commitment context) - G1/G3/G6 PASS but G2 FAIL (r/apple modest, MacRumors 55 comments, no viral coverage); (4) BTC 3-yr low = continuation of Dec 3-6 NSA/quantum-AI-encryption story - G1 FAIL (threads 1ydrm3z/1ydrp20/1ydseio are Dec 5-6) + G5 FAIL (published bitcoin-underwater + NSA-regulator slugs); (5) Micron previews routine (r/MU_Stock, r/ValueInvesting analytical) - catalyst Thu 12-17, reaction window = 12-18 03:00 run. NO ACTION. FORWARD: Thu 12-17 Micron FY27 Q2 + Lutnick Senate hearing -> 12-18 run; ANT Nasdaq-100 inclusion Dec 21 -> 12-19/12-21 runs; Apple Houston US-manufacturing story re-check 12-17 if overnight scale develops."
+    },
+    {
+      "at": "2026-12-16T21:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Wed Dec 16 08:00 ET pre-market run. Tape: modest overnight bounce (WSB sidebar NVDA $120.10 +0.74%, ANT $133.36 +3.20%, SPY $691.58 +0.44%; mood 50). Items dispositioned: (1) WSB sidebar headline 'TSMC Earnings Beat Expectations. AI Chips Are in Demand.' - STALE Q3/Oct cache: matching threads 1x6eacg/1x6j8rc are months old with small counts (Q3 profit NT$763.06B +69%), freshest TSMC coverage is a PREVIEW (Yahoo 'set to post 50% quarterly', 'shares finished 0.2% higher at record T$2,085 AHEAD of the earnings results'), Q4 report historically mid-January - no Dec-16 TSMC report exists; G1/G2 FAIL. (2) CPI clarified: November CPI was released Dec 10 (BLS PDF: -0.1% m/m SA, 3.7% y/y; CNBC 12-10) - NOT today; yesterday's PPI (-0.1% headline / +0.4% core) remains the only fresh print; no macro catalyst today. (3) Apple Houston Mac mini: continued mainstream pickup (Fox Business, CNBC syndication) but overnight Reddit scale did NOT develop - G2 still FAIL (r/apple 1ylfsdc modest, no 'viral Reddit' framing). (4) NVDA/BTC complexes: no new Reddit-scale reaction overnight; prior dispositions stand. No overnight explosion anywhere; WSB daily routine. NO ACTION. FORWARD: Thu 12-17 Micron FY27 Q2 + Lutnick Senate hearing -> reaction window 12-18 03:00 run; ANT Nasdaq-100 inclusion Dec 21 -> 12-19/12-21 runs; TSMC Q4 mid-Jan -> not a near-term item; Apple Houston re-check 12-17 only if scale emerges."
     }
   ]
 }
