@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-17T09:01:00+08:00",
+  "lastRunAt": "2026-12-17T21:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -214,6 +214,11 @@
       "at": "2026-12-17T09:01:00+08:00",
       "decision": "no-action",
       "reason": "Wed Dec 16 ~20:00 ET post-close run. Tape: bounce day-2 held (Yahoo live: Dow sinks but S&P/Nasdaq drift higher, chip stocks lead, NVDA rebounds; WSB late-session NVDA $121.48 +1.90%, ANT $134.92 +4.41%); Dow/Nasdaq still negative YTD, no fresh escalation. Dispositions: (1) Micron buildup FINAL pre-earnings check: MU closed $801.79 +7.87% (CNBC; TradingView +5.50% intraday variant) into fiscal Q1 report confirmed AFTER HOURS Thu Dec 17 (Robinhood earnings calendar); -41% off $1,255 record (24/7 Wall St); Motley Fool split-announcement speculation is opinion, not verified fact; zero Reddit-scale virality -> G2 fail, reaction window = 12-18 09:00 run; (2) Lutnick Senate Banking hearing CONFIRMED Thu Dec 17 09:00 ET 'Oversight of U.S. Export Controls' (banking.senate.gov); CNBC Dec-16: CBS Dec-3 report that Lutnick deputies impeded Nvidia chip-export investigations, testimony previewed on social media; buildup is anticipation, no Reddit-scale reaction today -> G2 fail, reaction window = 12-18 03:00 run; hearing complex overlaps published NSA-regulator + Nvidia 10-Q articles (G5 watch); (3) r/technology/r/StockMarket/r/stocks hot pages: no 30K-scale candidate surfaced in searches; (4) retired items unchanged (Apple Houston, Oracle, Wendy's, ANT unlock window); (5) no BTC/quantum new catalyst. No candidate passed all gates. Next-window watch: Lutnick hearing live Thu 09:00 ET + Micron AH report -> 12-18 03:00 and 12-18 09:00 runs."
+    },
+    {
+      "at": "2026-12-17T21:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Thu Dec 17 ~08:00 ET pre-market run (Lutnick hearing NOT yet started - 09:00 ET, WSJ live blog opened 07:48 ET; Micron AH tonight). Wed close FINAL (AP): Dow -146.87/-0.3%, Nasdaq +206.51/+0.9%, S&P +1.2% best day in weeks; bounce day-2 confirmed, Thu premarket higher (Yahoo live) awaiting MU. Candidate check: NEW SpaceX-Broadcom AI-chip report (Reuters; Barron's 'The Risk for Nvidia', production mid-2028/service 2029, not Terafab; AVGO earnings-call mystery-customer speculation by Susquehanna/JPMorgan) -> G1 pass but G2 FAIL (only r/NvidiaStock 1ymorhe small sub, no upvote scale, zero 'viral Reddit' mainstream coverage) and G4 FAIL (single-sourced Reuters anonymous 'two people', Musk publicly denied on X per Nasdaq/mlq.ai, contradicts his August exclusive-Nvidia statement - contested report, no independent confirmation). Other items: (1) Lutnick hearing today 09:00 ET Senate Banking 'Oversight of U.S. Export Controls' - Yahoo already framing 'Nvidia chip scandal', license-suspension-call angle; reaction = 12-18 03:00 run (mid-session) + 12-18 09:00 run; G5 watch vs published NSA-regulator + Nvidia 10-Q articles; (2) Micron final positioning: MU closed Wed $801.79 +7.87% (CNBC/CNN confirm), AH report tonight -> reaction = 12-18 09:00 run; (3) r/technology/r/stocks/r/StockMarket hot pages: no 30K-scale candidate (Bigg Boss/Swiftie threads = consumer noise, G3); (4) retired items unchanged. No candidate passed all gates."
     }
   ]
 }
