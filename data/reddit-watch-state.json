@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-17T03:01:00+08:00",
+  "lastRunAt": "2026-12-17T09:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -209,6 +209,11 @@
       "at": "2026-12-17T03:01:00+08:00",
       "decision": "no-action",
       "reason": "Wed Dec 16 ~14:00 ET mid-session run. Tape: mild bounce day-2 continues (WSB sidebar NVDA $120.30 +0.91%, ANT $133.95 +3.66%, SPY $692.43 +0.56%; Yahoo intraday MU $778.18 +4.70% pre-earnings, META +6.26%, AVGO +8.72%; NVDA Dec-15 close $119.22 -3.56% per Yahoo hist). Dispositions: (1) NVDA -$2.9T/dow-negative-YTD continuation: no new viral thread + G5 overlap with published 10-Q-governance article -> fail; (2) Apple Houston journal re-check (12-17 instruction): SAME thread set as 12-16 09:00 run (r/apple 1rdm0x9, r/wsb 1ylgk13, r/mac 1ylf1o4), no new mainstream 'viral Reddit' coverage, Apple Newsroom PR (Dec-15) already the anchor -> G2 FAIL, re-check window CLOSED, candidate retired; (3) Micron Dec-17 earnings buildup: MU +6% anticipation trade, zero Reddit scale -> G2 fail, reaction window = 12-18 03:00 run (with Lutnick Senate hearing same day); (4) Musk 'neoclouds doomed'/'Bank of Nvidia unwinds' Yahoo chart-of-the-day (14h): underlying Musk quote is Oct-25 (Business Insider) -> G1 fail, r/NvidiaStock thread 2d-old small sub no upvote scale -> G2 fail; (5) '12,000 applications, 450 interviews, 0 hires' thread (yourstory): unnamed company, no second authoritative source -> G4 fail; (6) Wendy's remains retired (G3); (7) no BTC/quantum new catalyst; (8) RDDT -29% 'biggest loser' coverage is stock-performance piece, no Reddit-thread driver -> G2 fail. No candidate passed all gates. Next-window watch: Micron earnings + Lutnick hearing reaction (12-18 03:00), ANT Nasdaq-100 inclusion (12-19/12-21 runs)."
+    },
+    {
+      "at": "2026-12-17T09:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Wed Dec 16 ~20:00 ET post-close run. Tape: bounce day-2 held (Yahoo live: Dow sinks but S&P/Nasdaq drift higher, chip stocks lead, NVDA rebounds; WSB late-session NVDA $121.48 +1.90%, ANT $134.92 +4.41%); Dow/Nasdaq still negative YTD, no fresh escalation. Dispositions: (1) Micron buildup FINAL pre-earnings check: MU closed $801.79 +7.87% (CNBC; TradingView +5.50% intraday variant) into fiscal Q1 report confirmed AFTER HOURS Thu Dec 17 (Robinhood earnings calendar); -41% off $1,255 record (24/7 Wall St); Motley Fool split-announcement speculation is opinion, not verified fact; zero Reddit-scale virality -> G2 fail, reaction window = 12-18 09:00 run; (2) Lutnick Senate Banking hearing CONFIRMED Thu Dec 17 09:00 ET 'Oversight of U.S. Export Controls' (banking.senate.gov); CNBC Dec-16: CBS Dec-3 report that Lutnick deputies impeded Nvidia chip-export investigations, testimony previewed on social media; buildup is anticipation, no Reddit-scale reaction today -> G2 fail, reaction window = 12-18 03:00 run; hearing complex overlaps published NSA-regulator + Nvidia 10-Q articles (G5 watch); (3) r/technology/r/StockMarket/r/stocks hot pages: no 30K-scale candidate surfaced in searches; (4) retired items unchanged (Apple Houston, Oracle, Wendy's, ANT unlock window); (5) no BTC/quantum new catalyst. No candidate passed all gates. Next-window watch: Lutnick hearing live Thu 09:00 ET + Micron AH report -> 12-18 03:00 and 12-18 09:00 runs."
     }
   ]
 }
