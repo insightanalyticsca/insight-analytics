@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-19T21:01:00+08:00",
+  "lastRunAt": "2026-12-20T03:01:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -249,6 +249,11 @@
       "at": "2026-12-19T21:01:00+08:00",
       "decision": "no-action",
       "reason": "Sat Dec 19 ~08:00 ET weekend run (equities closed). Three parked items dispositioned, none publishable: (1) NASDAQ-100 RECONSTITUTION VERIFIED (Nasdaq official announcement after close Fri Dec-11, effective before open Mon Dec-21; StockTitan Dec-12 + BasisPilot + MerlinTrader + JorgAI): additions Anthropic, GM, Hilton, Kimberly-Clark, Medline; removals Alnylam, CoreWeave, DexCom, Microchip, Old Dominion; notable AI-rotation signal (Anthropic in ~1 month post-IPO, first trade only 11 days before Nov-30 reference date; CoreWeave OUT). GATES: G1 FAIL (announcement 8 days old) + G2 fail (no Reddit-scale reaction found) -> no publish; strong editorial angle reserved for Monday reaction watch (12-21 runs). (2) APPLE-MICRON $8.5B DEAL VERIFIED (Reuters Dec-16 + Motley Fool Dec-16 + Nasdaq.com Dec-18 + Yahoo): US-made memory in Virginia for Apple in-house 5G modem, supply from 2028, equals <2 weeks of MU sales; G4 PASS but G1 FAIL (Dec-16 story, >24h) + G2 not demonstrated -> verification banked for future catalyst tie-in; (3) BTC weekend rebound $47,166 +5.23% Sat 06:10 UTC (Investing.com via Admirals piece) after Friday dip <$45K; -62.6% off Oct-2025 record $126,198; Forbes 'extreme fear' piece; calendar: Strategy holdings update Mon Dec-21, PCE Wed Dec-23 -> G5 FAIL (overlaps published BTC/NSA-repricing article), no fresh 24h catalyst. Weekend Reddit scan: no fresh viral business/tech/crypto thread surfaced (search results dominated by stale threads). NEXT: 12-20 runs quiet-weekend sweep; Mon Dec-21 = ANT Nasdaq-100 inclusion + Strategy update (12-21 runs primary watch); Dec-23 PCE."
+    },
+    {
+      "at": "2026-12-20T03:01:00+08:00",
+      "decision": "no-action",
+      "reason": "Sat Dec 19 ~14:00 ET weekend sweep (equities closed, quiet news day - StockTitan: 1 story published Saturday). Items: (1) ANT front-running the Nasdaq-100 inclusion: Friday close $153.36 +11.53% (WSB top sidebar snapshot), WSB weekend thread 1yo670q griping about ANT valuation vs Google/NVDA ('fraudulent market... this trash stock'); mentions spiking but NO 30K thread, NO 'viral Reddit' coverage; underlying event (index announcement) is Dec-11, 8+ days old -> G1 fail + G2 fail; Monday Dec-21 inclusion reaction remains the primary watch; (2) JPMorgan software-bug outage across major US banks FIXED per Yahoo tech - resolved operational incident, no angle; SEPARATE unverified claim: ransomware group 'n0n' leaking 16K JPMorgan wealth-client records + Visa/Mastercard data (single Instagram source only -> G4 FAIL, not credited); PARKED: if 2+ authoritative confirmations AND Reddit scale emerge, enterprise-security angle qualifies for evaluation; (3) overnight political headlines (government funding battle, NATO tensions) - G3 excluded; (4) no fresh viral thread in WSB weekend discussion or any monitored sub. No candidate passed all gates. NEXT: 12-20 21:00 quiet sweep; Mon Dec-21 primary watch (ANT inclusion reaction + Strategy holdings update); Dec-23 PCE."
     }
   ]
 }
