@@ -1536,4 +1536,10 @@
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://insight-analytics.ca/insights/the-loading-dock-is-an-unfinished-frontier-of-the-modern-warehouse</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
