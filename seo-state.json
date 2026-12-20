@@ -597,6 +597,91 @@
           "reason": "volume 90 (source: google-autocomplete)"
         }
       ]
+    },
+    "insights/are-we-headed-for-a-perfect-financial-storm.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-20T11:36:13.553Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-20T11:36:13.553Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 100,
+          "titleBefore": "Are we headed for a perfect financial storm? | Insight Analytics",
+          "titleAfter": "AI Implementation: Navigating Financial Risk | Insight Analytics",
+          "descBefore": "IMD research indicates that the convergence of sovereign debt expansion and aggressive corporate AI capital expenditure is creating a fragile liquidity env",
+          "descAfter": "Examine how AI implementation intersects with sovereign debt and corporate capex. This briefing details liquidity risks and offers a strategic framework for sustainable adoption.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/closing-bankings-ai-value-gap-a-ceo-guide.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-20T11:36:13.553Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-20T11:36:13.553Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 100,
+          "titleBefore": "Closing banking’s AI value gap: A CEO guide | Insight Analytics",
+          "titleAfter": "AI Implementation: Banking's Value Gap | Insight Analytics",
+          "descBefore": "McKinsey’s analysis indicates that the primary barrier to banking AI value is not technological capability, but the absence of an operating model that conv",
+          "descAfter": "Close the banking AI value gap. Our analyst guide details the operating model shifts needed for successful AI implementation and measurable ROI.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/future-proofing-a-yale-education-with-president-maurie-mcinnis.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-20T11:36:13.553Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-20T11:36:13.553Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 100,
+          "titleBefore": "Future-Proofing a Yale Education with President Maurie McInnis | Insight Analytics",
+          "titleAfter": "AI Implementation: Yale's Strategic Shift | Insight Analytics",
+          "descBefore": "The erosion of institutional trust and the rising cost of maintaining academic rigor in an AI-saturated environment represent a critical risk to the long-t",
+          "descAfter": "Analyze Yale's AI implementation strategy to secure academic rigor. This briefing details governance models that mitigate institutional risk.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/heeding-the-call-to-serve-an-interview-with-doug-beck.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-20T11:36:13.553Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-20T11:36:13.553Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 100,
+          "titleBefore": "Heeding the call to serve: An interview with Doug Beck | Insight Analytics",
+          "titleAfter": "AI Implementation: Executive Strategy Guide | Insight Analytics",
+          "descBefore": "The integration of service-oriented leadership with AI governance is emerging as a critical determinant of long-term enterprise risk mitigation and stakeho",
+          "descAfter": "Master AI implementation with this analyst-grade briefing. We detail governance frameworks and risk mitigation strategies to secure measurable enterprise value.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
+    },
+    "insights/markets-brace-for-washington-policy-battles.html": {
+      "currentTargetTerm": "ai implementation",
+      "currentTermVolume": 100,
+      "lastRewriteDate": "2026-12-20T11:36:13.553Z",
+      "variantHistory": [
+        {
+          "date": "2026-12-20T11:36:13.553Z",
+          "targetTerm": "ai implementation",
+          "termVolume": 100,
+          "titleBefore": "Markets Brace for Washington Policy Battles | Insight Analytics",
+          "titleAfter": "AI Implementation: Policy Risks & ROI | Insight Analytics",
+          "descBefore": "The convergence of political gridlock and sustained AI capital expenditure creates a bifurcated risk environment where corporate resilience is determined l",
+          "descAfter": "Navigate AI implementation risks amid policy shifts. Our analyst-grade briefings reveal how to secure ROI and build resilient corporate strategies.",
+          "reason": "volume 100 (source: google-autocomplete)"
+        }
+      ]
     }
   }
 }
