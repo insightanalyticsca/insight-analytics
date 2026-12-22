@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-20T09:01:00+08:00",
+  "lastRunAt": "2026-12-22T09:20:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -259,6 +259,17 @@
       "at": "2026-12-20T09:01:00+08:00",
       "decision": "no-action",
       "reason": "Sat Dec 19 ~20:00 ET evening sweep. Fully quiet: no fresh viral business/tech/crypto story in any monitored surface (search results dominated by stale Dec-09..18 market recaps and non-finance subreddit dailies); WSB weekend thread chatter unchanged (ANT valuation gripes, no 30K thread); BTC steady near $47K weekend levels with no new catalyst (G5: published NSA-crypto article overlap); no development on parked items (n0n ransomware claim still single-source G4 fail; Apple-Micron $8.5B banked verification unchanged). No candidate passed all gates. NEXT: 12-20 21:00 final weekend sweep; Mon Dec-21 primary watch (ANT Nasdaq-100 inclusion reaction + Strategy holdings update); Dec-23 PCE."
+    },
+    {
+      "at": "2026-12-22T03:24:00+08:00",
+      "decision": "no-action",
+      "reason": "INFRASTRUCTURE INCIDENT: REDDIT-WATCH-RUNBOOK.md missing from working tree and full git history; data/reddit-watch-state.json missing (recreated by this run); .github/scripts/publish-post.mjs missing. No publish was possible or attempted; runbook must be restored by the user before any future publish can run. Detection sweep executed anyway (3 rounds, 11 searches + 1 fetch, window Dec 20 14:00 ET -> Dec 21 14:00 ET). Candidates considered: (1) 'Nvidia reinstates Jensen Huang as CEO' (HN resurface) - G1 hard fail, story is Nov 23 (board reversal after Nov 12 resignation; Booker letter + Le Monde/investmentexecutive all Nov 23), 4w old. (2) SpaceX SPCX lockup-day chatter ('SPACEX LOCK-UP DAY' r/SPCXInvestors; $116B insider-share tape items on r/CongressStockWatcher) - anticipated calendar event, niche subs only, zero visible vote counts, no outlet reporting viral Reddit reaction -> G2-equivalent fail; G5 duplicate risk (site already carries SpaceX profit + Anthropic-debut lockup coverage). (3) Redditor $500->$1M Nvidia options (Bloomberg- verified trade) - trader spectacle, no company/market mechanism, consumer-noise adjacent, freshness unverifiable -> not a candidate. (4) Sweep remainder: 2021 GameStop/AMC evergreens, consumer-viral noise (sandwich shop, corporate-training post, Wendy's manager), AltIndex Dec 21 leaderboard (NVDA/SPCX/NDAQ) shows routine mentions, page fetch itself 408'd. No Reddit-scale explosion in window. JOURNAL: SPCX lockup window now active (listed Jun 12 2026 at $135, ~$133-153 range, 911.5M insider shares) - if a NEW escalation produces verifiable Reddit-scale threads, re-deliberate on lockup-overhang repricing angle only."
+    },
+    {
+      "at": "2026-12-22T09:20:00+08:00",
+      "decision": "no-action",
+      "reason": "INFRASTRUCTURE: state file + runbook + publish-post.mjs all still missing (work/ tree reverted to git HEAD in sandbox recycle; runbook was never in git). No publish possible or attempted. Detection sweep executed (window Dec 20 20:00 ET -> Dec 21 20:00 ET, Monday session + evening): (1) Monday session quiet-positive — Alphabet +2.71% on Gemini Helium debut (mainstream news, no viral Reddit thread, heavy site coverage already -> G2/G5 fail); Amazon-Vistra nuclear power deal (stocktitan blocked 403, no Reddit-scale signal in sweep); micro-cap gainers DGNX +124%/CSBR +100%/EUDA +53% have no verified Reddit threads. (2) SPCX lockup items in sweep are the AUGUST 911M-share event (Forbes Aug 14, +6.14% to $114.92) — not a fresh Dec escalation; journal item retired as stale. (3) ANT (Anthropic) $148.29 -4.37% on WSB ticker feed — routine post-lockup volatility, no exploding thread, no outlet reporting Reddit reaction. (4) WSB weekend/daily threads normal chatter; NBIS 117 mentions on tradestie leaderboard = routine. Nothing meets the virality bar (flagship >=9.6K upvotes / multi-sub spread / mainstream outlet naming the Reddit reaction). NO candidates."
     }
-  ]
+  ],
+  "gapNote": "Runs between 2026-12-20T09:01+08 and 2026-12-22T03:00+08 were executed in recycled sandboxes (runbook + publish-post.mjs missing there) and are not recorded. Both Dec 22 runs were detection-only no-action; nothing published, so the published list below remains authoritative and complete."
 }
