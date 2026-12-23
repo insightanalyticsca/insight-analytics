@@ -214,11 +214,8 @@ async function translate(env, lang, strings) {
     }
 
     if (markersValid) {
-      for (let i = 0; i < part.tags.length; i++) {
-        translated = translated.replace('IAHTMLTAG' + i + 'END', part.tags[i]);
-      }
-      result[key] = translated.split(/(IAHTMLTAG\\d+END)/g).map(function (segment) {
-        const match = segment.match(/^IAHTMLTAG(\\d+)END$/);
+      result[key] = translated.split(/(IAHTMLTAG\d+END)/g).map(function (segment) {
+        const match = segment.match(/^IAHTMLTAG(\d+)END$/);
         return match ? (part.tags[Number(match[1])] || '') : escapeHtmlText(segment);
       }).join('');
     } else {
