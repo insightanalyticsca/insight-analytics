@@ -500,11 +500,10 @@
     var height = window.innerHeight || document.documentElement.clientHeight || 0;
     var width = window.innerWidth || document.documentElement.clientWidth || 0;
     var bufferY = height * VIEWPORT_BUFFER_RATIO;
-    var bufferX = width * VIEWPORT_BUFFER_RATIO;
     return {
-      top: -bufferY, right: width + bufferX,
-      bottom: height + bufferY, left: -bufferX,
-      bufferX: bufferX, bufferY: bufferY
+      top: -bufferY, right: width,
+      bottom: height + bufferY, left: 0,
+      bufferX: 0, bufferY: bufferY
     };
   }
 
@@ -1012,10 +1011,8 @@
         var bounds = getViewportBounds();
         return {
           root: null,
-          rootMargin: Math.round(bounds.bufferY) + 'px ' +
-            Math.round(bounds.bufferX) + 'px ' +
-            Math.round(bounds.bufferY) + 'px ' +
-            Math.round(bounds.bufferX) + 'px',
+          rootMargin: Math.round(bounds.bufferY) + 'px 0px ' +
+            Math.round(bounds.bufferY) + 'px 0px',
           threshold: 0
         };
       })());
