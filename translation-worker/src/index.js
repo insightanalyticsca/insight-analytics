@@ -139,7 +139,7 @@ function extractTranslatedText(result) {
   return '';
 }
 
-const AI_CONCURRENCY = 4;
+const AI_CONCURRENCY = 8;
 
 async function runWithConcurrency(items, concurrency, mapper) {
   let nextIndex = 0;
@@ -215,12 +215,12 @@ async function translate(env, lang, strings) {
       messages: [
         {
           role: 'system',
-          content: 'You are a professional native-language translator and editor for a Canadian business intelligence, Power BI, enterprise analytics, and data engineering consultancy. Translate English into natural, idiomatic, polished ' + LANGUAGES[lang] + '. Preserve the complete meaning, facts, tone, claims, and level of detail. Use terminology that business professionals in the target language actually use; do not translate product names such as Power BI or Excel. Do not transliterate English unnecessarily. Do not summarize, explain, add claims, or omit anything. Return only the translation, with no quotation marks or commentary.'
+          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Preserve meaning and all details. Keep product names such as Power BI and Excel unchanged. Do not summarize, add explanations, or omit content. Return only the translation.'
         },
         { role: 'user', content: core }
       ],
       temperature: 0.2,
-      max_completion_tokens: 700
+      max_completion_tokens: 300
     });
     const translatedText = extractTranslatedText(response);
     if (!translatedText) {
@@ -411,7 +411,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v8/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v9/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
