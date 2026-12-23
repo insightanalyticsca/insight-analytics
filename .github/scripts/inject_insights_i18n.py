@@ -13,7 +13,7 @@ SITE_ROOT = Path(os.environ.get("SITE_ROOT", Path(__file__).resolve().parents[2]
 INSIGHTS_DIR = SITE_ROOT / "insights"
 NOTE = """  <div id="ia-ai-note" class="top-ai-translation-note" role="note" aria-live="polite" hidden><span id="ia-cf-status" class="ia-cf-status ia-cf-checking" role="img" aria-label="Checking Cloudflare AI status" title="Checking Cloudflare AI status"></span><span data-i18n="ia.translation.notice">AI translation is available by region or from the language menu. Wording may differ slightly from the English original.</span></div>
 """
-TRANSLATOR = '  <script src="/js/i18n.js?v=2.8.2-insights" defer></script>\n'
+TRANSLATOR = '  <script src="/js/i18n.js?v=2.8.3-insights" defer></script>\n'
 
 
 def inject(path: Path) -> bool:
