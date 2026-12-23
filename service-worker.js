@@ -9,7 +9,7 @@
  *    assets in the background and update the cache for next time.
  */
 
-const VERSION = 'v5.99.0-partial-cache-fix';
+const VERSION = 'v5.100.0-residual-language-check';
 const STATIC_CACHE = `ia-static-${VERSION}`;
 const RUNTIME_CACHE = `ia-runtime-${VERSION}`;
 
@@ -25,7 +25,7 @@ const APP_SHELL = [
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.94.0',
   './js/sw-register.js?v=5.0.0',
-  './js/i18n.js?v=2.14.0-partial-cache-fix',
+  './js/i18n.js?v=2.15.0-residual-language-check',
   './js/ai-search.js?v=3.1.0-fix-links',
   './data/groq-config.json',
   './manifest.json',
