@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v21_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v22_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -240,8 +240,12 @@
 
     elements.forEach(function (el) {
       if (!el || el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-ph')) return;
-      // Do not wrap pre-tagged descendants in a second translation unit.
-      if (el.querySelector && el.querySelector('[data-i18n], [data-i18n-ph]')) return;
+      // Do not wrap pre-tagged descendants or protected code/content blocks
+      // in a translation unit. Parent textContent includes nested code, so
+      // tagging a mixed-content wrapper can send source code to the translator.
+      if (el.querySelector && el.querySelector(
+        '[data-i18n], [data-i18n-ph], pre, code, script, style, template, noscript'
+      )) return;
       // Once a readable parent is tagged, do not tag its nested fragments as
       // separate translation units; this avoids overlapping AI rewrites.
       var ancestor = el.parentElement;
