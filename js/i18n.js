@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v22_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v23_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -181,39 +181,26 @@
 
   /* ── automatic tagging for visible page content ─────────────────────── */
 
+  var elementVisibilityObserver = null;
+  var dynamicContentObserver = null;
+  var dynamicTagTimer = null;
+
   function autoTagPageContent() {
-    // Some pages are authored with explicit data-i18n keys; others, including
-    // the large Solutions Showcase and generated Insights pages, are canonical
-    // English HTML. Tag their readable content consistently at runtime.
+    // Classify readable text across the entire document, not only inside
+    // main/section/article. This covers standalone grids, cards, demo shells,
+    // PWA views and other page-specific layouts.
     var semanticSelectors = [
-      '.nav-links .nav-link',
-      '.mobile-menu .nav-link',
-      '.nav-actions .nav-cta',
-      'main h1, main h2, main h3, main h4, main h5, main h6',
-      'section h1, section h2, section h3, section h4, section h5, section h6',
-      'article h1, article h2, article h3, article h4, article h5, article h6',
-      'main p, main li, main blockquote, main figcaption, main table caption, main table th, main table td, main dt, main dd',
-      'section p, section li, section blockquote, section figcaption, section table caption, section table th, section table td, section dt, section dd',
-      'article p, article li, article blockquote, article figcaption, article table caption, article table th, article table td, article dt, article dd',
-      'main summary, main legend, main label, main button, main small, main time',
-      'section summary, section legend, section label, section button, section small, section time',
-      'article summary, article legend, article label, article button, article small, article time',
-      '.article-eyebrow, .article-source-label, .article-back, .article-meta',
-      '.insights-head .eyebrow',
-      '.featured-badge, .featured-eyebrow, .featured-takeaways span, .featured-meta',
-      '.card-eyebrow, .card-meta, .card-source, .card-category, .card-tags span, .card-bottom a',
-      '.eyebrow, .section-kicker, .project-signal, .trace-title, .trace-live, .trace-label, .trace-outcome, .trace-foot span',
-      '.workflow-status, .workflow-availability, .mock-sample-badge, .mock-local',
-      'footer a'
+      'body h1, body h2, body h3, body h4, body h5, body h6',
+      'body p, body li, body blockquote, body figcaption, body table caption, body table th, body table td, body dt, body dd',
+      'body summary, body legend, body label, body button, body small, body time',
+      'body input[placeholder], body textarea[placeholder]',
+      '.nav-links .nav-link, .mobile-menu .nav-link, .nav-actions .nav-cta'
     ];
 
-    // Many showcase labels and captions are plain text inside div/span/strong
-    // elements rather than paragraphs. Consider only elements with their own
-    // direct text, not layout wrappers containing entire sections.
+    // Catch labels and captions authored as plain div/span/a text anywhere
+    // on the page. Only direct text nodes qualify, never layout wrappers.
     var leafSelectors = [
-      'main div, main span, main strong, main b, main time, main a',
-      'section div, section span, section strong, section b, section time, section a',
-      'article div, article span, article strong, article b, article time, article a'
+      'body div, body span, body strong, body b, body a, body button, body label, body summary, body small, body time'
     ];
 
     var elements = [];
@@ -224,7 +211,7 @@
           if (directTextOnly) {
             var hasDirectWords = false;
             Array.prototype.forEach.call(el.childNodes || [], function (node) {
-              if (node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.nodeValue || '')) {
+              if (node.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(node.nodeValue || '')) {
                 hasDirectWords = true;
               }
             });
@@ -240,30 +227,44 @@
 
     elements.forEach(function (el) {
       if (!el || el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-ph')) return;
-      // Do not wrap pre-tagged descendants or protected code/content blocks
-      // in a translation unit. Parent textContent includes nested code, so
-      // tagging a mixed-content wrapper can send source code to the translator.
+      if (el.matches && el.matches('input[placeholder], textarea[placeholder]')) {
+        if (el.type === 'password' || el.type === 'hidden' || el.hasAttribute('data-no-translate')) return;
+        var placeholder = String(el.getAttribute('placeholder') || '').trim();
+        if (!placeholder || !/[\\p{L}\\p{N}]/u.test(placeholder)) return;
+        if (el.closest && el.closest('svg, script, style, template, noscript, pre, code, [aria-hidden="true"], [hidden], [role="img"], [data-no-translate], .no-translate, .ia-lang-toggle')) return;
+        var phSource = 'placeholder|' + el.tagName.toLowerCase() + '|' + placeholder.toLowerCase();
+        var phHash = 2166136261;
+        for (var pi = 0; pi < phSource.length; pi++) {
+          phHash ^= phSource.charCodeAt(pi);
+          phHash = Math.imul(phHash, 16777619);
+        }
+        el.setAttribute('data-i18n-ph', 'auto.page.ph.' + (phHash >>> 0).toString(36));
+        return;
+      }
+
+      // Never translate a wrapper that contains protected code or an
+      // explicitly tagged child: its textContent would include that content.
       if (el.querySelector && el.querySelector(
-        '[data-i18n], [data-i18n-ph], pre, code, script, style, template, noscript'
+        '[data-i18n], [data-i18n-ph], pre, code, script, style, template, noscript, [data-no-translate], .no-translate'
       )) return;
-      // Once a readable parent is tagged, do not tag its nested fragments as
-      // separate translation units; this avoids overlapping AI rewrites.
+
       var ancestor = el.parentElement;
       while (ancestor) {
         if (ancestor.hasAttribute('data-i18n') || ancestor.hasAttribute('data-i18n-ph')) return;
         ancestor = ancestor.parentElement;
       }
-      if (el.closest && el.closest('svg, script, style, template, noscript, pre, code, [aria-hidden="true"], [hidden], [role="img"]')) return;
+      if (el.closest && el.closest(
+        'svg, script, style, template, noscript, pre, code, canvas, iframe, video, audio, ' +
+        '[aria-hidden="true"], [hidden], [role="img"], [contenteditable="true"], ' +
+        '[data-no-translate], .no-translate, .ia-lang-toggle'
+      )) return;
 
-      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
-      // Preserve short uppercase identifiers and initials in interface mockups.
+      var text = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+      if (!text || !/[\\p{L}\\p{N}]/u.test(text) || /^[\\d\\s.,:/%+$€£¥-]+$/.test(text)) return;
       if (el.tagName === 'SPAN' && /^[A-Z0-9]{1,3}$/.test(text)) return;
 
-      // Identical labels share a translation key (desktop/mobile navigation
-      // and repeated card labels); differing markup structures remain separate.
-      var structure = (String(el.innerHTML || '').match(/<\/?[a-z][^>]*>/gi) || [])
-        .map(function (tag) { return tag.match(/^<\/?([a-z]+)/i)[1].toLowerCase(); })
+      var structure = (String(el.innerHTML || '').match(/<\\/?[a-z][^>]*>/gi) || [])
+        .map(function (tag) { return tag.match(/^<\\/?([a-z]+)/i)[1].toLowerCase(); })
         .join(',');
       var source = el.tagName.toLowerCase() + '|' + text.toLowerCase() + '|' + structure;
       var hash = 2166136261;
@@ -272,15 +273,11 @@
         hash = Math.imul(hash, 16777619);
       }
 
-      var isNavLabel = false;
-      try {
-        isNavLabel = !!(el.matches && el.matches(
-          '.nav-links .nav-link, .mobile-menu .nav-link, .nav-actions .nav-cta'
-        ));
-      } catch (e) {}
+      var isNavLabel = !!(el.matches && el.matches(
+        '.nav-links .nav-link, .mobile-menu .nav-link, .nav-actions .nav-cta'
+      ));
       var keyPrefix = isNavLabel ? 'nav.page.' : 'auto.page.';
-      var key = keyPrefix + el.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36);
-      el.setAttribute('data-i18n', key);
+      el.setAttribute('data-i18n', keyPrefix + el.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36));
     });
   }
 
@@ -290,21 +287,16 @@
 
   function buildGroups() {
     var els = document.querySelectorAll('[data-i18n],[data-i18n-ph]');
-    var containers = [];
     Array.prototype.forEach.call(els, function (el) {
       var key = el.getAttribute('data-i18n') || el.getAttribute('data-i18n-ph');
       if (!key) return;
-      // Snapshot the English original on first touch — restore/retranslate
-      // read back from this, and it also freezes today's markup as canonical.
       if (el.hasAttribute('data-i18n') && !el.hasAttribute('data-i18n-original')) {
         el.setAttribute('data-i18n-original', el.innerHTML);
       }
       if (el.hasAttribute('data-i18n-ph') && !el.hasAttribute('data-i18n-ph-original')) {
         el.setAttribute('data-i18n-ph-original', el.getAttribute('placeholder') || '');
       }
-      // The same visible label can occur in several distant sections. Keep
-      // the key in every owning group; otherwise the first off-screen copy
-      // can prevent a later visible copy from ever being scheduled.
+
       var container = null;
       try {
         if (key === 'ia.translation.notice') {
@@ -314,14 +306,25 @@
           container = el.closest ? el.closest(CONTAINER_SEL) : null;
         }
       } catch (e) { container = null; }
-      var idx = containers.indexOf(container);
-      if (idx === -1) {
-        containers.push(container);
-        idx = containers.length - 1;
-        groups.push({ id: (container && (container.id || container.tagName.toLowerCase())) || 'root' + idx, container: container, keys: [] });
+
+      // Reuse an existing group when dynamic content is added later.
+      var idx = -1;
+      for (var gi = 0; gi < groups.length; gi++) {
+        if (groups[gi].container === container) { idx = gi; break; }
       }
-      if (!(key in keyGroup)) keyGroup[key] = idx; // retain first occurrence for diagnostics
+      if (idx === -1) {
+        idx = groups.length;
+        groups.push({
+          id: (container && (container.id || container.tagName.toLowerCase())) || 'root' + idx,
+          container: container,
+          keys: []
+        });
+      }
+      if (!(key in keyGroup)) keyGroup[key] = idx;
       if (groups[idx].keys.indexOf(key) === -1) groups[idx].keys.push(key);
+      if (elementVisibilityObserver) {
+        try { elementVisibilityObserver.observe(el); } catch (e) {}
+      }
     });
   }
 
@@ -968,24 +971,48 @@
   }
 
   function bindElementVisibilityObserver() {
-    // IntersectionObserver also catches scrolling inside nested containers,
-    // where a window scroll listener alone may not fire.
     if (typeof IntersectionObserver === 'undefined') return;
-
     try {
-      var observer = new IntersectionObserver(function (entries) {
-        var hasVisibleText = entries.some(function (entry) {
-          return !!entry.isIntersecting;
-        });
+      elementVisibilityObserver = new IntersectionObserver(function (entries) {
+        var hasVisibleText = entries.some(function (entry) { return !!entry.isIntersecting; });
         if (hasVisibleText) requestVisibleTranslationSchedule();
       }, { root: null, rootMargin: '0px', threshold: 0 });
 
       Array.prototype.forEach.call(
         document.querySelectorAll('[data-i18n],[data-i18n-ph]'),
-        function (el) { observer.observe(el); }
+        function (el) { elementVisibilityObserver.observe(el); }
       );
     } catch (e) {
-      // The window scroll/resize listeners remain as a fallback.
+      elementVisibilityObserver = null;
+    }
+  }
+
+  function bindDynamicContentObserver() {
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    try {
+      dynamicContentObserver = new MutationObserver(function (records) {
+        var hasNewPageContent = records.some(function (record) {
+          if (!record.addedNodes || !record.addedNodes.length) return false;
+          // Translation itself replaces children inside a tagged unit. Ignore
+          // those mutations to avoid observing our own DOM updates.
+          if (record.target && record.target.closest &&
+              record.target.closest('[data-i18n],[data-i18n-ph]')) return false;
+          for (var i = 0; i < record.addedNodes.length; i++) {
+            if (record.addedNodes[i].nodeType === 1) return true;
+          }
+          return false;
+        });
+        if (!hasNewPageContent || dynamicTagTimer) return;
+        dynamicTagTimer = setTimeout(function () {
+          dynamicTagTimer = null;
+          autoTagPageContent();
+          buildGroups();
+          requestVisibleTranslationSchedule();
+        }, 120);
+      });
+      dynamicContentObserver.observe(document.body, { childList: true, subtree: true });
+    } catch (e) {
+      dynamicContentObserver = null;
     }
   }
 
@@ -1102,6 +1129,7 @@
     buildToggle();
     buildGroups();
     bindElementVisibilityObserver();
+    bindDynamicContentObserver();
     bindViewportTranslationEvents();
     startCloudflareStatusMonitor();
     detectLocale().then(function (lang) {
