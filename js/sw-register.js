@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.80.0-full-page-i18n';
+  var EXPECTED_SW_VERSION = 'v5.81.0-quota-aware-i18n';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
