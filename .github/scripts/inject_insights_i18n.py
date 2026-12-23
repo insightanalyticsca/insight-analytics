@@ -20,9 +20,8 @@ def inject(path: Path) -> bool:
     html = path.read_text(encoding="utf-8")
     original = html
 
-    # Solutions Showcase is intentionally excluded from AI translation.
-    # Remove any runtime/notice previously injected by an older deploy so its
-    # HTML and application scripts remain exactly as authored.
+    # Solutions Showcase keeps its original layout: inject the shared
+    # translator only, with no status/notice element added to the page.
     is_solutions_showcase = "solutions-showcase" in path.relative_to(SITE_ROOT).parts
 
     script_pattern = re.compile(
@@ -31,6 +30,8 @@ def inject(path: Path) -> bool:
     )
 
     if is_solutions_showcase:
+        # Remove any notice left by an earlier deployment, but preserve every
+        # page-owned script and markup node.
         html = re.sub(
             r'\s*<div\b[^>]*id=["\']ia-ai-note["\'][^>]*>.*?</div\s*>',
             "",
@@ -38,22 +39,21 @@ def inject(path: Path) -> bool:
             count=1,
             flags=re.IGNORECASE | re.DOTALL,
         )
-        html = script_pattern.sub("", html)
-    else:
-        if 'id="ia-ai-note"' not in html:
-            body = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
-            if body:
-                html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
+    elif 'id="ia-ai-note"' not in html:
+        body = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
+        if body:
+            html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
 
-        if script_pattern.search(html):
-            # Replace stale script URLs so browsers fetch the latest runtime.
-            html = script_pattern.sub(TRANSLATOR.strip(), html)
+    # Put the runtime after page-owned scripts, immediately before </body>.
+    # Replacing in place also refreshes an older runtime URL without duplicates.
+    if script_pattern.search(html):
+        html = script_pattern.sub(TRANSLATOR.strip(), html)
+    else:
+        close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
+        if close:
+            html = html[:close.start()] + TRANSLATOR + html[close.start():]
         else:
-            close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
-            if close:
-                html = html[:close.start()] + TRANSLATOR + html[close.start():]
-            else:
-                html = html.rstrip() + "\n" + TRANSLATOR
+            html = html.rstrip() + "\n" + TRANSLATOR
 
     if html != original:
         path.write_text(html, encoding="utf-8", newline="")
