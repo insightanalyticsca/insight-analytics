@@ -37,7 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v19_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v20_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -191,8 +191,8 @@
       '.nav-links .nav-link',
       '.mobile-menu .nav-link',
       '.nav-actions .nav-cta',
-      'main h1, main h2, main h3, main h4, main p, main li, main blockquote',
-      'main .article-eyebrow, main .article-source-label, main .article-back',
+      'main h1, main h2, main h3, main h4, main p, main li, main blockquote, main table caption, main table th, main table td, main figcaption, main dt, main dd',
+      'main .article-eyebrow, main .article-source-label, main .article-back, main .article-meta, main .article-series',
       'main .insights-head .eyebrow',
       'main .featured-badge, main .featured-eyebrow, main .featured-takeaways span',
       'main .card-eyebrow, main .card-meta, main .featured-meta',
@@ -231,7 +231,7 @@
 
   /* ── section grouping (built once at boot) ────────────────────────── */
 
-  var CONTAINER_SEL = 'section, footer, header.navbar, nav, #seo-insights, #mobile-menu, .insight-card, .featured-article, .insights-head, .article-body > p, .article-body > h2, .article-body > h3, .article-body > h4, .article-body li, .article-body > blockquote';
+  var CONTAINER_SEL = 'section, footer, header.navbar, nav, #seo-insights, #mobile-menu, .insight-card, .featured-article, .insights-head';
 
   function buildGroups() {
     var els = document.querySelectorAll('[data-i18n],[data-i18n-ph]');
