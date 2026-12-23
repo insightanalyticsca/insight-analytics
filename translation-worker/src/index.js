@@ -257,6 +257,7 @@ async function runWithConcurrency(items, concurrency, mapper) {
 async function translate(env, lang, strings) {
   const prepared = {};
   const jobs = [];
+  const failedKeys = new Set();
 
   // Translate a whole HTML text element in one model call whenever it fits
   // the safe input budget. The former implementation called the model once
@@ -309,6 +310,7 @@ async function translate(env, lang, strings) {
         } else {
           jobs.push({
             mode: 'fragment',
+            key: key,
             text: chunk,
             target: part.chunks,
             targetIndex: chunkIndex
@@ -325,7 +327,8 @@ async function translate(env, lang, strings) {
   }
 
   await runWithConcurrency(jobs, AI_CONCURRENCY, async function (job) {
-    // Keep exact leading/trailing whitespace in the legacy fragment path.
+    try {
+      // Keep exact leading/trailing whitespace in the legacy fragment path.
     const leading = job.mode === 'fragment' ? (job.text.match(/^\s+/u) || [''])[0] : '';
     const trailing = job.mode === 'fragment' ? (job.text.match(/\s+$/u) || [''])[0] : '';
     const core = job.mode === 'fragment'
@@ -381,10 +384,22 @@ async function translate(env, lang, strings) {
     } else {
       job.target[job.targetIndex] = leading + translatedText + trailing;
     }
+    } catch (error) {
+      // One troublesome paragraph must not discard every other successful
+      // string in the same visible-section request. Return successful keys;
+      // the browser will retry only the missing visible keys on its next pass.
+      if (job.key) failedKeys.add(job.key);
+      console.warn('[IA Translation] Individual text element failed:', {
+        language: lang,
+        key: job.key || null,
+        message: String(error && error.message ? error.message : error)
+      });
+    }
   });
 
   const result = {};
   for (const key of Object.keys(prepared)) {
+    if (failedKeys.has(key)) continue;
     const item = prepared[key];
     if (item.mode === 'literal') {
       result[key] = item.value;
