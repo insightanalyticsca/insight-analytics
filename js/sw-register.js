@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.82.0-geo-locale-i18n';
+  var EXPECTED_SW_VERSION = 'v5.83.0-sequential-i18n';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
