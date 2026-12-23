@@ -1,4 +1,4 @@
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_MODEL = 'MyMemory Translation Memory + MT';
 const MAX_BODY_BYTES = 48 * 1024;
 const MAX_KEYS = 16;
 const MAX_VALUE_CHARS = 10000;
@@ -86,7 +86,7 @@ function modelText(data) {
 }
 
 function parseModelJson(text) {
-  if (!text) throw new Error('Gemini returned an empty response.');
+  if (!text) throw new Error('Translation provider returned an empty response.');
   let source = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try {
     return JSON.parse(source);
@@ -94,7 +94,7 @@ function parseModelJson(text) {
     const first = source.indexOf('{');
     const last = source.lastIndexOf('}');
     if (first >= 0 && last > first) return JSON.parse(source.slice(first, last + 1));
-    throw new Error('Gemini response was not valid JSON.');
+    throw new Error('Translation provider response was not valid JSON.');
   }
 }
 
@@ -275,7 +275,7 @@ export default {
 
     // Translation output is deterministic for a language + exact source
     // payload. Cache by a stable SHA-256 key at the Cloudflare edge so
-    // repeat visitors in the same data centre avoid another Gemini call.
+    // repeat visitors in the same data centre avoid another translation-provider call.
     const stableStrings = {};
     Object.keys(strings).sort().forEach(function (key) {
       stableStrings[key] = strings[key];
@@ -313,7 +313,7 @@ export default {
       if (inFlightTranslations.has(cacheHash)) {
         result = await inFlightTranslations.get(cacheHash);
       } else {
-        const translationPromise = translate(env, lang, stableStrings);
+        const translationPromise = translate(lang, stableStrings);
         inFlightTranslations.set(cacheHash, translationPromise);
         try {
           result = await translationPromise;
