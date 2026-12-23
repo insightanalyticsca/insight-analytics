@@ -81,6 +81,7 @@
   var translationsByLang = {}; // lang -> { key: html } (memory, per page view)
   var doneGroups = {};         // lang -> { groupId: true }
   var pendingGroups = {};      // groupId -> Promise (dedupe concurrent calls)
+  var pendingGroupReschedule = {}; // visible content changed while a group request was running
   var groupRetryCounts = {};   // bounded retries for incomplete section responses
 
   // Section groups: every tagged element → nearest section-ish container.
@@ -721,7 +722,12 @@
     if (doneGroups[lang] && doneGroups[lang][gi]) return Promise.resolve();
 
     var groupKey = lang + ':' + gi;
-    if (pendingGroups[groupKey]) return pendingGroups[groupKey];
+    if (pendingGroups[groupKey]) {
+      // A scroll or visibility callback may reveal new text while this group's
+      // current request is in flight. Do not lose that scheduling event.
+      pendingGroupReschedule[groupKey] = true;
+      return pendingGroups[groupKey];
+    }
 
     var payload = groupPayload(gi, lang);
     var payloadKeys = Object.keys(payload);
@@ -818,6 +824,8 @@
 
     pendingGroups[groupKey] = processBatch(0).then(function () {
       delete pendingGroups[groupKey];
+      var rescheduleAfterPending = !!pendingGroupReschedule[groupKey];
+      delete pendingGroupReschedule[groupKey];
 
       var cache = loadTranslationCache(lang);
       var complete = groupKeys.every(function (key) {
@@ -862,13 +870,21 @@
         applyKeys(lang, groupKeys);
         // If scrolling exposed new text while a request was in flight, make
         // another pass now; it will request only the newly visible elements.
-        if ((stoppedBecauseOffscreen || newlyVisibleUnrequested) && isGroupVisible(gi)) {
+        if ((stoppedBecauseOffscreen || newlyVisibleUnrequested ||
+             rescheduleAfterPending) && isGroupVisible(gi)) {
           requestVisibleTranslationSchedule();
         }
       }
     }).catch(function () {
       delete pendingGroups[groupKey];
-      if (currentLang === lang) applyKeys(lang, groupKeys);
+      var rescheduleAfterFailure = !!pendingGroupReschedule[groupKey];
+      delete pendingGroupReschedule[groupKey];
+      if (currentLang === lang) {
+        applyKeys(lang, groupKeys);
+        if (rescheduleAfterFailure && isGroupVisible(gi)) {
+          requestVisibleTranslationSchedule();
+        }
+      }
     });
     return pendingGroups[groupKey];
   }
@@ -906,6 +922,28 @@
     };
     if (window.requestAnimationFrame) window.requestAnimationFrame(callback);
     else setTimeout(callback, 50);
+  }
+
+  function bindElementVisibilityObserver() {
+    // IntersectionObserver also catches scrolling inside nested containers,
+    // where a window scroll listener alone may not fire.
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    try {
+      var observer = new IntersectionObserver(function (entries) {
+        var hasVisibleText = entries.some(function (entry) {
+          return !!entry.isIntersecting;
+        });
+        if (hasVisibleText) requestVisibleTranslationSchedule();
+      }, { root: null, rootMargin: '0px', threshold: 0 });
+
+      Array.prototype.forEach.call(
+        document.querySelectorAll('[data-i18n],[data-i18n-ph]'),
+        function (el) { observer.observe(el); }
+      );
+    } catch (e) {
+      // The window scroll/resize listeners remain as a fallback.
+    }
   }
 
   function bindViewportTranslationEvents() {
@@ -1020,6 +1058,7 @@
     autoTagInsightsContent();
     buildToggle();
     buildGroups();
+    bindElementVisibilityObserver();
     bindViewportTranslationEvents();
     startCloudflareStatusMonitor();
     detectLocale().then(function (lang) {
