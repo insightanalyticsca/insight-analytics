@@ -310,10 +310,11 @@
       setCloudflareStatus('down', status ? 'HTTP ' + status : 'Network or provider error');
     }
     var reason = error && error.detail ? String(error.detail) : '';
+    var noticeText = note.querySelector('[data-i18n="ia.translation.notice"]');
     if (status === 429) {
-      note.textContent = 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.';
+      if (noticeText) noticeText.textContent = 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.';
     } else {
-      note.textContent = 'Automatic translation is unavailable' +
+      if (noticeText) noticeText.textContent = 'Automatic translation is unavailable' +
         (status ? ' (translation provider HTTP ' + status + ')' : '') +
         '. English remains available; please try again later.';
     }
