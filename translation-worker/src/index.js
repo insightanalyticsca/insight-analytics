@@ -122,6 +122,21 @@ function validateTranslation(source, translated) {
   const output = String(translated || '').trim();
   if (!output) throw new Error('Translation validation failed: empty output.');
 
+  // A successful model response must actually translate the source. Returning
+  // the original text unchanged is not a valid translation and must not be
+  // cached or shown as a successful result for a non-English target locale.
+  const normalizeForComparison = function (value) {
+    return String(value || '')
+      .replace(/ZXQIA_TAG_\\d{4}_QXZ/g, '')
+      .normalize('NFKC')
+      .toLocaleLowerCase()
+      .replace(/[\\s\\p{P}\\p{S}]+/gu, '');
+  };
+  if (normalizeForComparison(original) &&
+      normalizeForComparison(original) === normalizeForComparison(output)) {
+    throw new Error('Translation validation failed: model returned the source text unchanged.');
+  }
+
   // Long source strings need a proportionate completion budget. Reject outputs
   // that are implausibly short or excessively expanded rather than caching them.
   if (original.length >= 240 && output.length < Math.max(100, original.length * 0.35)) {
