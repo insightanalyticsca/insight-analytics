@@ -13,7 +13,7 @@ SITE_ROOT = Path(os.environ.get("SITE_ROOT", Path(__file__).resolve().parents[2]
 EXCLUDED_DIRS = {".git", ".github", "node_modules", "dashboards-preview", "translation-worker"}
 NOTE = """  <div id="ia-ai-note" class="top-ai-translation-note" role="note" aria-live="polite" hidden><span id="ia-cf-status" class="ia-cf-status ia-cf-checking" role="img" aria-label="Checking Cloudflare AI status" title="Checking Cloudflare AI status"></span><span data-i18n="ia.translation.notice">AI translation is available by region or from the language menu. Wording may differ slightly from the English original.</span></div>
 """
-TRANSLATOR = '  <script src="/js/i18n.js?v=2.9.0-global-visible" defer></script>\n'
+TRANSLATOR = '  <script src="/js/i18n.js?v=2.10.0-visible-scroll" defer></script>\n'
 
 
 def inject(path: Path) -> bool:
