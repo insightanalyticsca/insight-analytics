@@ -384,6 +384,36 @@ export default {
       }, 200, headers);
     }
 
+    // One-call live inference probe. This deliberately bypasses translation
+    // caching and returns the raw provider failure classification for diagnosis.
+    if (request.method === 'GET' && url.pathname === '/probe') {
+      if (!env.AI || typeof env.AI.run !== 'function') {
+        return json({ok:false,stage:'binding',message:'Workers AI binding is not configured.'},503,headers);
+      }
+      try {
+        const result = await runAiWithRetry(env, {
+          messages: [
+            {role:'system',content:'Translate the following English word into Russian. Return only the translation.'},
+            {role:'user',content:'Welcome'}
+          ],
+          temperature:0,
+          max_completion_tokens:40
+        });
+        const output = extractTranslatedText(result);
+        return json({ok:Boolean(output),stage:'inference',provider:'Cloudflare Workers AI',model:AI_MODEL,result:output || null},200,headers);
+      } catch (error) {
+        const message = String(error && error.message ? error.message : error);
+        return json({
+          ok:false,stage:'inference',provider:'Cloudflare Workers AI',model:AI_MODEL,
+          name:error && error.name || null,status:error && error.status || null,
+          code:error && (error.code || error.errorCode) || null,
+          message:message,
+          upstreamStatusText:error && error.upstreamStatusText || null,
+          upstreamDetails:error && error.upstreamDetails || null
+        },502,headers);
+      }
+    }
+
     if (request.method === 'GET' && url.pathname === '/geo') {
       const country = request.cf && request.cf.country ? request.cf.country : '';
       return json({ country: country || null, lang: countryLanguage(country) }, 200, headers);
