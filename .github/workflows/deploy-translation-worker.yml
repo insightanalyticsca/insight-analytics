@@ -46,4 +46,4 @@ jobs:
 
       - name: Report skipped deployment
         if: steps.secrets.outputs.ready != 'true'
-        run: echo "Worker source is committed, but deployment awaits the three Actions secrets documented in translation-worker/README.md."
+        run: echo "Worker source is committed, but deployment awaits CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
