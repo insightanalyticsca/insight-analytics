@@ -12,11 +12,12 @@
  *      cached 1 hour in sessionStorage as ia_geo)
  *   3. navigator.languages
  *
- * English renders first — the page is never blank or blocked. Translation
- * translates the ENTIRE PAGE after language selection. English renders first;
- * every section is then translated in the background through a quota-aware queue.
- * Scrolling never triggers translation requests or leaves newly reached
- * sections waiting for the user. Each section is split into small requests.
+ * English renders first — the page is never blank or blocked. After a
+ * language is selected, translation is viewport-driven: the visible section
+ * nearest the screen centre is prioritized. PageDown/PageUp and scrolling
+ * reprioritize queued requests; off-screen queued work is discarded, and
+ * remaining batches for a section stop when it leaves the viewport. Results
+ * are cached, so revisiting a section reuses completed translations.
  * Results are applied to every element sharing the key (desktop nav and
  * mobile menu update together), merged into a per-language memory map, and
  * re-applying a language later is instant for already-translated sections.
