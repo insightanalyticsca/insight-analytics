@@ -646,7 +646,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v11/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v12/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
@@ -679,7 +679,17 @@ export default {
         }
       }
 
-      if (edgeCache) {
+      // A translation response may contain successful keys while one or
+      // more individual elements failed validation. Never persist that partial
+      // response: a cache HIT would otherwise make the missing elements fail
+      // forever without another inference attempt.
+      const completeTranslation = result && result.translations &&
+        keys.every(function (key) {
+          return typeof result.translations[key] === 'string' &&
+            result.translations[key].trim().length > 0;
+        });
+
+      if (edgeCache && completeTranslation) {
         try {
           await edgeCache.put(cacheKey, new Response(JSON.stringify(result), {
             headers: {
