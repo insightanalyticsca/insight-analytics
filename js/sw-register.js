@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.103.0-translation-notice-flow';
+  var EXPECTED_SW_VERSION = 'v5.104.0-translation-notice-replay';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
