@@ -37,7 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v8_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v9_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -51,6 +51,7 @@
   var requestQueueRunning = false;
   var requestQueueTimer = null;
   var lastRequestStarted = 0;
+  var activeRequestController = null;
   var viewportSchedulePending = false;
 
   var SUPPORTED = [
@@ -430,17 +431,26 @@
     var lastError = null;
     function tryOnce() {
       return enqueueApiRequest(function () {
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        activeRequestController = controller;
         return fetch(TRANSLATION_API + '/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lang: lang, strings: payload })
+          body: JSON.stringify({ lang: lang, strings: payload }),
+          signal: controller ? controller.signal : undefined
         }).then(function (r) {
           if (!r.ok) {
             var httpError = new Error('HTTP ' + r.status);
             httpError.status = r.status;
             var retryAfter = r.headers && r.headers.get ? r.headers.get('Retry-After') : null;
             httpError.retryAfter = retryAfter;
-            throw httpError;
+            return r.json().catch(function () { return {}; }).then(function (body) {
+              httpError.detail = body && body.error && body.error.message
+                ? body.error.message : null;
+              httpError.upstreamStatus = body && body.error
+                ? body.error.upstreamStatus : null;
+              throw httpError;
+            });
           }
           return r.json();
         }).then(function (d) {
@@ -451,6 +461,9 @@
         }).catch(function (e) {
           lastError = e;
           return null;
+        }).then(function (value) {
+          if (activeRequestController === controller) activeRequestController = null;
+          return value;
         });
       }, shouldRun, function () {
         var priority = groupViewportPriority(gi);
@@ -483,7 +496,8 @@
           language: lang,
           group: gi,
           status: status || null,
-          reason: lastError ? lastError.message : 'Unknown response error'
+          upstreamStatus: lastError ? lastError.upstreamStatus || null : null,
+          detail: lastError ? lastError.detail || lastError.message : 'Unknown response error'
         });
         return null;
       });
@@ -520,8 +534,8 @@
     }
 
     // Keep each section's requests small enough for reliable JSON responses.
-    var BATCH_SIZE = 8;
-    var MAX_BATCH_CHARS = 7000;
+    var BATCH_SIZE = 12;
+    var MAX_BATCH_CHARS = 12000;
     var batches = [];
     var batch = {};
     var batchChars = 0;
@@ -673,6 +687,14 @@
   function selectLang(lang, viaUser) {
     var target = normalize(lang) || 'en';
     if (viaUser) setCookie(LOCALE_COOKIE, target, LOCALE_COOKIE_DAYS);
+
+    // A slow request for the previously selected language must not block the
+    // newly selected language. Abort the browser-side fetch immediately.
+    if (target !== currentLang && activeRequestController) {
+      try { activeRequestController.abort(); } catch (e) {}
+      activeRequestController = null;
+    }
+
     restoreEnglish();
     currentLang = target;
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
