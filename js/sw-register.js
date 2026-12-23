@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.94.0-global-visible';
+  var EXPECTED_SW_VERSION = 'v5.95.0-visible-scroll';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
