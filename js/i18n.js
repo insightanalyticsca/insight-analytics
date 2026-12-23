@@ -227,7 +227,17 @@
         hash ^= source.charCodeAt(i);
         hash = Math.imul(hash, 16777619);
       }
-      var key = 'auto.insights.' + el.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36);
+      // Keep navigation labels in their own key namespace. The applyKeys()
+      // guard rejects oversized AI output for every nav.* key, including the
+      // auto-tagged navigation on generated Insights articles.
+      var isNavLabel = false;
+      try {
+        isNavLabel = !!(el.matches && el.matches(
+          '.nav-links .nav-link, .mobile-menu .nav-link, .nav-actions .nav-cta'
+        ));
+      } catch (e) {}
+      var keyPrefix = isNavLabel ? 'nav.insights.' : 'auto.insights.';
+      var key = keyPrefix + el.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36);
       el.setAttribute('data-i18n', key);
     });
   }
