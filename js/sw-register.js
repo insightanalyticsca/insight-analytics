@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.93.0-i18n-code-guard';
+  var EXPECTED_SW_VERSION = 'v5.94.0-global-visible';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
