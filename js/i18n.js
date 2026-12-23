@@ -244,6 +244,49 @@
       .trim();
   }
 
+  var cloudflareQuotaLimited = false;
+  var cloudflareStatusTimer = null;
+
+  function setCloudflareStatus(state, detail) {
+    var dot = document.getElementById('ia-cf-status');
+    if (!dot) return;
+    dot.classList.remove('ia-cf-checking', 'ia-cf-live', 'ia-cf-limited', 'ia-cf-down');
+    dot.classList.add(state === 'live' ? 'ia-cf-live' :
+      state === 'limited' ? 'ia-cf-limited' :
+      state === 'down' ? 'ia-cf-down' : 'ia-cf-checking');
+    var label = state === 'live'
+      ? 'Cloudflare AI Worker is responding; no quota-limit response has been detected.'
+      : state === 'limited'
+        ? 'Cloudflare AI has returned a quota or rate-limit response.'
+        : state === 'down'
+          ? 'Cloudflare AI status check failed; the service may be unavailable.'
+          : 'Checking Cloudflare AI service status.';
+    dot.setAttribute('aria-label', label);
+    dot.title = detail ? label + ' ' + detail : label;
+  }
+
+  function checkCloudflareStatus() {
+    return fetch(TRANSLATION_API + '/health', { method: 'GET', cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Health check HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (health) {
+        if (!health || !health.ok || !health.aiBindingConfigured) {
+          throw new Error('Worker or AI binding is not configured.');
+        }
+        if (!cloudflareQuotaLimited) setCloudflareStatus('live');
+      })
+      .catch(function (error) {
+        setCloudflareStatus('down', error && error.message ? error.message : '');
+      });
+  }
+
+  function startCloudflareStatusMonitor() {
+    checkCloudflareStatus();
+    cloudflareStatusTimer = setInterval(checkCloudflareStatus, 60000);
+  }
+
   function setAiNote(show) {
     var note = document.getElementById('ia-ai-note');
     if (!note) return;
@@ -260,6 +303,12 @@
     var note = document.getElementById('ia-ai-note');
     if (!note || currentLang === 'en') return;
     var status = error && (error.upstreamStatus || error.status);
+    if (status === 429) {
+      cloudflareQuotaLimited = true;
+      setCloudflareStatus('limited', 'HTTP 429');
+    } else if (!status || status >= 500) {
+      setCloudflareStatus('down', status ? 'HTTP ' + status : 'Network or provider error');
+    }
     var reason = error && error.detail ? String(error.detail) : '';
     if (status === 429) {
       note.textContent = 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.';
@@ -836,6 +885,7 @@
     buildToggle();
     buildGroups();
     bindViewportTranslationEvents();
+    startCloudflareStatusMonitor();
     detectLocale().then(function (lang) {
       if (lang && lang !== 'en') selectLang(lang, false);
     });
