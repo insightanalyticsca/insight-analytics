@@ -1,6 +1,6 @@
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MAX_BODY_BYTES = 48 * 1024;
-const MAX_KEYS = 8;
+const MAX_KEYS = 12;
 const MAX_VALUE_CHARS = 10000;
 const MAX_TOTAL_CHARS = 30000;
 
@@ -129,8 +129,22 @@ async function translate(env, lang, strings) {
         contents: [{ role: 'user', parts: [{ text: JSON.stringify(strings) }] }],
         generationConfig: {
           temperature: 0.1,
-          maxOutputTokens: 8192,
-          responseMimeType: 'application/json'
+          maxOutputTokens: 16384,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              translations: {
+                type: 'OBJECT',
+                properties: Object.keys(strings).reduce(function (schema, key) {
+                  schema[key] = { type: 'STRING' };
+                  return schema;
+                }, {}),
+                required: Object.keys(strings)
+              }
+            },
+            required: ['translations']
+          }
         }
       }),
       signal: controller.signal
@@ -251,7 +265,10 @@ export default {
       const status = error && error.status === 429 ? 429 : 502;
       console.error('[IA Translation] Gemini request failed:', error && error.message ? error.message : error);
       return json({
-        error: { message: error && error.message ? error.message : 'Translation provider failed.' }
+        error: {
+          message: error && error.message ? error.message : 'Translation provider failed.',
+          upstreamStatus: error && error.status ? error.status : null
+        }
       }, status, headers, status === 429 ? { 'Retry-After': error.retryAfter || '10' } : {});
     }
   }
