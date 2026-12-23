@@ -3,6 +3,8 @@ const MAX_BODY_BYTES = 48 * 1024;
 const MAX_KEYS = 12;
 const MAX_VALUE_CHARS = 10000;
 const MAX_TOTAL_CHARS = 30000;
+const TRANSLATION_CACHE_TTL = 60 * 60 * 24 * 30;
+const inFlightTranslations = new Map();
 
 const LANGUAGES = Object.freeze({
   es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ru: 'Russian',
@@ -27,7 +29,8 @@ function cors(origin) {
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Max-Age': '86400'
+    'Access-Control-Max-Age': '86400',
+    'Access-Control-Expose-Headers': 'X-IA-Translation-Cache'
   };
   if (origin && ALLOWED_ORIGINS.has(origin)) headers['Access-Control-Allow-Origin'] = origin;
   return headers;
@@ -258,9 +261,69 @@ export default {
       return json({ error: { message: 'Combined source text exceeds the request limit.' } }, 413, headers);
     }
 
+    // Translation output is deterministic for a language + exact source
+    // payload. Cache by a stable SHA-256 key at the Cloudflare edge so
+    // repeat visitors in the same data centre avoid another Gemini call.
+    const stableStrings = {};
+    Object.keys(strings).sort().forEach(function (key) {
+      stableStrings[key] = strings[key];
+    });
+    const cacheMaterial = lang + '\\n' + JSON.stringify(stableStrings);
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(cacheMaterial)
+    );
+    const cacheHash = Array.from(new Uint8Array(digest)).map(function (b) {
+      return b.toString(16).padStart(2, '0');
+    }).join('');
+    const cacheKey = new Request(
+      new URL('/__ia_translation_cache/v1/' + cacheHash, url.origin).toString(),
+      { method: 'GET' }
+    );
+
+    let edgeCache = null;
     try {
-      const result = await translate(env, lang, strings);
-      return json(result, 200, headers);
+      if (typeof caches !== 'undefined' && caches.default) edgeCache = caches.default;
+      if (edgeCache) {
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          return json(await cached.json(), 200, headers, {
+            'X-IA-Translation-Cache': 'HIT'
+          });
+        }
+      }
+    } catch (cacheError) {
+      console.warn('[IA Translation] Edge cache lookup failed:', cacheError && cacheError.message);
+    }
+
+    try {
+      let result;
+      if (inFlightTranslations.has(cacheHash)) {
+        result = await inFlightTranslations.get(cacheHash);
+      } else {
+        const translationPromise = translate(env, lang, stableStrings);
+        inFlightTranslations.set(cacheHash, translationPromise);
+        try {
+          result = await translationPromise;
+        } finally {
+          inFlightTranslations.delete(cacheHash);
+        }
+      }
+
+      if (edgeCache) {
+        try {
+          await edgeCache.put(cacheKey, new Response(JSON.stringify(result), {
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'public, max-age=' + TRANSLATION_CACHE_TTL
+            }
+          }));
+        } catch (cacheError) {
+          console.warn('[IA Translation] Edge cache write failed:', cacheError && cacheError.message);
+        }
+      }
+
+      return json(result, 200, headers, { 'X-IA-Translation-Cache': 'MISS' });
     } catch (error) {
       const status = error && error.status === 429 ? 429 : 502;
       console.error('[IA Translation] Gemini request failed:', error && error.message ? error.message : error);
