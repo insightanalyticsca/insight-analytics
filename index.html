@@ -1502,7 +1502,8 @@
     var ips = (d.ips || []).map(function(x) {
       return [x.ip, x.visits, x.ipType, x.country, x.city, x.lastSeen, x.referrer || ''].join('|');
     }).join('§');
-    var zones = d.languageZones || {};\n    var zoneSig = Object.keys(zones).sort().map(function(k) { return k + ':' + zones[k]; }).join(',');\n    return [d.totalVisits, d.distinctDevices, d.distinctIPs, devs, ips, zoneSig].join('∥');
+    var zones = d.languageZones || {};
+    var zoneSig = Object.keys(zones).sort().map(function(k) { return k + ':' + zones[k]; }).join(',');\n    return [d.totalVisits, d.distinctDevices, d.distinctIPs, devs, ips, zoneSig].join('∥');
   }
 
   // Latest known recent (72h) + all-time counters — updated by every
@@ -1605,7 +1606,8 @@
   // cached on window.__echartsPromise so the second open is instant.
   var ECHARTS_URL = 'https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js';
   var cfgPieChart = null;     // echarts instance for the device pie (left)
-  var cfgPieChartType = null; // echarts instance for the type pie (right)\n  var cfgPieChartLanguage = null;
+  var cfgPieChartType = null; // echarts instance for the type pie (right)
+  var cfgPieChartLanguage = null;
   function loadECharts() {
     if (window.echarts) return Promise.resolve(window.echarts);
     if (window.__echartsPromise) return window.__echartsPromise;
@@ -1806,7 +1808,8 @@
     // renderAllHistory() is ever called directly from another path).
     var pieSig = 'device:' + pieData.map(function(p) { return p.name + ':' + p.value; }).join(',') +
                 '|type:' + typePieData.map(function(p) { return p.name + ':' + p.value; }).join(',');
-    pieSig += '|language:' + languagePieData.map(function(p){return p.name+':'+p.value;}).join(',');\n    var pieUnchanged = (pieSig === lastPieSig);
+    pieSig += '|language:' + languagePieData.map(function(p){return p.name+':'+p.value;}).join(',');
+    var pieUnchanged = (pieSig === lastPieSig);
     lastPieSig = pieSig;
     if (pieUnchanged && cfgPieChart && cfgPieChartType && cfgPieChartLanguage) {
       // Both pies' data unchanged AND both chart instances already exist —
@@ -1816,6 +1819,7 @@
     loadECharts().then(function(ec) {
       var pieEl = document.getElementById('cfgPie');
       var pieTypeEl = document.getElementById('cfgPieType');
+      var pieLanguageEl = document.getElementById('cfgPieLanguage');
       var dark = isDarkTheme();
       // ── Pie 1: by device ──
       if (pieEl) {
@@ -1832,7 +1836,7 @@
             labelLine: { show: false },
             emphasis: {
               scale: true,
-              scaleSize: 7
+              scaleSize: 7,
               label: { show: true, fontSize: 10, fontWeight: 'bold', color: dark ? '#e2e8f0' : '#0f172a' }
             },
             data: pieData
@@ -1875,7 +1879,8 @@
       if (!window.__cfgPieResizeBound) {
         window.addEventListener('resize', function() {
           if (cfgPieChart) { try { cfgPieChart.resize(); } catch(e) {} }
-          if (cfgPieChartType) { try { cfgPieChartType.resize(); } catch(e) {} }\n          if (cfgPieChartLanguage) { try { cfgPieChartLanguage.resize(); } catch(e) {} }
+          if (cfgPieChartType) { try { cfgPieChartType.resize(); } catch(e) {} }
+          if (cfgPieChartLanguage) { try { cfgPieChartLanguage.resize(); } catch(e) {} }
         });
         window.__cfgPieResizeBound = true;
       }
@@ -1884,7 +1889,8 @@
       var pieEl = document.getElementById('cfgPie');
       var pieTypeEl = document.getElementById('cfgPieType');
       if (pieEl) pieEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
-      if (pieTypeEl) pieTypeEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';\n      var pieLanguageEl = document.getElementById('cfgPieLanguage');\n      if (pieLanguageEl) pieLanguageEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
+      if (pieTypeEl) pieTypeEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
+      var pieLanguageEl = document.getElementById('cfgPieLanguage');\n      if (pieLanguageEl) pieLanguageEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
     });
   }
   var ipTypeStyleCached = null;
