@@ -233,6 +233,7 @@ async function translate(env, lang, strings) {
 }
 
 async function runTranslationBenchmark(env) {
+  const candidateModel = '@cf/zai-org/glm-4.7-flash';
   const samples = [
     ["hero.title", "AI Dashboards & Data Pipelines, built where Power BI stops"],
     ["hero.sub", "Build AI-powered executive dashboards, automate data pipelines, and replace Excel reporting."],
@@ -240,37 +241,65 @@ async function runTranslationBenchmark(env) {
     ["solution", "A shared reporting layer with common definitions, calculations, mappings, and quality checks. One number, one truth."],
     ["pipeline", "Scheduled data pipelines pull, validate, standardize, and combine data. Repeatable business rules, not manual labor."]
   ];
-  const languages = ["ru", "de", "fr", "es"];
+  const languages = {
+    ru: { name: "Russian", terms: "executive dashboard: аналитическая панель для руководства; data pipeline: конвейер данных; reporting layer: уровень отчетности; business intelligence: бизнес-аналитика; metadata: метаданные." },
+    de: { name: "German", terms: "executive dashboard: Management-Dashboard; data pipeline: Datenpipeline; reporting layer: Berichtsschicht; business intelligence: Business Intelligence; metadata: Metadaten." },
+    fr: { name: "French", terms: "executive dashboard: tableau de bord de direction; data pipeline: pipeline de données; reporting layer: couche de reporting; business intelligence: informatique décisionnelle; metadata: métadonnées." },
+    es: { name: "Spanish", terms: "executive dashboard: panel de control ejecutivo; data pipeline: pipeline de datos; reporting layer: capa de reporting; business intelligence: inteligencia empresarial; metadata: metadatos." }
+  };
+  function readChatText(result) {
+    if (result && typeof result.response === "string") return result.response.trim();
+    const choice = result && result.choices && result.choices[0];
+    if (choice && choice.message && typeof choice.message.content === "string") return choice.message.content.trim();
+    if (choice && typeof choice.text === "string") return choice.text.trim();
+    return "";
+  }
   const results = {};
-  for (const lang of languages) {
+  for (const lang of Object.keys(languages)) {
     results[lang] = {};
-    for (const [key, text] of samples) {
+    for (const [key, source] of samples) {
+      const prompt = [
+        "Translate the English source into " + languages[lang].name + ".",
+        "You are a professional native-language editor specializing in business intelligence, enterprise analytics, data engineering, and executive reporting.",
+        "Write natural, idiomatic, grammatically correct professional " + languages[lang].name + ". Translate meaning, not word-for-word phrasing. Preserve every fact, nuance, claim, and sentence. Do not summarize, explain, embellish, or omit. Keep product names such as Power BI and Excel unchanged.",
+        "Preferred terminology where contextually appropriate (do not force a term where it sounds unnatural): " + languages[lang].terms,
+        "Return only the translation, with no quotation marks or commentary.",
+        "",
+        "English source:",
+        source
+      ].join("\n");
       const tests = await Promise.allSettled([
-        env.AI.run(AI_MODEL, { text, source_lang: "en", target_lang: lang }),
-        fetch("https://translate.argosopentech.com/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q: text, source: "en", target: lang, format: "text" })
-        }).then(async function (response) {
-          const body = await response.text();
-          if (!response.ok) throw new Error("LibreTranslate HTTP " + response.status + ": " + body.slice(0, 300));
-          let parsed;
-          try { parsed = JSON.parse(body); } catch (e) { throw new Error("LibreTranslate returned non-JSON: " + body.slice(0, 300)); }
-          if (!parsed.translatedText) throw new Error("LibreTranslate returned no translatedText");
-          return parsed.translatedText;
+        env.AI.run(AI_MODEL, { text: source, source_lang: "en", target_lang: lang }),
+        env.AI.run(candidateModel, {
+          messages: [
+            { role: "system", content: "You are an expert professional translator and native-language editor. Follow the user's translation requirements exactly. Output only the translated text." },
+            { role: "user", content: prompt }
+          ],
+          temperature: 0.2,
+          max_completion_tokens: 500
         })
       ]);
       results[lang][key] = {
+        source,
         current_m2m100: tests[0].status === "fulfilled"
           ? extractTranslatedText(tests[0].value)
           : { error: String(tests[0].reason && tests[0].reason.message || tests[0].reason) },
-        candidate_argos_libretranslate: tests[1].status === "fulfilled"
-          ? tests[1].value
+        prompted_glm_4_7_flash: tests[1].status === "fulfilled"
+          ? readChatText(tests[1].value)
           : { error: String(tests[1].reason && tests[1].reason.message || tests[1].reason) }
       };
     }
   }
-  return { benchmark: "fixed website copy; plain text only; no production provider switch", candidate: "LibreTranslate / Argos Translate public instance", current: AI_MODEL, languages, samples, results };
+  return {
+    benchmark: "fixed Insight Analytics website copy; no production provider or model switch",
+    current_provider: "Cloudflare Workers AI",
+    current_model: AI_MODEL,
+    candidate_model: candidateModel,
+    candidate_method: "instruction prompt + BI terminology guidance",
+    languages: Object.keys(languages),
+    sample_count: samples.length,
+    results
+  };
 }
 
 export default {
