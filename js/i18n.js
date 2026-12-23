@@ -13,11 +13,10 @@
  *   3. navigator.languages
  *
  * English renders first — the page is never blank or blocked. After a
- * language is selected, translation is viewport-driven: the visible section
- * nearest the screen centre is prioritized. PageDown/PageUp and scrolling
- * reprioritize queued requests; off-screen queued work is discarded, and
- * remaining batches for a section stop when it leaves the viewport. Results
- * are cached, so revisiting a section reuses completed translations.
+ * language is selected, translation is viewport-driven: tagged text elements
+ * intersecting the viewport are prioritized. PageDown/PageUp and scrolling
+ * reprioritize queued requests; off-screen text is not sent for translation
+ * until it becomes visible. Results are cached for later visits.
  * Results are applied to every element sharing the key (desktop nav and
  * mobile menu update together), merged into a per-language memory map, and
  * re-applying a language later is instant for already-translated sections.
@@ -446,11 +445,41 @@
 
   /* ── section translation batches (retried) ─────────────────────────── */
 
+  function elementIntersectsViewport(el) {
+    if (!el || !el.getBoundingClientRect) return false;
+    var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+
+    var rect = el.getBoundingClientRect();
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+    return !!(viewportHeight && viewportWidth &&
+      rect.width > 0 && rect.height > 0 &&
+      rect.bottom > 0 && rect.top < viewportHeight &&
+      rect.right > 0 && rect.left < viewportWidth);
+  }
+
+  function keyIntersectsViewport(key) {
+    var selector = '[data-i18n="' + key + '"], [data-i18n-ph="' + key + '"]';
+    var elements;
+    try { elements = document.querySelectorAll(selector); }
+    catch (e) { return false; }
+
+    for (var i = 0; i < elements.length; i++) {
+      if (elementIntersectsViewport(elements[i])) return true;
+    }
+    return false;
+  }
+
   function groupPayload(gi, lang) {
     var payload = {};
     var cached = loadTranslationCache(lang);
     groups[gi].keys.forEach(function (key) {
       if (typeof cached[key] === 'string' && cached[key].length) return;
+      // A section can be much taller than the screen. Send only its individual
+      // headings, paragraphs, labels and other tagged elements now on screen.
+      if (!keyIntersectsViewport(key)) return;
+
       var el = document.querySelector('[data-i18n="' + key + '"]');
       if (el && el.hasAttribute('data-i18n-original')) { payload[key] = el.getAttribute('data-i18n-original'); return; }
       var ph = document.querySelector('[data-i18n-ph="' + key + '"]');
@@ -463,18 +492,8 @@
     var group = groups[gi];
     if (!group) return null;
 
-    // Article readers expect the complete story to translate, not just the
-    // hero/title currently on screen. Keep article-body groups eligible for
-    // background translation even while they are below the fold. Their high
-    // priority value lets visible navigation/hero content run first.
-    // Generated Insights articles must translate the complete article
-    // independently of viewport position. Both the hero (eyebrow/title/meta)
-    // and body are eligible immediately; otherwise a reader can end up with
-    // translated navigation above an English headline and story.
-    if (String(location.pathname || '').indexOf('/insights/') === 0 &&
-        group.container && group.container.classList &&
-        (group.container.classList.contains('article-hero') ||
-         group.container.classList.contains('article-body'))) return 10000;
+    // Use the section only as a scheduling anchor. groupPayload() performs
+    // the finer element-level viewport check before anything is sent to AI.
 
     var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -543,8 +562,8 @@
       }
     }
 
-    // Run the nearest visible sections concurrently. The previous Google-era
-    // six-second request gap is unnecessary with the Cloudflare AI backend.
+    // Run the nearest visible text groups concurrently. Each request is
+    // rechecked against the viewport before it is sent.
     while (activeApiRequests < MAX_CONCURRENT_API_REQUESTS && requestQueue.length) {
       var bestIndex = 0;
       var bestPriority = Infinity;
@@ -704,14 +723,17 @@
     var groupKey = lang + ':' + gi;
     if (pendingGroups[groupKey]) return pendingGroups[groupKey];
 
-    var shouldContinue = function () {
-      return currentLang === lang && isGroupVisible(gi);
-    };
     var payload = groupPayload(gi, lang);
     var payloadKeys = Object.keys(payload);
     if (!payloadKeys.length) {
-      doneGroups[lang] = doneGroups[lang] || {};
-      doneGroups[lang][gi] = true;
+      var existingCache = loadTranslationCache(lang);
+      var alreadyComplete = groupKeys.every(function (key) {
+        return typeof existingCache[key] === 'string' && existingCache[key].length > 0;
+      });
+      if (alreadyComplete) {
+        doneGroups[lang] = doneGroups[lang] || {};
+        doneGroups[lang][gi] = true;
+      }
       applyKeys(lang, groupKeys);
       return Promise.resolve();
     }
@@ -743,13 +765,18 @@
 
     function processBatch(batchIndex) {
       if (batchIndex >= batches.length) return Promise.resolve();
-      if (!shouldContinue()) {
+
+      var currentBatch = batches[batchIndex];
+      var currentBatchKeys = Object.keys(currentBatch);
+      var batchIsVisible = function () {
+        return currentLang === lang && currentBatchKeys.some(keyIntersectsViewport);
+      };
+      if (!batchIsVisible()) {
         stoppedBecauseOffscreen = true;
         return Promise.resolve();
       }
 
-      var currentBatch = batches[batchIndex];
-      return fetchSection(lang, gi, currentBatch, shouldContinue).then(function (d) {
+      return fetchSection(lang, gi, currentBatch, batchIsVisible).then(function (d) {
         if (d && d.__iaSkipped) {
           stoppedBecauseOffscreen = true;
           return;
@@ -792,22 +819,35 @@
     pendingGroups[groupKey] = processBatch(0).then(function () {
       delete pendingGroups[groupKey];
 
-      var complete = payloadKeys.every(function (key) {
-        return typeof merged[key] === 'string' && merged[key].length > 0;
+      var cache = loadTranslationCache(lang);
+      var complete = groupKeys.every(function (key) {
+        return typeof cache[key] === 'string' && cache[key].length > 0;
       });
+      var visibleUntranslated = groupKeys.some(function (key) {
+        return !(typeof cache[key] === 'string' && cache[key].length > 0) &&
+          keyIntersectsViewport(key);
+      });
+      var newlyVisibleUnrequested = groupKeys.some(function (key) {
+        return payloadKeys.indexOf(key) === -1 &&
+          !(typeof cache[key] === 'string' && cache[key].length > 0) &&
+          keyIntersectsViewport(key);
+      });
+
       if (complete) {
         doneGroups[lang] = doneGroups[lang] || {};
         doneGroups[lang][gi] = true;
         groupRetryCounts[groupKey] = 0;
-      } else if (!stoppedBecauseOffscreen && !failed && shouldContinue()) {
-        // A partial model response must not strand a visible section.
+      } else if (visibleUntranslated && !newlyVisibleUnrequested &&
+                 !stoppedBecauseOffscreen && !failed) {
+        // A partial model response must not strand a visible text element.
         groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
         if (groupRetryCounts[groupKey] <= 3) {
           setTimeout(function () {
             if (currentLang === lang && isGroupVisible(gi)) ensureGroup(gi);
           }, 2500 * groupRetryCounts[groupKey]);
         }
-      } else if (failed && !failedWithHttpStatus && shouldContinue()) {
+      } else if (failed && !failedWithHttpStatus && visibleUntranslated &&
+                 !newlyVisibleUnrequested) {
         // fetchSection already handles transient HTTP errors and Retry-After.
         // Do not restart a failed HTTP request on a tight section-level loop.
         groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
@@ -820,9 +860,9 @@
 
       if (currentLang === lang) {
         applyKeys(lang, groupKeys);
-        // A section may have become visible again while its queued request
-        // was being discarded. Schedule another viewport pass so it resumes.
-        if (stoppedBecauseOffscreen && isGroupVisible(gi)) {
+        // If scrolling exposed new text while a request was in flight, make
+        // another pass now; it will request only the newly visible elements.
+        if ((stoppedBecauseOffscreen || newlyVisibleUnrequested) && isGroupVisible(gi)) {
           requestVisibleTranslationSchedule();
         }
       }
