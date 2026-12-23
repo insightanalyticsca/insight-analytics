@@ -1,4 +1,4 @@
-const AI_MODEL = '@cf/meta/m2m100-1.2b';
+const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
 const MAX_BODY_BYTES = 48 * 1024;
 const MAX_KEYS = 16;
 const MAX_VALUE_CHARS = 10000;
@@ -120,6 +120,12 @@ function splitUtf8Text(value, maxBytes) {
 function extractTranslatedText(result) {
   if (typeof result === 'string') return result.trim();
   if (!result || typeof result !== 'object') return '';
+  if (typeof result.response === 'string' && result.response.trim()) return result.response.trim();
+  if (result.choices && result.choices[0]) {
+    const choice = result.choices[0];
+    if (choice.message && typeof choice.message.content === 'string' && choice.message.content.trim()) return choice.message.content.trim();
+    if (typeof choice.text === 'string' && choice.text.trim()) return choice.text.trim();
+  }
   const candidates = [
     result.translated_text,
     result.translation,
@@ -206,9 +212,15 @@ async function translate(env, lang, strings) {
       return;
     }
     const response = await env.AI.run(AI_MODEL, {
-      text: core,
-      source_lang: 'en',
-      target_lang: lang
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a professional native-language translator and editor for a Canadian business intelligence, Power BI, enterprise analytics, and data engineering consultancy. Translate English into natural, idiomatic, polished ' + LANGUAGES[lang] + '. Preserve the complete meaning, facts, tone, claims, and level of detail. Use terminology that business professionals in the target language actually use; do not translate product names such as Power BI or Excel. Do not transliterate English unnecessarily. Do not summarize, explain, add claims, or omit anything. Return only the translation, with no quotation marks or commentary.'
+        },
+        { role: 'user', content: core }
+      ],
+      temperature: 0.2,
+      max_completion_tokens: 700
     });
     const translatedText = extractTranslatedText(response);
     if (!translatedText) {
@@ -269,8 +281,8 @@ async function runTranslationBenchmark(env) {
         source
       ].join("\n");
       const tests = await Promise.allSettled([
-        env.AI.run(AI_MODEL, { text: source, source_lang: "en", target_lang: lang }),
-        env.AI.run(candidateModel, {
+        env.AI.run(AI_MODEL, { messages: [{ role: "system", content: "Translate the English text into natural, professional " + languages[lang].name + ". Preserve meaning and all details. Return only the translation." }, { role: "user", content: source }], temperature: 0.2, max_completion_tokens: 500 }),
+        env.AI.run('@cf/meta/m2m100-1.2b', {
           messages: [
             { role: "system", content: "You are an expert professional translator and native-language editor. Follow the user's translation requirements exactly. Output only the translated text." },
             { role: "user", content: prompt }
@@ -281,21 +293,21 @@ async function runTranslationBenchmark(env) {
       ]);
       results[lang][key] = {
         source,
-        current_m2m100: tests[0].status === "fulfilled"
+        current_glm_4_7_flash: tests[0].status === "fulfilled"
           ? extractTranslatedText(tests[0].value)
           : { error: String(tests[0].reason && tests[0].reason.message || tests[0].reason) },
-        prompted_glm_4_7_flash: tests[1].status === "fulfilled"
+        previous_m2m100: tests[1].status === "fulfilled"
           ? readChatText(tests[1].value)
           : { error: String(tests[1].reason && tests[1].reason.message || tests[1].reason) }
       };
     }
   }
   return {
-    benchmark: "fixed Insight Analytics website copy; no production provider or model switch",
+    benchmark: "fixed Insight Analytics website copy; production now uses GLM-4.7-Flash",
     current_provider: "Cloudflare Workers AI",
     current_model: AI_MODEL,
-    candidate_model: candidateModel,
-    candidate_method: "instruction prompt + BI terminology guidance",
+    comparison_model: '@cf/meta/m2m100-1.2b',
+    comparison_method: "previous M2M100 translation model",
     languages: Object.keys(languages),
     sample_count: samples.length,
     results
@@ -399,7 +411,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v7/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v8/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
