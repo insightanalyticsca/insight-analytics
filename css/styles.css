@@ -3152,3 +3152,35 @@ body.dark .article-body .link-aside:hover {
   .ia-lang-btn .ia-lang-code { display: none; }
   .ia-lang-btn { padding: 0 8px; }
 }
+
+
+/* Refined primary navigation — compact, quiet, and consistent across locales. */
+.nav-links { gap: 2px; }
+.nav-link {
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  letter-spacing: -0.012em;
+}
+.nav-link.is-active::after { left: 10px; right: 10px; bottom: 3px; }
+.nav-actions { gap: 10px; }
+.nav-cta {
+  min-height: 29px;
+  padding: 4px 8px;
+  font-size: 0.63rem;
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  justify-content: center;
+  box-shadow: 0 3px 11px -8px rgba(99, 102, 241, 0.5);
+}
+.nav-cta .fas { font-size: 0.58rem; }
+.mobile-menu .nav-cta {
+  width: fit-content;
+  min-height: 29px;
+  margin-top: 8px;
+  align-self: flex-start;
+}
+@media (max-width: 1180px) {
+  .nav-links { gap: 1px; }
+  .nav-link { padding-left: 8px; padding-right: 8px; font-size: 0.82rem; }
+}

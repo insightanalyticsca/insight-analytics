@@ -37,6 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v1_';
   var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
   var BATCH_RETRIES = 2;            // retries per section on 429/5xx/network
 
@@ -88,13 +89,27 @@
   function ssGet(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
   function ssSet(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
 
+  function loadTranslationCache(lang) {
+    if (translationsByLang[lang]) return translationsByLang[lang];
+    try {
+      var raw = localStorage.getItem(TRANSLATION_CACHE_PREFIX + lang);
+      var cached = raw ? JSON.parse(raw) : null;
+      translationsByLang[lang] = cached && typeof cached === 'object' && !Array.isArray(cached) ? cached : {};
+    } catch (e) { translationsByLang[lang] = {}; }
+    return translationsByLang[lang];
+  }
+
+  function saveTranslationCache(lang) {
+    try { localStorage.setItem(TRANSLATION_CACHE_PREFIX + lang, JSON.stringify(translationsByLang[lang] || {})); } catch (e) {}
+  }
+
   function normalize(lang) {
     if (!lang) return null;
     var base = String(lang).toLowerCase().split('-')[0];
     return SUPPORTED.indexOf(base) !== -1 ? base : null;
   }
 
-  /* ── locale detection (cookie > geo > navigator) ─────────────────── */
+  /* ── locale detection (saved choice > browser > IP country default) ── */
 
   function cachedGeo() {
     var raw = ssGet(GEO_KEY);
@@ -124,15 +139,16 @@
   function detectLocale() {
     var fromCookie = normalize(getCookie(LOCALE_COOKIE));
     if (fromCookie) return Promise.resolve(fromCookie);
+    // Browser language is more specific than country. In Canada, for
+    // example, IP location must not override a French browser preference.
+    var nav = (navigator && navigator.languages) || [(navigator && navigator.language) || 'en'];
+    for (var i = 0; i < nav.length; i++) {
+      var n = normalize(nav[i]);
+      if (n) return Promise.resolve(n);
+    }
     return fetchGeo().then(function (g) {
       var fromGeo = g ? normalize(g.lang) : null;
-      if (fromGeo) return fromGeo;
-      var nav = (navigator && navigator.languages) || [(navigator && navigator.language) || 'en'];
-      for (var i = 0; i < nav.length; i++) {
-        var n = normalize(nav[i]);
-        if (n) return n;
-      }
-      return 'en';
+      return fromGeo || 'en';
     });
   }
 
@@ -239,9 +255,11 @@
 
   /* ── per-section translation (lazy, retried) ───────────────────────── */
 
-  function groupPayload(gi) {
+  function groupPayload(gi, lang) {
     var payload = {};
+    var cached = loadTranslationCache(lang);
     groups[gi].keys.forEach(function (key) {
+      if (typeof cached[key] === 'string' && cached[key].length) return;
       var el = document.querySelector('[data-i18n="' + key + '"]');
       if (el && el.hasAttribute('data-i18n-original')) { payload[key] = el.getAttribute('data-i18n-original'); return; }
       var ph = document.querySelector('[data-i18n-ph="' + key + '"]');
@@ -250,14 +268,16 @@
     return payload;
   }
 
-  function fetchSection(lang, gi) {
+  function fetchSection(lang, gi, payload) {
+    // English is the canonical source language; never send it to the AI.
+    if (lang === 'en') return Promise.resolve(null);
     // Retry with backoff: Groq rate-limits (429) under load; a transient
     // failure shouldn't leave a section in English for the rest of the view.
     function tryOnce() {
       return fetch(PROXY + '?op=translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang: lang, strings: groupPayload(gi) })
+        body: JSON.stringify({ lang: lang, strings: payload })
       }).then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
     }
@@ -277,18 +297,28 @@
   function ensureGroup(gi) {
     var lang = currentLang;
     if (lang === 'en') return Promise.resolve();
+    loadTranslationCache(lang);
     if (doneGroups[lang] && doneGroups[lang][gi]) {
-      applyKeys(lang, groups[gi].keys); // memory-cache hit — instant
+      applyKeys(lang, groups[gi].keys); // memory / persistent-cache hit — instant
       return Promise.resolve();
     }
-    if (pendingGroups[gi]) return pendingGroups[gi];
+    var groupKey = lang + ':' + gi;
+    if (pendingGroups[groupKey]) return pendingGroups[groupKey];
+    var payload = groupPayload(gi, lang);
+    if (!Object.keys(payload).length) {
+      doneGroups[lang] = doneGroups[lang] || {};
+      doneGroups[lang][gi] = true;
+      applyKeys(lang, groups[gi].keys);
+      return Promise.resolve();
+    }
 
-    pendingGroups[gi] = fetchSection(lang, gi).then(function (d) {
-      delete pendingGroups[gi];
+    pendingGroups[groupKey] = fetchSection(lang, gi, payload).then(function (d) {
+      delete pendingGroups[groupKey];
       if (d && d.translations && currentLang === lang) {
         translationsByLang[lang] = translationsByLang[lang] || {};
         var t = d.translations;
         Object.keys(t).forEach(function (k) { translationsByLang[lang][k] = t[k]; });
+        saveTranslationCache(lang);
         doneGroups[lang] = doneGroups[lang] || {};
         doneGroups[lang][gi] = true;
         applyKeys(lang, groups[gi].keys);
@@ -298,12 +328,13 @@
         translationsByLang[lang] = translationsByLang[lang] || {};
         var t = d.translations;
         Object.keys(t).forEach(function (k) { translationsByLang[lang][k] = t[k]; });
+        saveTranslationCache(lang);
         doneGroups[lang] = doneGroups[lang] || {};
         doneGroups[lang][gi] = true;
       }
       // total failure: section stays English (user can re-select language)
     });
-    return pendingGroups[gi];
+    return pendingGroups[groupKey];
   }
 
   /* ── language selection ───────────────────────────────────────────── */
