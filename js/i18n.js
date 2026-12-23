@@ -408,15 +408,22 @@
     }
   }
 
+  var lastAnimatedNoticeText = null;
+
   function replayTranslationNotice() {
     var note = document.getElementById('ia-ai-note');
     var noticeText = note && note.querySelector('[data-i18n="ia.translation.notice"]');
-    if (!noticeText || window.matchMedia &&
+    if (!noticeText) return;
+
+    // A section can be applied more than once as batches complete or retry.
+    // Animate only when the notice's actual displayed wording has changed.
+    var currentText = noticeText.textContent || '';
+    if (!currentText || currentText === lastAnimatedNoticeText) return;
+    lastAnimatedNoticeText = currentText;
+
+    if (window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    // Restart the reveal after the translated text has replaced the previous
-    // language. Removing and re-adding the class alone is not enough in one
-    // rendering frame, so force a layout read between the two operations.
     noticeText.classList.remove('ia-translation-note-animate');
     void noticeText.offsetWidth;
     noticeText.classList.add('ia-translation-note-animate');
@@ -503,6 +510,8 @@
       }
     });
     setAiNote(false);
+    // Returning to English allows the same target language to animate again.
+    lastAnimatedNoticeText = null;
   }
 
   /* ── section translation batches (retried) ─────────────────────────── */
