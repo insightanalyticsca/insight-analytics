@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Inject the shared runtime AI translator into every published Insights page.
+"""Inject the shared runtime AI translator into public site HTML pages.
 
-This runs during the GitHub Pages deployment, so it covers the existing article
-corpus and every article generated in later auto-blog runs without maintaining
-hundreds of hand-edited script tags.
+This runs during the GitHub Pages deployment, so existing pages and newly
+generated pages receive the same language notice and translation runtime
+without maintaining hand-edited script tags.
 """
 from pathlib import Path
 import re
 import os
 
 SITE_ROOT = Path(os.environ.get("SITE_ROOT", Path(__file__).resolve().parents[2])).resolve()
-INSIGHTS_DIR = SITE_ROOT / "insights"
+EXCLUDED_DIRS = {".git", ".github", "node_modules", "dashboards-preview", "translation-worker"}
 NOTE = """  <div id="ia-ai-note" class="top-ai-translation-note" role="note" aria-live="polite" hidden><span id="ia-cf-status" class="ia-cf-status ia-cf-checking" role="img" aria-label="Checking Cloudflare AI status" title="Checking Cloudflare AI status"></span><span data-i18n="ia.translation.notice">AI translation is available by region or from the language menu. Wording may differ slightly from the English original.</span></div>
 """
 TRANSLATOR = '  <script src="/js/i18n.js?v=2.8.11-insights" defer></script>\n'
@@ -47,11 +47,16 @@ def inject(path: Path) -> bool:
 
 
 def main() -> None:
-    if not INSIGHTS_DIR.is_dir():
-        raise SystemExit(f"Insights directory not found: {INSIGHTS_DIR}")
-    files = sorted(INSIGHTS_DIR.rglob("*.html"))
+    files = []
+    for path in SITE_ROOT.rglob("*.html"):
+        relative_parts = path.relative_to(SITE_ROOT).parts
+        if any(part in EXCLUDED_DIRS for part in relative_parts):
+            continue
+        files.append(path)
+
+    files.sort()
     changed = sum(1 for path in files if inject(path))
-    print(f"Insights translation injection: {changed} updated / {len(files)} HTML pages checked")
+    print(f"Site translation injection: {changed} updated / {len(files)} HTML pages checked")
 
 
 if __name__ == "__main__":
