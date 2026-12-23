@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.74.0-showcase-fix';
+  var EXPECTED_SW_VERSION = 'v5.75.0-i18n-fullpage';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {

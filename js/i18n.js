@@ -4,8 +4,7 @@
  * No stored language versions exist anywhere: the English DOM is the single
  * source of truth. When a non-English visitor arrives, the strings are
  * collected from the live DOM, sent to the groq-proxy Worker (op=translate,
- * Groq Llama 3.3 70B, KV-cached), and swapped back into the page. Locale
- * resolution order:
+ * Groq, KV-cached), and swapped back into the page. Locale resolution order:
  *
  *   1. ia_locale cookie (365 days) — set ONLY on an explicit user choice,
  *      so automatic geo-detection stays fresh on every visit
@@ -14,8 +13,14 @@
  *   3. navigator.languages
  *
  * English renders first — the page is never blank or blocked — and the
- * translation swaps in when it arrives (~50-100ms cache hit, 2-4s cold).
+ * translation swaps in when it arrives. The full page (~350 strings) is
+ * sent in small batches (~40 keys each); each batch is applied to the DOM
+ * as soon as it returns, so the page translates progressively top-to-bottom.
  * Every failure path falls back silently to English.
+ *
+ * Values are sanitized client-side: script blocks / on* handlers /
+ * javascript: URLs are stripped, and literal "\n" (backslash-n) sequences —
+ * an LLM artifact that renders as visible "\n" text — are folded to spaces.
  *
  * Exposed API: window.iaI18nSelect('es'|'fr'|'de'|'pt'|'ru'|'en').
  */
@@ -27,6 +32,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
+  var BATCH_SIZE = 40;              // keys per op=translate request
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -40,7 +46,7 @@
   };
 
   var GLOBE_SVG = '<svg class="ia-lang-globe" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>';
-  var CARET_SVG = '<svg class="ia-lang-caret" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var CARET_SVG = '<svg class="ia-lang-caret" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   var currentLang = 'en';
   var translationsByLang = {}; // lang -> { key: html }  (memory only, per page view)
@@ -119,8 +125,8 @@
 
   function collectStrings() {
     var out = {};
-    var els = document.querySelectorAll('[data-i18n]');
-    Array.prototype.forEach.call(els, function (el) {
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       var key = el.getAttribute('data-i18n');
       if (!key) return;
       var html = el.innerHTML;
@@ -133,6 +139,19 @@
       // occurrence wins; all elements with the key get the same string.
       if (!(key in out)) out[key] = html;
     });
+
+    // Form placeholders carry translatable text in an attribute instead of
+    // innerHTML: tagged with data-i18n-ph by the tagging script.
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
+      var key = el.getAttribute('data-i18n-ph');
+      var ph = el.getAttribute('placeholder') || '';
+      if (!key || !ph) return;
+      if (!el.hasAttribute('data-i18n-ph-original')) {
+        el.setAttribute('data-i18n-ph-original', ph);
+      }
+      if (!(key in out)) out[key] = ph;
+    });
+
     return out;
   }
 
@@ -149,48 +168,115 @@
       .replace(/javascript\s*:/gi, '');
   }
 
+  function cleanValue(v) {
+    // Fold literal "\n" (backslash-n) LLM artifacts and stray real newlines
+    // into single spaces — they render as visible "\n" text otherwise.
+    return String(v)
+      .replace(/\\[nrt]/g, ' ')
+      .replace(/\s*\n\s*/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function setAiNote(show) {
+    var note = document.getElementById('ia-ai-note');
+    if (!note) return;
+    if (show) note.removeAttribute('hidden');
+    else note.setAttribute('hidden', '');
+  }
+
   function applyTranslations(translations) {
-    var els = document.querySelectorAll('[data-i18n]');
-    Array.prototype.forEach.call(els, function (el) {
+    if (!translations) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       var key = el.getAttribute('data-i18n');
-      var t = translations ? translations[key] : null;
+      var t = translations[key];
       if (typeof t === 'string' && t.length) {
-        el.innerHTML = sanitize(t);
+        el.innerHTML = sanitize(cleanValue(t));
       }
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
+      var key = el.getAttribute('data-i18n-ph');
+      var t = translations[key];
+      if (typeof t === 'string' && t.length) {
+        el.setAttribute('placeholder', cleanValue(t));
+      }
+    });
+    setAiNote(true);
   }
 
   function restoreEnglish() {
-    var els = document.querySelectorAll('[data-i18n]');
-    Array.prototype.forEach.call(els, function (el) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       if (el.hasAttribute('data-i18n-original')) {
         el.innerHTML = el.getAttribute('data-i18n-original');
       }
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
+      if (el.hasAttribute('data-i18n-ph-original')) {
+        el.setAttribute('placeholder', el.getAttribute('data-i18n-ph-original'));
+      }
+    });
+    setAiNote(false);
     currentLang = 'en';
     try { document.documentElement.setAttribute('lang', 'en'); } catch (e) {}
     updateToggle('en');
   }
 
-  /* ── translation fetching ───────────────────────────────────────── */
+  /* ── translation fetching (batched, progressive) ──────────────────── */
 
-  function getTranslations(lang, strings) {
-    if (translationsByLang[lang]) return Promise.resolve(translationsByLang[lang]);
-    if (inflight[lang]) return inflight[lang];
-    inflight[lang] = fetch(PROXY + '?op=translate', {
+  function chunkKeys(keys, size) {
+    var batches = [];
+    for (var i = 0; i < keys.length; i += size) {
+      batches.push(keys.slice(i, i + size));
+    }
+    return batches;
+  }
+
+  function fetchBatch(lang, batch) {
+    return fetch(PROXY + '?op=translate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lang: lang, strings: strings })
+      body: JSON.stringify({ lang: lang, strings: batch })
     }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        delete inflight[lang];
-        if (d && d.translations) {
-          translationsByLang[lang] = d.translations;
-          return d.translations;
-        }
-        return null; // caller stays in English
-      })
-      .catch(function () { delete inflight[lang]; return null; });
+      .catch(function () { return null; });
+  }
+
+  function getTranslations(lang, strings, onBatch) {
+    // Memory-cache hit: apply everything at once.
+    if (translationsByLang[lang]) {
+      return Promise.resolve(translationsByLang[lang]).then(function (t) {
+        onBatch(t);
+        return t;
+      });
+    }
+    if (inflight[lang]) return inflight[lang];
+
+    var keys = Object.keys(strings);
+    var merged = {};
+    var p = Promise.resolve();
+    // Sequential batches: each result is applied to the DOM as it arrives
+    // (progressive full-page translation), and merged for the memory cache.
+    chunkKeys(keys, BATCH_SIZE).forEach(function (batchKeys) {
+      var batch = {};
+      batchKeys.forEach(function (k) { batch[k] = strings[k]; });
+      p = p.then(function () {
+        return fetchBatch(lang, batch).then(function (d) {
+          var t = (d && d.translations) || null;
+          if (t) {
+            Object.keys(t).forEach(function (k) { merged[k] = t[k]; });
+            onBatch(t);
+          }
+          return t;
+        });
+      });
+    });
+    inflight[lang] = p.then(function () {
+      delete inflight[lang];
+      if (Object.keys(merged).length) {
+        translationsByLang[lang] = merged;
+        return merged;
+      }
+      return null; // every batch failed — caller stays in English
+    });
     return inflight[lang];
   }
 
@@ -202,9 +288,8 @@
       return Promise.resolve('en');
     }
     var strings = collectStrings(); // also snapshots originals (idempotent)
-    return getTranslations(target, strings).then(function (t) {
+    return getTranslations(target, strings, applyTranslations).then(function (t) {
       if (t) {
-        applyTranslations(t);
         currentLang = target;
         try { document.documentElement.setAttribute('lang', target); } catch (e) {}
         updateToggle(target);
