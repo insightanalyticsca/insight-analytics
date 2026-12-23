@@ -1,4 +1,4 @@
-const DEFAULT_MODEL = 'MyMemory Translation Memory + MT';
+const AI_MODEL = '@cf/meta/m2m100-1.2b';
 const MAX_BODY_BYTES = 48 * 1024;
 const MAX_KEYS = 16;
 const MAX_VALUE_CHARS = 10000;
@@ -78,29 +78,7 @@ function countryLanguage(country) {
   return map[String(country || '').toUpperCase()] || 'en';
 }
 
-function modelText(data) {
-  const parts = data && data.candidates && data.candidates[0] &&
-    data.candidates[0].content && data.candidates[0].content.parts;
-  if (!Array.isArray(parts)) return '';
-  return parts.map(function (p) { return p && typeof p.text === 'string' ? p.text : ''; }).join('').trim();
-}
-
-function parseModelJson(text) {
-  if (!text) throw new Error('Translation provider returned an empty response.');
-  let source = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  try {
-    return JSON.parse(source);
-  } catch (e) {
-    const first = source.indexOf('{');
-    const last = source.lastIndexOf('}');
-    if (first >= 0 && last > first) return JSON.parse(source.slice(first, last + 1));
-    throw new Error('Translation provider response was not valid JSON.');
-  }
-}
-
-const MYMEMORY_EMAIL = 'register@insight-analytics.ca';
-const MYMEMORY_ENDPOINT = 'https://api.mymemory.translated.net/get';
-const MYMEMORY_MAX_BYTES = 450;
+const AI_MAX_BYTES = 1800;
 
 function decodeHtmlEntities(value) {
   return String(value)
@@ -139,65 +117,72 @@ function splitUtf8Text(value, maxBytes) {
   return chunks;
 }
 
-async function translateText(lang, text) {
+function extractTranslatedText(result) {
+  if (typeof result === 'string') return result.trim();
+  if (!result || typeof result !== 'object') return '';
+  const candidates = [
+    result.translated_text,
+    result.translation,
+    result.translatedText,
+    result.result && result.result.translated_text,
+    result.result && result.result.translation
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  }
+  return '';
+}
+
+async function translateText(env, lang, text) {
   const decoded = decodeHtmlEntities(text);
-  const pieces = splitUtf8Text(decoded, MYMEMORY_MAX_BYTES);
+  const pieces = splitUtf8Text(decoded, AI_MAX_BYTES);
   const translated = [];
+
   for (const piece of pieces) {
     if (!piece.trim()) {
       translated.push(piece);
       continue;
     }
-    const params = new URLSearchParams({
-      q: piece,
-      langpair: 'en|' + lang,
-      de: MYMEMORY_EMAIL
-    });
-    const response = await fetch(MYMEMORY_ENDPOINT + '?' + params.toString(), {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' }
-    });
-    if (!response.ok) {
-      const upstreamBody = await response.text().catch(function () { return ''; });
-      const error = new Error('MyMemory API HTTP ' + response.status);
-      error.status = response.status;
-      error.retryAfter = response.headers.get('Retry-After') || null;
-      error.upstreamStatusText = response.statusText || null;
-      error.upstreamDetails = upstreamBody.slice(0, 1200) || null;
-      throw error;
+    if (!env.AI || typeof env.AI.run !== 'function') {
+      throw new Error('Cloudflare Workers AI binding is not configured.');
     }
-    const data = await response.json();
-    if (!data || Number(data.responseStatus) !== 200 ||
-        !data.responseData || typeof data.responseData.translatedText !== 'string') {
-      const error = new Error(data && data.responseDetails
-        ? String(data.responseDetails)
-        : 'MyMemory returned an invalid translation response.');
-      error.status = Number(data && data.responseStatus) === 429 ? 429 : 502;
-      throw error;
+
+    const result = await env.AI.run(AI_MODEL, {
+      text: piece,
+      source_lang: 'en',
+      target_lang: lang
+    });
+    const output = extractTranslatedText(result);
+    if (!output) {
+      throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
     }
-    translated.push(data.responseData.translatedText);
+    translated.push(output);
   }
+
   return escapeHtmlText(translated.join(''));
 }
 
-async function translate(lang, strings) {
+async function translate(env, lang, strings) {
   const result = {};
   for (const key of Object.keys(strings)) {
-    // Keep every original HTML tag and attribute exactly as supplied. Only
-    // text nodes are sent to MyMemory, in UTF-8-safe chunks below its 500-byte
-    // request limit.
+    // Keep every original HTML tag and attribute exactly as supplied.
+    // Only text nodes are sent to the multilingual translation model.
     const tokens = String(strings[key]).split(/(<[^>]*>)/g);
     const output = [];
     for (const token of tokens) {
       if (!token || /^<[^>]*>$/.test(token)) {
         output.push(token);
       } else {
-        output.push(await translateText(lang, token));
+        output.push(await translateText(env, lang, token));
       }
     }
     result[key] = output.join('');
   }
-  return { translations: result, provider: 'MyMemory', model: 'MyMemory Translation Memory + MT' };
+  return {
+    translations: result,
+    provider: 'Cloudflare Workers AI',
+    model: AI_MODEL
+  };
 }
 
 export default {
@@ -215,11 +200,11 @@ export default {
       return json({
         ok: true,
         service: 'insight-analytics-translation',
-        provider: 'MyMemory',
-        model: 'MyMemory Translation Memory + MT',
+        provider: 'Cloudflare Workers AI',
+        model: AI_MODEL,
         configured: true,
-        contactEmailConfigured: true,
-        dailyAllowance: '50000 characters (email-identified free tier)'
+        aiBindingConfigured: Boolean(env.AI && typeof env.AI.run === 'function'),
+        dailyAllowance: '10000 neurons/day on the Cloudflare Workers Free plan'
       }, 200, headers);
     }
 
@@ -292,7 +277,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v3/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v4/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
@@ -316,7 +301,7 @@ export default {
       if (inFlightTranslations.has(cacheHash)) {
         result = await inFlightTranslations.get(cacheHash);
       } else {
-        const translationPromise = translate(lang, stableStrings);
+        const translationPromise = translate(env, lang, stableStrings);
         inFlightTranslations.set(cacheHash, translationPromise);
         try {
           result = await translationPromise;
@@ -344,7 +329,7 @@ export default {
       const status = upstreamStatus && upstreamStatus >= 400 && upstreamStatus < 500
         ? upstreamStatus
         : 502;
-      console.error('[IA Translation] MyMemory request failed:', error && error.message ? error.message : error);
+      console.error('[IA Translation] Cloudflare Workers AI request failed:', error && error.message ? error.message : error);
       return json({
         error: {
           message: error && error.message ? error.message : 'Translation provider failed.',
