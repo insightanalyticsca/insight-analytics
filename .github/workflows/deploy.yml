@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inject runtime AI translation into all Insights pages
+      - name: Inject runtime AI translation into public site pages
         run: python3 .github/scripts/inject_insights_i18n.py
         env:
           SITE_ROOT: ${{ github.workspace }}
