@@ -467,8 +467,14 @@
     // hero/title currently on screen. Keep article-body groups eligible for
     // background translation even while they are below the fold. Their high
     // priority value lets visible navigation/hero content run first.
-    if (group.container && group.container.classList &&
-        group.container.classList.contains('article-body')) return 10000;
+    // Generated Insights articles must translate the complete article
+    // independently of viewport position. Both the hero (eyebrow/title/meta)
+    // and body are eligible immediately; otherwise a reader can end up with
+    // translated navigation above an English headline and story.
+    if (String(location.pathname || '').indexOf('/insights/') === 0 &&
+        group.container && group.container.classList &&
+        (group.container.classList.contains('article-hero') ||
+         group.container.classList.contains('article-body'))) return 10000;
 
     var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
