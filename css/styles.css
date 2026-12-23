@@ -3186,19 +3186,25 @@ body.dark .article-body .link-aside:hover {
 }
 
 
-/* Subtle AI-translation disclosure at the very top of the page. */
+/* Fine-print AI-translation disclosure at the very top of the page. */
 .top-ai-translation-note {
   position: relative;
   z-index: 1001;
   width: 100%;
-  padding: 3px 12px 2px;
+  padding: 1px 8px;
   color: var(--text-muted, #64748b);
   background: transparent;
-  font-size: 8px;
+  font-size: 7px;
   font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: 0.015em;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
   opacity: 0.58;
 }
 .top-ai-translation-note[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .top-ai-translation-note { font-size: 6px; padding: 1px 5px; }
+}
