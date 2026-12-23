@@ -611,7 +611,14 @@
         }
       }
 
-      if (currentLang === lang) applyKeys(lang, groupKeys);
+      if (currentLang === lang) {
+        applyKeys(lang, groupKeys);
+        // A section may have become visible again while its queued request
+        // was being discarded. Schedule another viewport pass so it resumes.
+        if (stoppedBecauseOffscreen && isGroupVisible(gi)) {
+          requestVisibleTranslationSchedule();
+        }
+      }
     }).catch(function () {
       delete pendingGroups[groupKey];
       if (currentLang === lang) applyKeys(lang, groupKeys);
@@ -646,11 +653,12 @@
   function requestVisibleTranslationSchedule() {
     if (viewportSchedulePending) return;
     viewportSchedulePending = true;
-    var schedule = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 50); };
-    schedule(function () {
+    var callback = function () {
       viewportSchedulePending = false;
       scheduleVisibleTranslations();
-    });
+    };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(callback);
+    else setTimeout(callback, 50);
   }
 
   function bindViewportTranslationEvents() {
