@@ -33,6 +33,8 @@
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
   var BATCH_SIZE = 40;              // keys per op=translate request
+  var BATCH_DELAY_MS = 600;         // pause between batches (Groq TPM smoothing)
+  var BATCH_RETRIES = 2;            // retries per batch on 429/5xx/network
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -232,12 +234,28 @@
   }
 
   function fetchBatch(lang, batch) {
-    return fetch(PROXY + '?op=translate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lang: lang, strings: batch })
-    }).then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+    // Retry with backoff: Groq rate-limits (429) when several batches land in
+    // the same minute; one transient failure shouldn't leave a whole section
+    // in English for the rest of the page view.
+    function tryOnce() {
+      return fetch(PROXY + '?op=translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang: lang, strings: batch })
+      }).then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    function run(attempt) {
+      return tryOnce().then(function (d) {
+        if (d && d.translations) return d;
+        if (attempt < BATCH_RETRIES) {
+          return new Promise(function (res) { setTimeout(res, 3000 * (attempt + 1)); })
+            .then(function () { return run(attempt + 1); });
+        }
+        return null;
+      });
+    }
+    return run(0);
   }
 
   function getTranslations(lang, strings, onBatch) {
@@ -252,6 +270,7 @@
 
     var keys = Object.keys(strings);
     var merged = {};
+    var anyFailed = false;
     var p = Promise.resolve();
     // Sequential batches: each result is applied to the DOM as it arrives
     // (progressive full-page translation), and merged for the memory cache.
@@ -264,16 +283,29 @@
           if (t) {
             Object.keys(t).forEach(function (k) { merged[k] = t[k]; });
             onBatch(t);
+          } else {
+            anyFailed = true;
           }
           return t;
+        }).then(function () {
+          // Pace the next batch: spreads the token load across the minute so
+          // the last sections don't trip Groq's rate limit after a burst.
+          if (BATCH_DELAY_MS > 0) {
+            return new Promise(function (res) { setTimeout(res, BATCH_DELAY_MS); });
+          }
         });
       });
     });
     inflight[lang] = p.then(function () {
       delete inflight[lang];
-      if (Object.keys(merged).length) {
+      // Only cache a COMPLETE set: a partial merge would make re-selecting
+      // the language skip the failed batches forever.
+      if (!anyFailed && Object.keys(merged).length) {
         translationsByLang[lang] = merged;
         return merged;
+      }
+      if (Object.keys(merged).length) {
+        return merged; // usable partial result for THIS call, but not cached
       }
       return null; // every batch failed — caller stays in English
     });
