@@ -409,24 +409,63 @@ async function translate(env, lang, strings) {
       ? ' The source contains protected HTML markers such as ZXQIA_TAG_0000_QXZ. Copy every marker exactly once and in the same order. They represent HTML tags and links; do not translate, edit, duplicate, remove, or move them.'
       : '';
 
-    const response = await runAiWithRetry(env, {
-      messages: [
+    const baseSystemPrompt =
+      'Translate into natural, idiomatic professional ' + LANGUAGES[lang] +
+      ' for a business intelligence and data engineering consultancy. Translate EVERY human-readable phrase, including short labels, headings, button text, and text enclosed by HTML markers. Do not leave English interface labels or sentence fragments in the output. Preserve meaning and all details. Keep only proper names, product names such as Power BI and Excel, and standard acronyms unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' +
+      markupInstruction;
+
+    const completionBudget = Math.max(400, Math.min(1800, Math.ceil(core.length * 1.2)));
+    let rawTranslatedText = '';
+    let translatedText = '';
+    let validationError = null;
+
+    // A single model response can occasionally leave a clause in English.
+    // Previously that caused this key to be silently omitted from the response,
+    // so the browser kept showing the original English paragraph. Make one
+    // targeted correction pass before treating the element as a failed job.
+    for (let translationAttempt = 0; translationAttempt < 2; translationAttempt++) {
+      const messages = [
         {
           role: 'system',
-          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Translate EVERY human-readable phrase, including short labels, headings, button text, and text enclosed by HTML markers. Do not leave English interface labels or sentence fragments in the output. Preserve meaning and all details. Keep only proper names, product names such as Power BI and Excel, and standard acronyms unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' + markupInstruction
+          content: translationAttempt === 0
+            ? baseSystemPrompt
+            : baseSystemPrompt +
+              ' This is a correction pass: the previous draft failed validation because it retained source-language wording. Translate the complete source into ' +
+              LANGUAGES[lang] + ', including every clause and phrase. Do not copy any English sentence or phrase from the source unless it is a proper name, product name, or standard acronym.'
         },
-        { role: 'user', content: core }
-      ],
-      temperature: 0.2,
-      max_completion_tokens: Math.max(300, Math.min(1400, Math.ceil(core.length * 0.8)))
-    });
+        {
+          role: 'user',
+          content: translationAttempt === 0
+            ? core
+            : 'Translate this complete source text. The previous draft was rejected for leaving English wording untranslated. Return a complete, corrected translation only.\\n\\nSOURCE:\\n' +
+              core + '\\n\\nREJECTED DRAFT:\\n' + rawTranslatedText
+        }
+      ];
 
-    const rawTranslatedText = extractTranslatedText(response);
-    if (!rawTranslatedText) {
-      throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
+      const response = await runAiWithRetry(env, {
+        messages: messages,
+        temperature: translationAttempt === 0 ? 0.2 : 0.1,
+        max_completion_tokens: completionBudget
+      });
+
+      rawTranslatedText = extractTranslatedText(response);
+      if (!rawTranslatedText) {
+        throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
+      }
+
+      try {
+        translatedText = validateNoResidualEnglish(core, validateTranslation(core, rawTranslatedText));
+        validationError = null;
+        break;
+      } catch (error) {
+        validationError = error;
+        if (translationAttempt === 1) throw error;
+      }
     }
 
-    const translatedText = validateNoResidualEnglish(core, validateTranslation(core, rawTranslatedText));
+    if (validationError || !translatedText) {
+      throw validationError || new Error('Translation validation failed: no complete translation was produced.');
+    }
 
     if (job.mode === 'protected') {
       const markers = job.tags.map(function (tag) { return tag.marker; });
