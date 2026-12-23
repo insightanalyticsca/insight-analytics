@@ -179,9 +179,59 @@
     });
   }
 
+  /* ── automatic tagging for the Insights corpus ─────────────────────── */
+
+  function autoTagInsightsContent() {
+    // The Insights index and every article use canonical English HTML.
+    // Tag visible copy at runtime so existing and future articles share the
+    // same locale detection, language menu, translation Worker and cache.
+    if (String(location.pathname || '').indexOf('/insights/') !== 0) return;
+
+    var selectors = [
+      '.nav-links .nav-link',
+      '.mobile-menu .nav-link',
+      '.nav-actions .nav-cta',
+      'main h1, main h2, main h3, main h4, main p, main li, main blockquote',
+      'main .article-eyebrow, main .article-source-label, main .article-back',
+      'main .insights-head .eyebrow',
+      'main .featured-badge, main .featured-eyebrow, main .featured-takeaways span',
+      'main .card-eyebrow, main .card-meta, main .featured-meta',
+      'footer a'
+    ];
+
+    var elements = [];
+    selectors.forEach(function (selector) {
+      try {
+        Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) {
+          if (elements.indexOf(el) === -1) elements.push(el);
+        });
+      } catch (e) {}
+    });
+
+    elements.forEach(function (el) {
+      if (!el || el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-ph')) return;
+      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
+
+      // Identical labels share a translation key (desktop/mobile navigation
+      // and repeated card labels); differing markup structures remain separate.
+      var structure = (String(el.innerHTML || '').match(/<\/?[a-z][^>]*>/gi) || [])
+        .map(function (tag) { return tag.match(/^<\/?([a-z]+)/i)[1].toLowerCase(); })
+        .join(',');
+      var source = el.tagName.toLowerCase() + '|' + text.toLowerCase() + '|' + structure;
+      var hash = 2166136261;
+      for (var i = 0; i < source.length; i++) {
+        hash ^= source.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      var key = 'auto.insights.' + el.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36);
+      el.setAttribute('data-i18n', key);
+    });
+  }
+
   /* ── section grouping (built once at boot) ────────────────────────── */
 
-  var CONTAINER_SEL = 'section, footer, header.navbar, nav, #seo-insights, #mobile-menu';
+  var CONTAINER_SEL = 'section, footer, header.navbar, nav, #seo-insights, #mobile-menu, .insight-card, .featured-article, .insights-head, .article-body > p, .article-body > h2, .article-body > h3, .article-body > h4, .article-body li, .article-body > blockquote';
 
   function buildGroups() {
     var els = document.querySelectorAll('[data-i18n],[data-i18n-ph]');
@@ -883,6 +933,7 @@
   /* ── boot ────────────────────────────────────────────────────────── */
 
   function init() {
+    autoTagInsightsContent();
     buildToggle();
     buildGroups();
     bindViewportTranslationEvents();
