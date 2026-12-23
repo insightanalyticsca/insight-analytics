@@ -240,6 +240,8 @@
 
     elements.forEach(function (el) {
       if (!el || el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-ph')) return;
+      // Do not wrap pre-tagged descendants in a second translation unit.
+      if (el.querySelector && el.querySelector('[data-i18n], [data-i18n-ph]')) return;
       // Once a readable parent is tagged, do not tag its nested fragments as
       // separate translation units; this avoids overlapping AI rewrites.
       var ancestor = el.parentElement;
@@ -251,6 +253,8 @@
 
       var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
       if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
+      // Preserve short uppercase identifiers and initials in interface mockups.
+      if (el.tagName === 'SPAN' && /^[A-Z0-9]{1,3}$/.test(text)) return;
 
       // Identical labels share a translation key (desktop/mobile navigation
       // and repeated card labels); differing markup structures remain separate.
