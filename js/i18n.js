@@ -37,7 +37,11 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v1_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v2_';
+  // Translation keys are reused across different pages. Scope persistent cache
+  // to the current pathname so a translation from another page can never be
+  // injected into an unrelated section with the same key.
+  var PAGE_CACHE_SCOPE = (location.pathname || '/').replace(/\\/+$/, '') || '/';
   var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
   var BATCH_RETRIES = 2;            // retries per section on 429/5xx/network
 
@@ -92,7 +96,7 @@
   function loadTranslationCache(lang) {
     if (translationsByLang[lang]) return translationsByLang[lang];
     try {
-      var raw = localStorage.getItem(TRANSLATION_CACHE_PREFIX + lang);
+      var raw = localStorage.getItem(TRANSLATION_CACHE_PREFIX + encodeURIComponent(PAGE_CACHE_SCOPE) + '_' + lang);
       var cached = raw ? JSON.parse(raw) : null;
       translationsByLang[lang] = cached && typeof cached === 'object' && !Array.isArray(cached) ? cached : {};
     } catch (e) { translationsByLang[lang] = {}; }
@@ -100,7 +104,7 @@
   }
 
   function saveTranslationCache(lang) {
-    try { localStorage.setItem(TRANSLATION_CACHE_PREFIX + lang, JSON.stringify(translationsByLang[lang] || {})); } catch (e) {}
+    try { localStorage.setItem(TRANSLATION_CACHE_PREFIX + encodeURIComponent(PAGE_CACHE_SCOPE) + '_' + lang, JSON.stringify(translationsByLang[lang] || {})); } catch (e) {}
   }
 
   function normalize(lang) {
@@ -213,8 +217,13 @@
   function setAiNote(show) {
     var note = document.getElementById('ia-ai-note');
     if (!note) return;
-    if (show) note.removeAttribute('hidden');
-    else note.setAttribute('hidden', '');
+    if (show) {
+      note.removeAttribute('hidden');
+      document.documentElement.classList.add('ia-translated');
+    } else {
+      note.setAttribute('hidden', '');
+      document.documentElement.classList.remove('ia-translated');
+    }
   }
 
   function applyKeys(lang, keys) {
@@ -236,7 +245,12 @@
         el.setAttribute('placeholder', cleanValue(val));
       }
     });
-    setAiNote(true);
+    // Reveal the disclosure only after its own translation has been applied.
+    // A faster unrelated section must not expose an English disclosure line.
+    if (keys && keys.indexOf('ia.translation.note') !== -1 &&
+        typeof t['ia.translation.note'] === 'string' && t['ia.translation.note'].length) {
+      setAiNote(true);
+    }
   }
 
   function restoreEnglish() {
