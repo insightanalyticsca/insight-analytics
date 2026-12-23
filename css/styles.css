@@ -3394,16 +3394,19 @@ html.ia-translated .hero { padding-top: calc(var(--nav-h, 72px) + 105px); }
 }
 
 
-/* Keep the automatic-translation disclosure readable in every language.
-   Its fixed translated-state bar must be opaque so scrolling page content
-   cannot show through behind the notice. */
-.top-ai-translation-note {
-  background-color: var(--bg, #ffffff);
+/* Keep the automatic-translation disclosure fully opaque.
+   Do not lower the container opacity: that composites the page content
+   underneath the bar and makes its background appear transparent. */
+.top-ai-translation-note,
+html.ia-translated #ia-ai-note {
+  background: var(--bg, #ffffff) !important;
+  background-color: var(--bg, #ffffff) !important;
+  background-image: none !important;
+  opacity: 1 !important;
   min-height: 16px;
   padding: 2px 10px;
   font-size: 9px;
   line-height: 1.35;
-  opacity: 0.82;
   white-space: normal;
   overflow: visible;
 }
