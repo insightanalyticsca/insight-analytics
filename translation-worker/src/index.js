@@ -127,10 +127,10 @@ function validateTranslation(source, translated) {
   // cached or shown as a successful result for a non-English target locale.
   const normalizeForComparison = function (value) {
     return String(value || '')
-      .replace(/ZXQIA_TAG_\\d{4}_QXZ/g, '')
+      .replace(/ZXQIA_TAG_\d{4}_QXZ/g, '')
       .normalize('NFKC')
       .toLocaleLowerCase()
-      .replace(/[\\s\\p{P}\\p{S}]+/gu, '');
+      .replace(/[\s\p{P}\p{S}]+/gu, '');
   };
   if (normalizeForComparison(original) &&
       normalizeForComparison(original) === normalizeForComparison(output)) {
