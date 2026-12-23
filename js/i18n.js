@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v23_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v24_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -492,18 +492,49 @@
 
   /* ── section translation batches (retried) ─────────────────────────── */
 
-  function elementIntersectsViewport(el) {
-    if (!el || !el.getBoundingClientRect) return false;
-    var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
-    if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-
+  function getVisibleRect(el) {
+    if (!el || !el.getBoundingClientRect) return null;
     var rect = el.getBoundingClientRect();
-    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-    var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
-    return !!(viewportHeight && viewportWidth &&
-      rect.width > 0 && rect.height > 0 &&
-      rect.bottom > 0 && rect.top < viewportHeight &&
-      rect.right > 0 && rect.left < viewportWidth);
+    var top = Math.max(0, rect.top);
+    var right = Math.min(window.innerWidth || document.documentElement.clientWidth || 0, rect.right);
+    var bottom = Math.min(window.innerHeight || document.documentElement.clientHeight || 0, rect.bottom);
+    var left = Math.max(0, rect.left);
+    if (right <= left || bottom <= top) return null;
+
+    // The browser viewport is not the only clipping boundary. Nested
+    // overflow containers (including independently scrolling panels) clip
+    // descendants even when their bounding boxes are inside the window.
+    var ancestor = el.parentElement;
+    while (ancestor) {
+      var style = window.getComputedStyle ? window.getComputedStyle(ancestor) : null;
+      if (style) {
+        if (style.display === 'none' || style.visibility === 'hidden') return null;
+        var overflowX = style.overflowX || style.overflow;
+        var overflowY = style.overflowY || style.overflow;
+        var clipsX = /^(auto|scroll|hidden|clip|overlay)$/.test(overflowX);
+        var clipsY = /^(auto|scroll|hidden|clip|overlay)$/.test(overflowY);
+        if (clipsX || clipsY) {
+          var clip = ancestor.getBoundingClientRect();
+          if (clipsX) {
+            left = Math.max(left, clip.left);
+            right = Math.min(right, clip.right);
+          }
+          if (clipsY) {
+            top = Math.max(top, clip.top);
+            bottom = Math.min(bottom, clip.bottom);
+          }
+          if (right <= left || bottom <= top) return null;
+        }
+      }
+      ancestor = ancestor.parentElement;
+    }
+    return { top: top, right: right, bottom: bottom, left: left,
+      width: right - left, height: bottom - top };
+  }
+
+  function elementIntersectsViewport(el) {
+    var rect = getVisibleRect(el);
+    return !!(rect && rect.width > 0 && rect.height > 0);
   }
 
   function keyIntersectsViewport(key) {
@@ -539,45 +570,27 @@
     var group = groups[gi];
     if (!group) return null;
 
-    // Use the section only as a scheduling anchor. groupPayload() performs
-    // the finer element-level viewport check before anything is sent to AI.
-
+    // Schedule from the actual visible text, not the section's bounding box.
+    // A tall section or a section inside a nested scroller can overlap the
+    // window while all of its text is clipped outside the scrollport.
     var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-    var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
-    if (!viewportHeight || !viewportWidth) return null;
-
-    var rect = null;
-    if (group.container && group.container.getBoundingClientRect) {
-      var style = window.getComputedStyle ? window.getComputedStyle(group.container) : null;
-      if (style && (style.display === 'none' || style.visibility === 'hidden')) return null;
-      rect = group.container.getBoundingClientRect();
-    } else {
-      // A few tagged controls may not belong to a section container.
-      // Use the first visible tagged element as their viewport anchor.
-      for (var i = 0; i < group.keys.length; i++) {
-        var key = group.keys[i];
-        var el = document.querySelector('[data-i18n="' + key + '"], [data-i18n-ph="' + key + '"]');
-        if (!el || !el.getBoundingClientRect) continue;
-        var candidate = el.getBoundingClientRect();
-        if (candidate.width > 0 && candidate.height > 0 &&
-            candidate.bottom > 0 && candidate.top < viewportHeight &&
-            candidate.right > 0 && candidate.left < viewportWidth) {
-          rect = candidate;
-          break;
-        }
-      }
-    }
-
-    if (!rect || rect.width <= 0 || rect.height <= 0 ||
-        rect.bottom <= 0 || rect.top >= viewportHeight ||
-        rect.right <= 0 || rect.left >= viewportWidth) return null;
-
-    // Prefer the section nearest the centre of the visible screen.
+    if (!viewportHeight) return null;
     var centre = viewportHeight / 2;
-    var visibleTop = Math.max(0, rect.top);
-    var visibleBottom = Math.min(viewportHeight, rect.bottom);
-    var nearestPoint = Math.max(visibleTop, Math.min(centre, visibleBottom));
-    return Math.abs(nearestPoint - centre);
+    var best = Infinity;
+
+    group.keys.forEach(function (key) {
+      var selector = '[data-i18n="' + key + '"], [data-i18n-ph="' + key + '"]';
+      var elements;
+      try { elements = document.querySelectorAll(selector); }
+      catch (e) { return; }
+      Array.prototype.forEach.call(elements, function (el) {
+        var rect = getVisibleRect(el);
+        if (!rect) return;
+        var nearestPoint = Math.max(rect.top, Math.min(centre, rect.bottom));
+        best = Math.min(best, Math.abs(nearestPoint - centre));
+      });
+    });
+    return isFinite(best) ? best : null;
   }
 
   function isGroupVisible(gi) {
@@ -1018,6 +1031,10 @@
 
   function bindViewportTranslationEvents() {
     window.addEventListener('scroll', requestVisibleTranslationSchedule, { passive: true });
+    // Scroll events from nested overflow containers do not bubble to window.
+    // Capture them at document level so independently scrolling panels also
+    // trigger a fresh visible-text pass.
+    document.addEventListener('scroll', requestVisibleTranslationSchedule, { passive: true, capture: true });
     window.addEventListener('resize', requestVisibleTranslationSchedule);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'hidden') requestVisibleTranslationSchedule();
