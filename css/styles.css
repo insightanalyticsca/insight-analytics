@@ -3096,6 +3096,10 @@ body.dark .article-body .link-aside:hover {
   top: calc(100% + 8px);
   right: 0;
   min-width: 156px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: var(--bg-elevated, #ffffff);
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 10px;
