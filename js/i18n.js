@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v24_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v25_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -492,20 +492,36 @@
 
   /* ── section translation batches (retried) ─────────────────────────── */
 
+  // Translate the visible viewport plus a modest look-ahead buffer. Keep
+  // this percentage shared by the geometry check and IntersectionObserver.
+  var VIEWPORT_BUFFER_RATIO = 0.20;
+
+  function getViewportBounds() {
+    var height = window.innerHeight || document.documentElement.clientHeight || 0;
+    var width = window.innerWidth || document.documentElement.clientWidth || 0;
+    var bufferY = height * VIEWPORT_BUFFER_RATIO;
+    var bufferX = width * VIEWPORT_BUFFER_RATIO;
+    return {
+      top: -bufferY, right: width + bufferX,
+      bottom: height + bufferY, left: -bufferX,
+      bufferX: bufferX, bufferY: bufferY
+    };
+  }
+
   function getVisibleRect(el) {
     if (!el || !el.getBoundingClientRect) return null;
     var ownStyle = window.getComputedStyle ? window.getComputedStyle(el) : null;
     if (ownStyle && (ownStyle.display === 'none' || ownStyle.visibility === 'hidden')) return null;
+    var bounds = getViewportBounds();
     var rect = el.getBoundingClientRect();
-    var top = Math.max(0, rect.top);
-    var right = Math.min(window.innerWidth || document.documentElement.clientWidth || 0, rect.right);
-    var bottom = Math.min(window.innerHeight || document.documentElement.clientHeight || 0, rect.bottom);
-    var left = Math.max(0, rect.left);
+    var top = Math.max(bounds.top, rect.top);
+    var right = Math.min(bounds.right, rect.right);
+    var bottom = Math.min(bounds.bottom, rect.bottom);
+    var left = Math.max(bounds.left, rect.left);
     if (right <= left || bottom <= top) return null;
 
-    // The browser viewport is not the only clipping boundary. Nested
-    // overflow containers (including independently scrolling panels) clip
-    // descendants even when their bounding boxes are inside the window.
+    // Respect nested scrollports, but give each the same 20% look-ahead
+    // allowance so content approaching an inner panel's edge is prefetched.
     var ancestor = el.parentElement;
     while (ancestor) {
       var style = window.getComputedStyle ? window.getComputedStyle(ancestor) : null;
@@ -518,12 +534,12 @@
         if (clipsX || clipsY) {
           var clip = ancestor.getBoundingClientRect();
           if (clipsX) {
-            left = Math.max(left, clip.left);
-            right = Math.min(right, clip.right);
+            left = Math.max(left, clip.left - bounds.bufferX);
+            right = Math.min(right, clip.right + bounds.bufferX);
           }
           if (clipsY) {
-            top = Math.max(top, clip.top);
-            bottom = Math.min(bottom, clip.bottom);
+            top = Math.max(top, clip.top - bounds.bufferY);
+            bottom = Math.min(bottom, clip.bottom + bounds.bufferY);
           }
           if (right <= left || bottom <= top) return null;
         }
@@ -575,6 +591,7 @@
     // Schedule from the actual visible text, not the section's bounding box.
     // A tall section or a section inside a nested scroller can overlap the
     // window while all of its text is clipped outside the scrollport.
+    var bounds = getViewportBounds();
     var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     if (!viewportHeight) return null;
     var centre = viewportHeight / 2;
@@ -991,7 +1008,17 @@
       elementVisibilityObserver = new IntersectionObserver(function (entries) {
         var hasVisibleText = entries.some(function (entry) { return !!entry.isIntersecting; });
         if (hasVisibleText) requestVisibleTranslationSchedule();
-      }, { root: null, rootMargin: '0px', threshold: 0 });
+      }, (function () {
+        var bounds = getViewportBounds();
+        return {
+          root: null,
+          rootMargin: Math.round(bounds.bufferY) + 'px ' +
+            Math.round(bounds.bufferX) + 'px ' +
+            Math.round(bounds.bufferY) + 'px ' +
+            Math.round(bounds.bufferX) + 'px',
+          threshold: 0
+        };
+      })());
 
       Array.prototype.forEach.call(
         document.querySelectorAll('[data-i18n],[data-i18n-ph]'),
