@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.84.0-viewport-priority-i18n';
+  var EXPECTED_SW_VERSION = 'v5.85.0-viewport-priority-i18n';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
