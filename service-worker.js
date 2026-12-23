@@ -20,7 +20,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './404.html',
-  './css/styles.css?v=4.96.0',
+  './css/styles.css?v=4.97.0',
   './js/app.js?v=5.41.0-cv-fix',
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.94.0',
