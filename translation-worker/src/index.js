@@ -162,7 +162,7 @@ async function translate(env, lang, strings) {
     const source = String(strings[key]);
     const tags = [];
     const protectedSource = source.replace(/<[^>]*>/g, function (tag) {
-      const marker = ' IAHTMLTAG' + tags.length + 'END ';
+      const marker = 'IAHTMLTAG' + tags.length + 'END';
       tags.push(tag);
       return marker;
     });
@@ -206,7 +206,7 @@ async function translate(env, lang, strings) {
     // risking broken markup or exposing placeholder text to visitors.
     let markersValid = true;
     for (let i = 0; i < part.tags.length; i++) {
-      const marker = ' IAHTMLTAG' + i + 'END ';
+      const marker = 'IAHTMLTAG' + i + 'END';
       if (translated.indexOf(marker) === -1) {
         markersValid = false;
         break;
@@ -215,9 +215,12 @@ async function translate(env, lang, strings) {
 
     if (markersValid) {
       for (let i = 0; i < part.tags.length; i++) {
-        translated = translated.replace(' IAHTMLTAG' + i + 'END ', part.tags[i]);
+        translated = translated.replace('IAHTMLTAG' + i + 'END', part.tags[i]);
       }
-      result[key] = escapeHtmlText(translated).replace(/&lt;(\/?[a-zA-Z][^&]*?)&gt;/g, '<$1>');
+      result[key] = translated.split(/(IAHTMLTAG\\d+END)/g).map(function (segment) {
+        const match = segment.match(/^IAHTMLTAG(\\d+)END$/);
+        return match ? (part.tags[Number(match[1])] || '') : escapeHtmlText(segment);
+      }).join('');
     } else {
       // Conservative fallback: preserve tags and translate text nodes
       // separately if the model does not preserve our tag markers.
