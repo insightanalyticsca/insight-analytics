@@ -289,7 +289,7 @@ async function translate(env, lang, strings) {
         tags: tagMap,
         translated: ''
       };
-      jobs.push({ mode: 'protected', key: key, text: protectedSource });
+      jobs.push({ mode: 'protected', key: key, text: protectedSource, tags: tagMap });
       continue;
     }
 
@@ -337,7 +337,7 @@ async function translate(env, lang, strings) {
       return;
     }
 
-    const markupInstruction = job.mode === 'protected'
+    const markupInstruction = job.mode === 'protected' && job.tags.length
       ? ' The source contains protected HTML markers such as ZXQIA_TAG_0000_QXZ. Copy every marker exactly once and in the same order. They represent HTML tags and links; do not translate, edit, duplicate, remove, or move them.'
       : '';
 
