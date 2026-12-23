@@ -14,7 +14,7 @@
  *
  * English renders first — the page is never blank or blocked. Translation
  * translates the ENTIRE PAGE after language selection. English renders first;
- * every section is then translated in the background with bounded concurrency.
+ * every section is then translated in the background through a quota-aware queue.
  * Scrolling never triggers translation requests or leaves newly reached
  * sections waiting for the user. Each section is split into small requests.
  * Results are applied to every element sharing the key (desktop nav and
@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v5_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v6_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -49,15 +49,27 @@
   var requestQueue = Promise.resolve();
   var lastRequestStarted = 0;
 
-  var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
-  var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
+  var SUPPORTED = [
+    'en', 'es', 'fr', 'de', 'pt', 'ru', 'zh', 'vi', 'ja', 'ko',
+    'it', 'nl', 'pl', 'tr', 'ar', 'hi', 'id', 'th', 'sv', 'da',
+    'no', 'fi', 'el', 'cs', 'ro', 'uk', 'he', 'fa', 'bn', 'tl', 'ms'
+  ];
+  var LANG_LABELS = {
+    en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU',
+    zh: '中文', vi: 'VI', ja: 'JA', ko: 'KO', it: 'IT', nl: 'NL',
+    pl: 'PL', tr: 'TR', ar: 'AR', hi: 'HI', id: 'ID', th: 'TH',
+    sv: 'SV', da: 'DA', no: 'NO', fi: 'FI', el: 'EL', cs: 'CS',
+    ro: 'RO', uk: 'UK', he: 'HE', fa: 'FA', bn: 'BN', tl: 'TL', ms: 'MS'
+  };
   var LANG_NAMES = {
-    en: 'English',
-    es: 'Espa\u00f1ol',
-    fr: 'Fran\u00e7ais',
-    de: 'Deutsch',
-    pt: 'Portugu\u00eas',
-    ru: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439'
+    en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch',
+    pt: 'Português', ru: 'Русский', zh: '简体中文', vi: 'Tiếng Việt',
+    ja: '日本語', ko: '한국어', it: 'Italiano', nl: 'Nederlands',
+    pl: 'Polski', tr: 'Türkçe', ar: 'العربية', hi: 'हिन्दी',
+    id: 'Bahasa Indonesia', th: 'ไทย', sv: 'Svenska', da: 'Dansk',
+    no: 'Norsk', fi: 'Suomi', el: 'Ελληνικά', cs: 'Čeština',
+    ro: 'Română', uk: 'Українська', he: 'עברית', fa: 'فارسی',
+    bn: 'বাংলা', tl: 'Filipino', ms: 'Bahasa Melayu'
   };
 
   var GLOBE_SVG = '<svg class="ia-lang-globe" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>';
@@ -117,7 +129,7 @@
     return SUPPORTED.indexOf(base) !== -1 ? base : null;
   }
 
-  /* ── locale detection (saved choice > browser > IP country default) ── */
+  /* ── locale detection (saved choice > IP country > browser fallback) ── */
 
   function cachedGeo() {
     var raw = ssGet(GEO_KEY);
@@ -147,15 +159,18 @@
   function detectLocale() {
     var fromCookie = normalize(getCookie(LOCALE_COOKIE));
     if (fromCookie) return Promise.resolve(fromCookie);
-    // Browser language is more specific than country. In Canada, for
-    // example, IP location must not override a French browser preference.
-    var nav = (navigator && navigator.languages) || [(navigator && navigator.language) || 'en'];
-    for (var i = 0; i < nav.length; i++) {
-      var n = normalize(nav[i]);
-      if (n) return Promise.resolve(n);
-    }
+
+    // Country is the automatic default. If the country has no specific
+    // mapping, respect the browser's preferred language before English.
     return fetchGeo().then(function (g) {
       var fromGeo = g ? normalize(g.lang) : null;
+      if (fromGeo && fromGeo !== 'en') return fromGeo;
+
+      var nav = (navigator && navigator.languages) || [(navigator && navigator.language) || 'en'];
+      for (var i = 0; i < nav.length; i++) {
+        var n = normalize(nav[i]);
+        if (n) return n;
+      }
       return fromGeo || 'en';
     });
   }
