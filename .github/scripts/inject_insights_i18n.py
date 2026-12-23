@@ -26,7 +26,7 @@ def inject(path: Path) -> bool:
 
     if is_solutions_showcase:
         html = re.sub(
-            r"\s*<div\b[^>]*id=["']ia-ai-note["'][^>]*>.*?</div\s*>",
+            r'\s*<div\b[^>]*id=["\']ia-ai-note["\'][^>]*>.*?</div\s*>',
             "",
             html,
             count=1,
