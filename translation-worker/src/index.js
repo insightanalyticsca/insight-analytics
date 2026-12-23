@@ -198,8 +198,8 @@ async function translate(env, lang, strings) {
     // inline HTML element (for example: "AI <strong>Dashboards</strong>").
     // Preserve it outside the model call so adjacent translated nodes never
     // collapse two separate words into one.
-    const leading = (job.text.match(/^\\s+/u) || [''])[0];
-    const trailing = (job.text.match(/\\s+$/u) || [''])[0];
+    const leading = (job.text.match(/^\s+/u) || [''])[0];
+    const trailing = (job.text.match(/\s+$/u) || [''])[0];
     const core = job.text.slice(leading.length, job.text.length - trailing.length);
     if (!core) {
       job.target[job.targetIndex] = job.text;
