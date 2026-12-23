@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.99.0-partial-cache-fix';
+  var EXPECTED_SW_VERSION = 'v5.100.0-residual-language-check';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
