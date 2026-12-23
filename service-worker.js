@@ -9,7 +9,7 @@
  *    assets in the background and update the cache for next time.
  */
 
-const VERSION = 'v5.92.0-i18n-site';
+const VERSION = 'v5.93.0-i18n-code-guard';
 const STATIC_CACHE = `ia-static-${VERSION}`;
 const RUNTIME_CACHE = `ia-runtime-${VERSION}`;
 
@@ -25,7 +25,7 @@ const APP_SHELL = [
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.94.0',
   './js/sw-register.js?v=5.0.0',
-  './js/i18n.js?v=2.8.11-insights',
+  './js/i18n.js?v=2.8.12-code-guard',
   './js/ai-search.js?v=3.1.0-fix-links',
   './data/groq-config.json',
   './manifest.json',
