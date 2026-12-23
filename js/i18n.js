@@ -37,7 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v2_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v3_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -46,7 +46,7 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
-  var BATCH_RETRIES = 2;            // retries per section on 429/5xx/network
+  var BATCH_RETRIES = 3;            // retries per small batch on 429/5xx/network
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -66,6 +66,7 @@
   var translationsByLang = {}; // lang -> { key: html } (memory, per page view)
   var doneGroups = {};         // lang -> { groupId: true }
   var pendingGroups = {};      // groupId -> Promise (dedupe concurrent calls)
+  var groupRetryCounts = {};   // bounded retries for incomplete section responses
 
   // Section groups: every tagged element → nearest section-ish container.
   // A key belongs to the FIRST group it appears in (DOM order); the payload
@@ -335,7 +336,7 @@
     // LLM request risks truncation or an invalid JSON response, leaving the
     // entire section in English. Keep requests deliberately small and merge
     // each valid response before applying the section as a whole.
-    var BATCH_SIZE = 8;
+    var BATCH_SIZE = 4;
     var merged = {};
     var batches = [];
     for (var i = 0; i < payloadKeys.length; i += BATCH_SIZE) {
@@ -384,6 +385,19 @@
       if (complete) {
         doneGroups[lang] = doneGroups[lang] || {};
         doneGroups[lang][gi] = true;
+        groupRetryCounts[groupKey] = 0;
+      } else {
+        // A partial or malformed model response must not permanently strand
+        // this section in English. Retry the missing keys a few times; after
+        // that, a later language selection or page revisit can try again.
+        groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
+        if (groupRetryCounts[groupKey] <= 3) {
+          setTimeout(function () {
+            if (currentLang === lang && !(doneGroups[lang] && doneGroups[lang][gi])) {
+              ensureGroup(gi);
+            }
+          }, 2500 * groupRetryCounts[groupKey]);
+        }
       }
       if (currentLang === lang) applyKeys(lang, groups[gi].keys);
     }).catch(function () {
@@ -437,8 +451,13 @@
         if (!entry.isIntersecting) return;
         var gi = entry.target.__iaGroup;
         if (typeof gi === 'number') {
-          observer.unobserve(entry.target); // translate once per section
-          ensureGroup(gi);
+          // Keep observing until every key in this section has a valid
+          // translation. Failed/partial responses are retried by ensureGroup.
+          ensureGroup(gi).then(function () {
+            if (doneGroups[currentLang] && doneGroups[currentLang][gi]) {
+              observer.unobserve(entry.target);
+            }
+          });
         }
       });
     }, { rootMargin: LOOKAHEAD_PX + 'px 0px ' + LOOKAHEAD_PX + 'px 0px', threshold: 0.01 });
