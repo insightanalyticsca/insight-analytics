@@ -1502,7 +1502,7 @@
     var ips = (d.ips || []).map(function(x) {
       return [x.ip, x.visits, x.ipType, x.country, x.city, x.lastSeen, x.referrer || ''].join('|');
     }).join('§');
-    return [d.totalVisits, d.distinctDevices, d.distinctIPs, devs, ips].join('∥');
+    var zones = d.languageZones || {};\n    var zoneSig = Object.keys(zones).sort().map(function(k) { return k + ':' + zones[k]; }).join(',');\n    return [d.totalVisits, d.distinctDevices, d.distinctIPs, devs, ips, zoneSig].join('∥');
   }
 
   // Latest known recent (72h) + all-time counters — updated by every
@@ -1582,10 +1582,20 @@
         // Same pattern for the historical card + pie chart: skip the full
         // rebuild (and the ECharts dispose + re-init) when the devices
         // payload hasn't changed since last tick. Saves the pie flicker.
-        var sig = devicesSignature(d);
-        if (sig === lastDevicesSig) return;
-        lastDevicesSig = sig;
-        renderAllHistory(d);
+        var countries = Array.from(new Set((d.ips || []).map(function(x) { return String(x.country || '').trim().toUpperCase(); }).filter(function(x) { return /^[A-Z]{2}$/.test(x); })));
+        fetch('https://ia-google-translation.insight-analytics.workers.dev/language-zones', {
+          method:'POST', cache:'no-store', headers:{'Content-Type':'application/json','Origin':ORIGIN},
+          body:JSON.stringify({countries:countries})
+        }).then(function(r) { if (!r.ok) throw new Error('Language-zone lookup failed'); return r.json(); })
+        .then(function(result) {
+          d.languageZones = result && result.zones ? result.zones : {};
+          var sig = devicesSignature(d); if (sig === lastDevicesSig) return;
+          lastDevicesSig = sig; renderAllHistory(d);
+        }).catch(function() {
+          d.languageZones = {};
+          var sig = devicesSignature(d); if (sig === lastDevicesSig) return;
+          lastDevicesSig = sig; renderAllHistory(d);
+        });
       })
       .catch(function() {});
   }
@@ -1595,7 +1605,7 @@
   // cached on window.__echartsPromise so the second open is instant.
   var ECHARTS_URL = 'https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js';
   var cfgPieChart = null;     // echarts instance for the device pie (left)
-  var cfgPieChartType = null; // echarts instance for the type pie (right)
+  var cfgPieChartType = null; // echarts instance for the type pie (right)\n  var cfgPieChartLanguage = null;
   function loadECharts() {
     if (window.echarts) return Promise.resolve(window.echarts);
     if (window.__echartsPromise) return window.__echartsPromise;
@@ -1662,17 +1672,20 @@
     html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;">';
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By device</div>';
     html += '<div style="display:flex;gap:6px;align-items:center;">';
-    html += '<div id="cfgPie" style="width:140px;height:130px;flex-shrink:0;"></div>';
+    html += '<div id="cfgPie" style="width:164px;height:150px;flex-shrink:0;"></div>';
     html += '<div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="padding:2px 4px;text-align:left;">Client</th><th style="padding:2px 4px;text-align:right;">N</th><th style="padding:2px 4px;text-align:right;">%</th></tr></thead><tbody>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:31%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:31%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
     var sumOfDevices = devices.reduce(function(s, d) { return s + d.visits; }, 0);
     // Color palette for the pie slices (matches the existing site palette)
     var pieColors = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#0891b2', '#84cc16', '#ec4899', '#94a3b8'];
-    devices.forEach(function(d, i) {
-      var pct = sumOfDevices > 0 ? ((d.visits / sumOfDevices) * 100).toFixed(1) : '0.0';
-      var color = pieColors[i % pieColors.length];
-      html += '<tr><td style="padding:2px 4px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + color + ';margin-right:4px;vertical-align:middle;"></span>' + (d.device || 'Unknown') + '</td><td style="padding:2px 4px;text-align:right;font-weight:700;color:#f59e0b;">' + d.visits + '</td><td style="padding:2px 4px;text-align:right;color:var(--muted,#94a3b8);">' + pct + '%</td></tr>';
-    });
+    for (var di=0; di<devices.length; di+=2) {
+      html += '<tr>';
+      for (var dc=0; dc<2; dc++) {
+        var d=devices[di+dc]; if (!d) { html += '<td></td><td></td><td></td>'; continue; }
+        var pct=sumOfDevices>0?((d.visits/sumOfDevices)*100).toFixed(1):'0.0', color=pieColors[(di+dc)%pieColors.length];
+        html += '<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:'+color+';margin-right:3px;vertical-align:middle;"></span>'+(d.device||'Unknown')+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+d.visits+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';
+      } html += '</tr>';
+    }
     html += '</tbody></table>';
     html += '</div>';  // legend column
     html += '</div>';  // inner flex row
@@ -1740,19 +1753,32 @@
     html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;">';
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By type</div>';
     html += '<div style="display:flex;gap:6px;align-items:center;">';
-    html += '<div id="cfgPieType" style="width:140px;height:130px;flex-shrink:0;"></div>';
+    html += '<div id="cfgPieType" style="width:164px;height:150px;flex-shrink:0;"></div>';
     html += '<div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="padding:2px 4px;text-align:left;">Type</th><th style="padding:2px 4px;text-align:right;">N</th><th style="padding:2px 4px;text-align:right;">%</th></tr></thead><tbody>';
-    typePieData.forEach(function(p) {
-      var pct = sumOfType > 0 ? ((p.value / sumOfType) * 100).toFixed(1) : '0.0';
-      var color = p.itemStyle.color;
-      html += '<tr><td style="padding:2px 4px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + color + ';margin-right:4px;vertical-align:middle;"></span>' + p.name + '</td><td style="padding:2px 4px;text-align:right;font-weight:700;color:#f59e0b;">' + p.value + '</td><td style="padding:2px 4px;text-align:right;color:var(--muted,#94a3b8);">' + pct + '%</td></tr>';
-    });
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:31%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:31%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    for (var ti=0; ti<typePieData.length; ti+=2) {
+      html += '<tr>';
+      for (var tc=0; tc<2; tc++) {
+        var p=typePieData[ti+tc]; if (!p) { html += '<td></td><td></td><td></td>'; continue; }
+        var pct=sumOfType>0?((p.value/sumOfType)*100).toFixed(1):'0.0', color=p.itemStyle.color;
+        html += '<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:'+color+';margin-right:3px;vertical-align:middle;"></span>'+p.name+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+p.value+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';
+      } html += '</tr>';
+    }
     html += '</tbody></table>';
     html += '</div>';  // legend column
     html += '</div>';  // inner flex row
     html += '</div>';  // block 2
-    html += '</div>';  // outer flex row (the two blocks)
+    var languageNames={en:'English',es:'Spanish',fr:'French',de:'German',pt:'Portuguese',ru:'Russian',zh:'Chinese',vi:'Vietnamese',ja:'Japanese',ko:'Korean',it:'Italian',nl:'Dutch',pl:'Polish',tr:'Turkish',ar:'Arabic',hi:'Hindi',id:'Indonesian',th:'Thai',sv:'Swedish',da:'Danish',no:'Norwegian',fi:'Finnish',el:'Greek',cs:'Czech',ro:'Romanian',uk:'Ukrainian',he:'Hebrew',fa:'Persian',bn:'Bengali',tl:'Filipino',ms:'Malay'};
+    var languageAgg={};
+    ips.forEach(function(ip){var c=String(ip.country||'').trim().toUpperCase(),l=(data.languageZones||{})[c]||'en';languageAgg[l]=(languageAgg[l]||0)+(ip.visits||0);});
+    var languageColors=['#6366f1','#06b6d4','#10b981','#f59e0b','#ef4444','#8b5cf6','#0891b2','#84cc16','#ec4899','#94a3b8'];
+    var languagePieData=Object.keys(languageAgg).sort(function(a,b){return languageAgg[b]-languageAgg[a];}).map(function(l,i){return {name:languageNames[l]||l.toUpperCase(),value:languageAgg[l],itemStyle:{color:languageColors[i%languageColors.length]}};});
+    var sumOfLanguages=languagePieData.reduce(function(s,p){return s+p.value;},0);
+    html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By language zone</div><div style="display:flex;gap:6px;align-items:center;"><div id="cfgPieLanguage" style="width:164px;height:150px;flex-shrink:0;"></div><div style="flex:1;min-width:80px;">';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:31%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:31%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    for(var li=0;li<languagePieData.length;li+=2){html+='<tr>';for(var lc=0;lc<2;lc++){var p=languagePieData[li+lc];if(!p){html+='<td></td><td></td><td></td>';continue;}var pct=sumOfLanguages>0?((p.value/sumOfLanguages)*100).toFixed(1):'0.0';html+='<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+p.name+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+p.value+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';}html+='</tr>';}
+    html += '</tbody></table></div></div></div>';
+    html += '</div>';  // outer flex row (three blocks)
 
     // ── Collapsible endpoints table (collapsed by default) ──
     html += '<details style="margin-top:6px;">';
@@ -1780,9 +1806,9 @@
     // renderAllHistory() is ever called directly from another path).
     var pieSig = 'device:' + pieData.map(function(p) { return p.name + ':' + p.value; }).join(',') +
                 '|type:' + typePieData.map(function(p) { return p.name + ':' + p.value; }).join(',');
-    var pieUnchanged = (pieSig === lastPieSig);
+    pieSig += '|language:' + languagePieData.map(function(p){return p.name+':'+p.value;}).join(',');\n    var pieUnchanged = (pieSig === lastPieSig);
     lastPieSig = pieSig;
-    if (pieUnchanged && cfgPieChart && cfgPieChartType) {
+    if (pieUnchanged && cfgPieChart && cfgPieChartType && cfgPieChartLanguage) {
       // Both pies' data unchanged AND both chart instances already exist —
       // skip the dispose + re-init cycle entirely (no flicker).
       return;
@@ -1799,14 +1825,14 @@
           tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', textStyle: { fontSize: 11 } },
           series: [{
             type: 'pie',
-            radius: ['38%', '70%'],
+            radius: ['38%', '74%'],
             center: ['50%', '50%'],
             avoidLabelOverlap: true,
             label: { show: false },
             labelLine: { show: false },
             emphasis: {
               scale: true,
-              scaleSize: 6,
+              scaleSize: 7
               label: { show: true, fontSize: 10, fontWeight: 'bold', color: dark ? '#e2e8f0' : '#0f172a' }
             },
             data: pieData
@@ -1823,14 +1849,14 @@
           tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', textStyle: { fontSize: 11 } },
           series: [{
             type: 'pie',
-            radius: ['38%', '70%'],
+            radius: ['38%', '74%'],
             center: ['50%', '50%'],
             avoidLabelOverlap: true,
             label: { show: false },
             labelLine: { show: false },
             emphasis: {
               scale: true,
-              scaleSize: 6,
+              scaleSize: 7
               label: { show: true, fontSize: 10, fontWeight: 'bold', color: dark ? '#e2e8f0' : '#0f172a' }
             },
             data: typePieData
@@ -1838,13 +1864,18 @@
           backgroundColor: 'transparent'
         });
       }
+      if (pieLanguageEl) {
+        if (cfgPieChartLanguage) { try { cfgPieChartLanguage.dispose(); } catch(e) {} cfgPieChartLanguage=null; }
+        cfgPieChartLanguage=ec.init(pieLanguageEl,null,{renderer:'svg'});
+        cfgPieChartLanguage.setOption({tooltip:{trigger:'item',formatter:'{b}: {c} ({d}%)',textStyle:{fontSize:11}},series:[{type:'pie',radius:['38%','74%'],center:['50%','50%'],avoidLabelOverlap:true,label:{show:false},labelLine:{show:false},emphasis:{scale:true,scaleSize:7,label:{show:true,fontSize:10,fontWeight:'bold',color:dark?'#e2e8f0':'#0f172a'}},data:languagePieData}],backgroundColor:'transparent'});
+      }
       // Re-fit when the panel is resized (rare but covers browser zoom).
       // Single-shot listener; cleaned up implicitly because the chart
       // instances are disposed above on the next render.
       if (!window.__cfgPieResizeBound) {
         window.addEventListener('resize', function() {
           if (cfgPieChart) { try { cfgPieChart.resize(); } catch(e) {} }
-          if (cfgPieChartType) { try { cfgPieChartType.resize(); } catch(e) {} }
+          if (cfgPieChartType) { try { cfgPieChartType.resize(); } catch(e) {} }\n          if (cfgPieChartLanguage) { try { cfgPieChartLanguage.resize(); } catch(e) {} }
         });
         window.__cfgPieResizeBound = true;
       }
@@ -1853,7 +1884,7 @@
       var pieEl = document.getElementById('cfgPie');
       var pieTypeEl = document.getElementById('cfgPieType');
       if (pieEl) pieEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
-      if (pieTypeEl) pieTypeEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
+      if (pieTypeEl) pieTypeEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';\n      var pieLanguageEl = document.getElementById('cfgPieLanguage');\n      if (pieLanguageEl) pieLanguageEl.innerHTML = '<div style="font-size:9px;color:var(--muted,#94a3b8);text-align:center;padding-top:50px;">chart unavailable</div>';
     });
   }
   var ipTypeStyleCached = null;
