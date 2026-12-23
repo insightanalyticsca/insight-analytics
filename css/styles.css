@@ -3184,3 +3184,21 @@ body.dark .article-body .link-aside:hover {
   .nav-links { gap: 1px; }
   .nav-link { padding-left: 8px; padding-right: 8px; font-size: 0.82rem; }
 }
+
+
+/* Subtle AI-translation disclosure at the very top of the page. */
+.top-ai-translation-note {
+  position: relative;
+  z-index: 1001;
+  width: 100%;
+  padding: 3px 12px 2px;
+  color: var(--text-muted, #64748b);
+  background: transparent;
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.015em;
+  text-align: center;
+  opacity: 0.58;
+}
+.top-ai-translation-note[hidden] { display: none !important; }
