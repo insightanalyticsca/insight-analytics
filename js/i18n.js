@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v7_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v8_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -46,8 +46,11 @@
   }
   var BATCH_RETRIES = 3;            // retries per batch on 429/5xx/network
   var REQUEST_GAP_MS = 4000;        // conservative per-project Gemini RPM pacing
-  var requestQueue = Promise.resolve();
+  var requestQueue = [];
+  var requestQueueRunning = false;
+  var requestQueueTimer = null;
   var lastRequestStarted = 0;
+  var viewportSchedulePending = false;
 
   var SUPPORTED = [
     'en', 'es', 'fr', 'de', 'pt', 'ru', 'zh', 'vi', 'ja', 'ko',
@@ -301,20 +304,125 @@
     return payload;
   }
 
-  function enqueueApiRequest(work) {
-    var scheduled = requestQueue.then(function () {
-      var wait = Math.max(0, REQUEST_GAP_MS - (Date.now() - lastRequestStarted));
-      return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(function () {
-        lastRequestStarted = Date.now();
-        return work();
-      });
-    });
-    // Keep the queue alive even if one request rejects.
-    requestQueue = scheduled.then(function () {}, function () {});
-    return scheduled;
+  function groupViewportPriority(gi) {
+    var group = groups[gi];
+    if (!group) return null;
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+    if (!viewportHeight || !viewportWidth) return null;
+
+    var rect = null;
+    if (group.container && group.container.getBoundingClientRect) {
+      var style = window.getComputedStyle ? window.getComputedStyle(group.container) : null;
+      if (style && (style.display === 'none' || style.visibility === 'hidden')) return null;
+      rect = group.container.getBoundingClientRect();
+    } else {
+      // A few tagged controls may not belong to a section container.
+      // Use the first visible tagged element as their viewport anchor.
+      for (var i = 0; i < group.keys.length; i++) {
+        var key = group.keys[i];
+        var el = document.querySelector('[data-i18n="' + key + '"], [data-i18n-ph="' + key + '"]');
+        if (!el || !el.getBoundingClientRect) continue;
+        var candidate = el.getBoundingClientRect();
+        if (candidate.width > 0 && candidate.height > 0 &&
+            candidate.bottom > 0 && candidate.top < viewportHeight &&
+            candidate.right > 0 && candidate.left < viewportWidth) {
+          rect = candidate;
+          break;
+        }
+      }
+    }
+
+    if (!rect || rect.width <= 0 || rect.height <= 0 ||
+        rect.bottom <= 0 || rect.top >= viewportHeight ||
+        rect.right <= 0 || rect.left >= viewportWidth) return null;
+
+    // Prefer the section nearest the centre of the visible screen.
+    var centre = viewportHeight / 2;
+    var visibleTop = Math.max(0, rect.top);
+    var visibleBottom = Math.min(viewportHeight, rect.bottom);
+    var nearestPoint = Math.max(visibleTop, Math.min(centre, visibleBottom));
+    return Math.abs(nearestPoint - centre);
   }
 
-  function fetchSection(lang, gi, payload) {
+  function isGroupVisible(gi) {
+    return groupViewportPriority(gi) !== null;
+  }
+
+  function processApiQueue() {
+    if (requestQueueRunning || requestQueueTimer || !requestQueue.length) return;
+
+    // Drop obsolete work before choosing the next request. This is how a
+    // PageDown/PageUp jump abandons queued translations for off-screen areas.
+    for (var i = requestQueue.length - 1; i >= 0; i--) {
+      var item = requestQueue[i];
+      var allowed = true;
+      try { allowed = !item.shouldRun || item.shouldRun(); }
+      catch (e) { allowed = false; }
+      if (!allowed) {
+        requestQueue.splice(i, 1);
+        item.resolve({ __iaSkipped: true });
+      }
+    }
+    if (!requestQueue.length) return;
+
+    var bestIndex = 0;
+    var bestPriority = Infinity;
+    requestQueue.forEach(function (item, index) {
+      var priority = Infinity;
+      try { priority = item.priority ? item.priority() : 0; }
+      catch (e) { priority = Infinity; }
+      if (!isFinite(priority)) priority = Infinity;
+      if (priority < bestPriority) {
+        bestPriority = priority;
+        bestIndex = index;
+      }
+    });
+
+    var wait = Math.max(0, REQUEST_GAP_MS - (Date.now() - lastRequestStarted));
+    if (wait > 0) {
+      requestQueueTimer = setTimeout(function () {
+        requestQueueTimer = null;
+        processApiQueue();
+      }, wait);
+      return;
+    }
+
+    var next = requestQueue.splice(bestIndex, 1)[0];
+    var stillAllowed = true;
+    try { stillAllowed = !next.shouldRun || next.shouldRun(); }
+    catch (e) { stillAllowed = false; }
+    if (!stillAllowed) {
+      next.resolve({ __iaSkipped: true });
+      processApiQueue();
+      return;
+    }
+
+    requestQueueRunning = true;
+    lastRequestStarted = Date.now();
+    Promise.resolve().then(next.work).then(function (value) {
+      next.resolve(value);
+    }, function () {
+      next.resolve(null);
+    }).then(function () {
+      requestQueueRunning = false;
+      processApiQueue();
+    });
+  }
+
+  function enqueueApiRequest(work, shouldRun, priority) {
+    return new Promise(function (resolve) {
+      requestQueue.push({
+        work: work,
+        shouldRun: shouldRun,
+        priority: priority,
+        resolve: resolve
+      });
+      processApiQueue();
+    });
+  }
+
+  function fetchSection(lang, gi, payload, shouldRun) {
     // English is the canonical source language; never send it to the AI.
     if (lang === 'en') return Promise.resolve(null);
 
@@ -333,21 +441,29 @@
             httpError.retryAfter = retryAfter;
             throw httpError;
           }
-        return r.json();
-      }).then(function (d) {
-        if (!d || !d.translations || typeof d.translations !== 'object') {
-          throw new Error('Worker response did not contain a translations object');
-        }
+          return r.json();
+        }).then(function (d) {
+          if (!d || !d.translations || typeof d.translations !== 'object') {
+            throw new Error('Worker response did not contain a translations object');
+          }
           return d;
         }).catch(function (e) {
           lastError = e;
           return null;
         });
+      }, shouldRun, function () {
+        var priority = groupViewportPriority(gi);
+        return priority === null ? Infinity : priority;
       });
     }
+
     function run(attempt) {
+      if (shouldRun && !shouldRun()) return Promise.resolve({ __iaSkipped: true });
       return tryOnce().then(function (d) {
+        if (d && d.__iaSkipped) return d;
         if (d) return d;
+        if (shouldRun && !shouldRun()) return { __iaSkipped: true };
+
         var status = lastError && lastError.status;
         var retryable = !status || status === 429 || status >= 500;
         if (retryable && attempt < BATCH_RETRIES) {
@@ -379,32 +495,32 @@
     var lang = currentLang;
     if (lang === 'en') return Promise.resolve();
     loadTranslationCache(lang);
-    if (doneGroups[lang] && doneGroups[lang][gi]) {
-      applyKeys(lang, groups[gi].keys);
-      return Promise.resolve();
-    }
+
+    var groupKeys = groups[gi].keys;
+    // Apply any previously cached strings as soon as this section becomes
+    // visible, without waiting for fresh requests.
+    applyKeys(lang, groupKeys);
+
+    if (doneGroups[lang] && doneGroups[lang][gi]) return Promise.resolve();
+
     var groupKey = lang + ':' + gi;
     if (pendingGroups[groupKey]) return pendingGroups[groupKey];
 
+    var shouldContinue = function () {
+      return currentLang === lang && isGroupVisible(gi);
+    };
     var payload = groupPayload(gi, lang);
     var payloadKeys = Object.keys(payload);
     if (!payloadKeys.length) {
       doneGroups[lang] = doneGroups[lang] || {};
       doneGroups[lang][gi] = true;
-      applyKeys(lang, groups[gi].keys);
+      applyKeys(lang, groupKeys);
       return Promise.resolve();
     }
 
-    // A whole page section can contain dozens of strings. Sending it as one
-    // LLM request risks truncation or an invalid JSON response, leaving the
-    // entire section in English. Keep requests deliberately small and merge
-    // each valid response before applying the section as a whole.
-    // Bound both key count and source characters. A fixed eight-key batch
-    // could still exceed Gemini's output budget when several keys contain
-    // long paragraphs, causing truncated JSON and entire sections to stall.
+    // Keep each section's requests small enough for reliable JSON responses.
     var BATCH_SIZE = 8;
     var MAX_BATCH_CHARS = 7000;
-    var merged = {};
     var batches = [];
     var batch = {};
     var batchChars = 0;
@@ -422,35 +538,55 @@
     });
     if (Object.keys(batch).length) batches.push(batch);
 
-    var chain = Promise.resolve();
-    batches.forEach(function (batch, batchIndex) {
-      chain = chain.then(function () {
-        return fetchSection(lang, gi, batch).then(function (d) {
-          if (d && d.translations && typeof d.translations === 'object') {
-            Object.keys(d.translations).forEach(function (key) {
-              if (Object.prototype.hasOwnProperty.call(batch, key) &&
-                  typeof d.translations[key] === 'string' &&
-                  d.translations[key].trim()) {
-                merged[key] = d.translations[key];
-              }
-            });
+    var merged = {};
+    var stoppedBecauseOffscreen = false;
+    var failed = false;
+
+    function processBatch(batchIndex) {
+      if (batchIndex >= batches.length) return Promise.resolve();
+      if (!shouldContinue()) {
+        stoppedBecauseOffscreen = true;
+        return Promise.resolve();
+      }
+
+      var currentBatch = batches[batchIndex];
+      return fetchSection(lang, gi, currentBatch, shouldContinue).then(function (d) {
+        if (d && d.__iaSkipped) {
+          stoppedBecauseOffscreen = true;
+          return;
+        }
+        if (!d || !d.translations || typeof d.translations !== 'object') {
+          failed = true;
+          return;
+        }
+
+        Object.keys(d.translations).forEach(function (key) {
+          if (Object.prototype.hasOwnProperty.call(currentBatch, key) &&
+              typeof d.translations[key] === 'string' &&
+              d.translations[key].trim()) {
+            merged[key] = d.translations[key];
           }
-          // Global request pacing is handled by enqueueApiRequest so section
-          // boundaries and retries obey the same Gemini project quota.
         });
-      });
-    });
 
-    pendingGroups[groupKey] = chain.then(function () {
+        // Save and display every successful batch immediately. The visitor
+        // sees the section progressively rather than waiting for all its
+        // paragraphs to finish.
+        translationsByLang[lang] = translationsByLang[lang] || {};
+        Object.keys(merged).forEach(function (key) {
+          translationsByLang[lang][key] = merged[key];
+        });
+        if (Object.keys(merged).length) {
+          saveTranslationCache(lang);
+          applyKeys(lang, Object.keys(merged));
+        }
+
+        return processBatch(batchIndex + 1);
+      });
+    }
+
+    pendingGroups[groupKey] = processBatch(0).then(function () {
       delete pendingGroups[groupKey];
-      translationsByLang[lang] = translationsByLang[lang] || {};
-      Object.keys(merged).forEach(function (key) {
-        translationsByLang[lang][key] = merged[key];
-      });
-      if (Object.keys(merged).length) saveTranslationCache(lang);
 
-      // Mark complete only when every requested key came back. Missing keys
-      // remain eligible for a later retry rather than being silently skipped.
       var complete = payloadKeys.every(function (key) {
         return typeof merged[key] === 'string' && merged[key].length > 0;
       });
@@ -458,56 +594,71 @@
         doneGroups[lang] = doneGroups[lang] || {};
         doneGroups[lang][gi] = true;
         groupRetryCounts[groupKey] = 0;
-      } else {
-        // A partial or malformed model response must not permanently strand
-        // this section in English. Retry the missing keys a few times; after
-        // that, a later language selection or page revisit can try again.
-        // Do not launch a delayed retry in the background: that could let
-        // a lower section finish before an earlier section. The page-wide
-        // pipeline retries this group inline before it advances.
+      } else if (!stoppedBecauseOffscreen && !failed && shouldContinue()) {
+        // A partial model response must not strand a visible section.
         groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
+        if (groupRetryCounts[groupKey] <= 3) {
+          setTimeout(function () {
+            if (currentLang === lang && isGroupVisible(gi)) ensureGroup(gi);
+          }, 2500 * groupRetryCounts[groupKey]);
+        }
+      } else if (failed && shouldContinue()) {
+        groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
+        if (groupRetryCounts[groupKey] <= 3) {
+          setTimeout(function () {
+            if (currentLang === lang && isGroupVisible(gi)) ensureGroup(gi);
+          }, 2500 * groupRetryCounts[groupKey]);
+        }
       }
-      if (currentLang === lang) applyKeys(lang, groups[gi].keys);
+
+      if (currentLang === lang) applyKeys(lang, groupKeys);
     }).catch(function () {
       delete pendingGroups[groupKey];
-      if (currentLang === lang) applyKeys(lang, groups[gi].keys);
+      if (currentLang === lang) applyKeys(lang, groupKeys);
     });
     return pendingGroups[groupKey];
   }
 
-  /* ── language selection: translate the full page in the background ── */
+  /* ── viewport-prioritized translation ────────────────────────────── */
 
-  function ensureAllGroups() {
-    var lang = currentLang;
-    if (lang === 'en') return Promise.resolve();
+  function scheduleVisibleTranslations() {
+    if (currentLang === 'en' || document.visibilityState === 'hidden') return;
 
-    // Strict document order: finish (or exhaust retries for) each group
-    // before starting the next. This prevents a fast lower-page section or
-    // a delayed retry from appearing ahead of content nearer the top.
-    var chain = Promise.resolve();
+    var visible = [];
     groups.forEach(function (group, gi) {
-      chain = chain.then(function () {
-        if (currentLang !== lang) return;
-        var attempts = 0;
-        function finishGroupInOrder() {
-          if (currentLang !== lang ||
-              (doneGroups[lang] && doneGroups[lang][gi]) ||
-              attempts >= 4) return Promise.resolve();
-          attempts += 1;
-          return ensureGroup(gi).then(function () {
-            if (currentLang !== lang ||
-                (doneGroups[lang] && doneGroups[lang][gi]) ||
-                attempts >= 4) return;
-            // Retry only this group's missing keys before advancing.
-            return new Promise(function (resolve) {
-              setTimeout(resolve, 2500 * attempts);
-            }).then(finishGroupInOrder);
-          });
-        }
-        return finishGroupInOrder();
-      });
+      var priority = groupViewportPriority(gi);
+      if (priority === null) return;
+      if (doneGroups[currentLang] && doneGroups[currentLang][gi]) {
+        applyKeys(currentLang, group.keys);
+        return;
+      }
+      visible.push({ gi: gi, priority: priority });
     });
-    return chain;
+
+    // The section nearest the viewport centre is submitted first. The API
+    // queue recalculates this priority before every request, so a later
+    // scroll immediately outranks stale work waiting behind the current call.
+    visible.sort(function (a, b) { return a.priority - b.priority; });
+    visible.forEach(function (item) { ensureGroup(item.gi); });
+    processApiQueue();
+  }
+
+  function requestVisibleTranslationSchedule() {
+    if (viewportSchedulePending) return;
+    viewportSchedulePending = true;
+    var schedule = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 50); };
+    schedule(function () {
+      viewportSchedulePending = false;
+      scheduleVisibleTranslations();
+    });
+  }
+
+  function bindViewportTranslationEvents() {
+    window.addEventListener('scroll', requestVisibleTranslationSchedule, { passive: true });
+    window.addEventListener('resize', requestVisibleTranslationSchedule);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'hidden') requestVisibleTranslationSchedule();
+    });
   }
 
   function selectLang(lang, viaUser) {
@@ -517,8 +668,14 @@
     currentLang = target;
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
     updateToggle(target);
-    if (target === 'en') return Promise.resolve('en');
-    return ensureAllGroups().then(function () { return target; });
+    if (target === 'en') {
+      // Remove queued work for the previous language. Any request already in
+      // flight may finish, but its result will not be applied to English.
+      processApiQueue();
+      return Promise.resolve('en');
+    }
+    requestVisibleTranslationSchedule();
+    return Promise.resolve(target);
   }
 
 
@@ -593,6 +750,7 @@
   function init() {
     buildToggle();
     buildGroups();
+    bindViewportTranslationEvents();
     detectLocale().then(function (lang) {
       if (lang && lang !== 'en') selectLang(lang, false);
     });
