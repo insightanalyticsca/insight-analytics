@@ -3210,70 +3210,92 @@ body.dark .article-body .link-aside:hover {
 }
 
 
-/* Translation-safe navigation: reserve a dedicated line for the disclosure
-   and keep translated labels inside the navigation's fixed vertical bounds. */
+/* Translation-safe navigation. Translated labels may be longer than
+   English; let controls grow and wrap instead of clipping or overlapping. */
 html.ia-translated #ia-ai-note {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1002;
-  height: 11px;
-  padding: 1px 8px;
-  line-height: 9px;
+  min-height: 14px;
+  padding: 2px 10px;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
   pointer-events: none;
 }
-html.ia-translated .navbar {
-  top: 11px;
-}
+html.ia-translated .navbar,
 html.ia-translated .navbar.is-scrolled {
-  top: 11px;
+  top: 18px;
 }
-.nav-links {
+html.ia-translated .nav-inner {
+  min-height: var(--nav-h, 72px);
+  height: auto;
+  align-items: center;
+}
+html.ia-translated .nav-links {
   min-width: 0;
+  flex: 1 1 360px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  overflow: visible;
 }
-.nav-link {
+html.ia-translated .nav-link {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 32px;
-  max-height: 32px;
-  padding: 5px 7px;
-  font-size: clamp(0.68rem, 0.72vw, 0.78rem);
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-height: 34px;
+  max-height: none;
+  height: auto;
+  padding: 6px 9px;
+  font-size: clamp(0.72rem, 0.78vw, 0.86rem);
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
-.nav-actions {
-  flex: 0 0 auto;
-  gap: 7px;
-  margin-left: 6px;
+html.ia-translated .nav-actions {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: 8px;
 }
-.nav-cta {
+html.ia-translated .nav-cta {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
-  max-height: 30px;
-  max-width: 142px;
-  padding: 4px 8px;
-  font-size: 0.64rem;
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  min-height: 34px;
+  max-height: none;
+  max-width: 170px;
+  height: auto;
+  padding: 6px 10px;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
-@media (max-width: 1180px) {
-  .nav-inner { gap: 10px; }
-  .nav-links { gap: 0; }
-  .nav-link { padding-left: 5px; padding-right: 5px; font-size: 0.68rem; }
-  .nav-actions { gap: 5px; margin-left: 3px; }
-  .nav-cta { max-width: 122px; }
+@media (max-width: 1180px) and (min-width: 861px) {
+  html.ia-translated .nav-inner { gap: 8px; }
+  html.ia-translated .nav-links { flex-basis: 300px; }
+  html.ia-translated .nav-link { padding-left: 7px; padding-right: 7px; }
+  html.ia-translated .nav-cta { max-width: 145px; }
 }
 @media (max-width: 860px) {
-  html.ia-translated #ia-ai-note { height: 10px; line-height: 8px; }
   html.ia-translated .navbar,
-  html.ia-translated .navbar.is-scrolled { top: 10px; }
+  html.ia-translated .navbar.is-scrolled { top: 18px; }
+  html.ia-translated .nav-inner { min-height: var(--nav-h, 64px); }
 }
