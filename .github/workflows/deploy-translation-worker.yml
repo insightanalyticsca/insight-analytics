@@ -1,4 +1,4 @@
-name: Deploy MyMemory Translation Worker
+name: Deploy Cloudflare Workers AI Translation Worker
 
 on:
   push:
