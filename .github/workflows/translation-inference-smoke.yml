@@ -1,0 +1,65 @@
+name: Translation Worker Inference Smoke Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/translation-inference-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test plain-text translation (title path)
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --max-time 45 \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data '{"lang":"ru","strings":{"smoke.title":"The data exists. The executive cannot see it."}}' \
+            -w '\nHTTP_STATUS:%{http_code}' \
+            https://ia-google-translation.insight-analytics.workers.dev/translate)"
+          body="${response%$'\n'HTTP_STATUS:*}"
+          status="${response##*HTTP_STATUS:}"
+          echo "HTTP status: $status"
+          echo "Response: $body"
+          test "$status" = "200"
+          TRANSLATION_RESPONSE="$body" python - <<'PY'
+          import json, os, sys
+          data = json.loads(os.environ["TRANSLATION_RESPONSE"])
+          value = data.get("translations", {}).get("smoke.title", "")
+          if not value or value.strip().lower() == "the data exists. the executive cannot see it.":
+              sys.exit("Plain-text translation was empty or unchanged.")
+          print("Plain-text inference passed:", value)
+          PY
+
+      - name: Test inline-markup translation (formatted title path)
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --max-time 45 \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data '{"lang":"ru","strings":{"smoke.html":"The data <strong>exists</strong>."}}' \
+            -w '\nHTTP_STATUS:%{http_code}' \
+            https://ia-google-translation.insight-analytics.workers.dev/translate)"
+          body="${response%$'\n'HTTP_STATUS:*}"
+          status="${response##*HTTP_STATUS:}"
+          echo "HTTP status: $status"
+          echo "Response: $body"
+          test "$status" = "200"
+          TRANSLATION_RESPONSE="$body" python - <<'PY'
+          import json, os, sys
+          data = json.loads(os.environ["TRANSLATION_RESPONSE"])
+          value = data.get("translations", {}).get("smoke.html", "")
+          if not value or "<strong>" not in value or "</strong>" not in value:
+              sys.exit("Formatted translation is empty or original HTML tags were not preserved.")
+          if "exists" in value.lower():
+              sys.exit("Formatted translation appears not to have translated its text.")
+          print("Inline-markup inference passed:", value)
+          PY
