@@ -20,9 +20,15 @@ def inject(path: Path) -> bool:
     html = path.read_text(encoding="utf-8")
     original = html
 
-    # Keep the Solutions Showcase presentation untouched. Its translation
-    # runtime is still appended below, after all page-owned scripts.
+    # Solutions Showcase is intentionally excluded from AI translation.
+    # Remove any runtime/notice previously injected by an older deploy so its
+    # HTML and application scripts remain exactly as authored.
     is_solutions_showcase = "solutions-showcase" in path.relative_to(SITE_ROOT).parts
+
+    script_pattern = re.compile(
+        r'<script\b[^>]*src=["\'][^"\']*/js/i18n\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script\s*>',
+        flags=re.IGNORECASE,
+    )
 
     if is_solutions_showcase:
         html = re.sub(
@@ -32,25 +38,22 @@ def inject(path: Path) -> bool:
             count=1,
             flags=re.IGNORECASE | re.DOTALL,
         )
-    elif 'id="ia-ai-note"' not in html:
-        body = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
-        if body:
-            html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
-
-    script_pattern = re.compile(
-        r'<script\b[^>]*src=["\'][^"\']*/js/i18n\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script\s*>',
-        flags=re.IGNORECASE,
-    )
-    if script_pattern.search(html):
-        # Replace stale script URLs in existing articles, not just inject into
-        # new ones, so browsers fetch the latest runtime after each fix.
-        html = script_pattern.sub(TRANSLATOR.strip(), html)
+        html = script_pattern.sub("", html)
     else:
-        close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
-        if close:
-            html = html[:close.start()] + TRANSLATOR + html[close.start():]
+        if 'id="ia-ai-note"' not in html:
+            body = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
+            if body:
+                html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
+
+        if script_pattern.search(html):
+            # Replace stale script URLs so browsers fetch the latest runtime.
+            html = script_pattern.sub(TRANSLATOR.strip(), html)
         else:
-            html = html.rstrip() + "\n" + TRANSLATOR
+            close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
+            if close:
+                html = html[:close.start()] + TRANSLATOR + html[close.start():]
+            else:
+                html = html.rstrip() + "\n" + TRANSLATOR
 
     if html != original:
         path.write_text(html, encoding="utf-8", newline="")
