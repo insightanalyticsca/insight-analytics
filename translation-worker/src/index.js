@@ -193,8 +193,20 @@ async function translate(env, lang, strings) {
   }
 
   await runWithConcurrency(jobs, AI_CONCURRENCY, async function (job) {
+    // The model may trim whitespace at the edges of each text node. That
+    // whitespace is structurally significant when the node sits beside an
+    // inline HTML element (for example: "AI <strong>Dashboards</strong>").
+    // Preserve it outside the model call so adjacent translated nodes never
+    // collapse two separate words into one.
+    const leading = (job.text.match(/^\\s+/u) || [''])[0];
+    const trailing = (job.text.match(/\\s+$/u) || [''])[0];
+    const core = job.text.slice(leading.length, job.text.length - trailing.length);
+    if (!core) {
+      job.target[job.targetIndex] = job.text;
+      return;
+    }
     const response = await env.AI.run(AI_MODEL, {
-      text: job.text,
+      text: core,
       source_lang: 'en',
       target_lang: lang
     });
@@ -202,7 +214,7 @@ async function translate(env, lang, strings) {
     if (!translatedText) {
       throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
     }
-    job.target[job.targetIndex] = translatedText;
+    job.target[job.targetIndex] = leading + translatedText + trailing;
   });
 
   const result = {};
@@ -358,7 +370,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v5/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v6/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
