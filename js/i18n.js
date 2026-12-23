@@ -304,7 +304,7 @@
       note.textContent = 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.';
     } else {
       note.textContent = 'Automatic translation is unavailable' +
-        (status ? ' (Google API ' + status + ')' : '') +
+        (status ? ' (translation provider HTTP ' + status + ')' : '') +
         '. English remains available; please try again later.';
     }
     var details = error && error.upstreamDetails ? JSON.stringify(error.upstreamDetails) : '';
@@ -552,7 +552,7 @@
           if (status === 429) {
             var retryHeader = lastError && lastError.retryAfter;
             var retrySeconds = retryHeader ? Number(retryHeader) : NaN;
-            // Google may omit Retry-After on RESOURCE_EXHAUSTED. Use
+            // A provider may omit Retry-After. Use
             // truncated exponential backoff with jitter rather than identical retries.
             retryMs = isFinite(retrySeconds) && retrySeconds > 0
               ? retrySeconds * 1000
@@ -562,7 +562,7 @@
           return new Promise(function (res) { setTimeout(res, Math.min(retryMs, 120000)); })
             .then(function () { return run(attempt + 1); });
         }
-        console.warn('[IA i18n] Google translation request failed.', {
+        console.warn('[IA i18n] Translation provider request failed.', {
           language: lang,
           group: gi,
           status: status || null,
