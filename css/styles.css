@@ -3417,7 +3417,7 @@ html.ia-translated .hero { padding-top: calc(var(--nav-h, 72px) + 105px); }
 }
 .top-ai-translation-note [data-i18n="ia.translation.notice"].ia-translation-note-animate {
   clip-path: inset(0 100% 0 0);
-  animation: ia-translation-note-flow 2.3s cubic-bezier(.22,.72,.25,1) .12s forwards;
+  animation: ia-translation-note-flow 4.5s cubic-bezier(.22,.72,.25,1) .12s forwards;
   will-change: clip-path;
 }
 @keyframes ia-translation-note-flow {
