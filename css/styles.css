@@ -3407,3 +3407,25 @@ html.ia-translated .hero { padding-top: calc(var(--nav-h, 72px) + 105px); }
 @media (max-width: 600px) {
   .top-ai-translation-note { font-size: 8px; }
 }
+
+/* Smoothly reveal the AI translation notice without animating its status dot. */
+.top-ai-translation-note [data-i18n="ia.translation.notice"] {
+  display: inline-block;
+  max-width: calc(100% - 18px);
+  vertical-align: middle;
+  clip-path: inset(0 100% 0 0);
+  animation: ia-translation-note-flow 1.7s cubic-bezier(.22,.72,.25,1) .12s forwards;
+  will-change: clip-path;
+}
+@keyframes ia-translation-note-flow {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-ai-translation-note [data-i18n="ia.translation.notice"] {
+    animation: none;
+    clip-path: none;
+    will-change: auto;
+  }
+}
+
