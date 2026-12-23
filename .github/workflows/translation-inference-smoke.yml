@@ -15,6 +15,31 @@ jobs:
   smoke-test:
     runs-on: ubuntu-latest
     steps:
+      - name: Test Blue Yonder article title and formatted paragraph
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --max-time 60 \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data-binary '{"lang":"ru","strings":{"blueyonder.title":"Blue Yonder Names Salil Joshi Interim CEO Amid Broader Leadership Changes","blueyonder.paragraph":"The appointment of <strong>Salil Joshi</strong> as interim CEO of <strong>Blue Yonder</strong> signals a strategic pivot toward deepening the integration of supply chain planning with core product engineering, a move that directly impacts the software vendor’s ability to defend its <strong>gross margin</strong> against commoditizing AI competitors. This leadership transition, succeeding <strong>Duncan Angove</strong> after four years, places a technologist with nearly three decades of tenure at the helm, suggesting a board-level decision to prioritize technical depth and product cohesion over external growth-oriented leadership during a period of heightened competitive pressure in the <strong>supply chain optimization</strong> market. <a href=\"https://insightanalyticsca.github.io/dashboards/custom-html/executive-sentinel.html\" class=\"internal-product-link contextual-link\">(see Sentinel Real-Time Risk &amp; Treasury Intelligence →)</a>"}}' \
+            https://ia-google-translation.insight-analytics.workers.dev/translate)"
+          echo "Response: $response"
+          TRANSLATION_RESPONSE="$response" python - <<'PY'
+          import json, os, sys
+          values = json.loads(os.environ["TRANSLATION_RESPONSE"]).get("translations", {})
+          title = values.get("blueyonder.title", "")
+          paragraph = values.get("blueyonder.paragraph", "")
+          if not title or not paragraph:
+              sys.exit("Blue Yonder article translation returned missing content.")
+          if "Blue Yonder Names" in title or "The appointment of" in paragraph:
+              sys.exit("Blue Yonder article output appears untranslated.")
+          if "<strong>" not in paragraph or "</strong>" not in paragraph:
+              sys.exit("Blue Yonder article translation did not preserve strong markup.")
+          if 'href="https://insightanalyticsca.github.io/dashboards/custom-html/executive-sentinel.html"' not in paragraph:
+              sys.exit("Blue Yonder article translation did not preserve the contextual link.")
+          print("Blue Yonder article translation passed.")
+          PY
       - name: Test plain-text translation (title path)
         shell: bash
         run: |
