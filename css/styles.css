@@ -3394,8 +3394,11 @@ html.ia-translated .hero { padding-top: calc(var(--nav-h, 72px) + 105px); }
 }
 
 
-/* Keep the automatic-translation disclosure readable in every language. */
+/* Keep the automatic-translation disclosure readable in every language.
+   Its fixed translated-state bar must be opaque so scrolling page content
+   cannot show through behind the notice. */
 .top-ai-translation-note {
+  background-color: var(--bg, #ffffff);
   min-height: 16px;
   padding: 2px 10px;
   font-size: 9px;
