@@ -408,6 +408,20 @@
     }
   }
 
+  function replayTranslationNotice() {
+    var note = document.getElementById('ia-ai-note');
+    var noticeText = note && note.querySelector('[data-i18n="ia.translation.notice"]');
+    if (!noticeText || window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Restart the reveal after the translated text has replaced the previous
+    // language. Removing and re-adding the class alone is not enough in one
+    // rendering frame, so force a layout read between the two operations.
+    noticeText.classList.remove('ia-translation-note-animate');
+    void noticeText.offsetWidth;
+    noticeText.classList.add('ia-translation-note-animate');
+  }
+
   function setAiNoteUnavailable(error) {
     var note = document.getElementById('ia-ai-note');
     if (!note || currentLang === 'en') return;
@@ -473,6 +487,7 @@
     if (keys && keys.indexOf('ia.translation.notice') !== -1 &&
         typeof t['ia.translation.notice'] === 'string' && t['ia.translation.notice'].length) {
       setAiNote(true);
+      replayTranslationNotice();
     }
   }
 
