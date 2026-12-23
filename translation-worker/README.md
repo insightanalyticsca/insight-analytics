@@ -1,4 +1,4 @@
-# MyMemory translation Worker
+# Cloudflare Workers AI translation Worker
 
 A dedicated translation-only backend for Insight Analytics. It is separate from the existing Groq-powered AI chat/search.
 
@@ -6,8 +6,17 @@ A dedicated translation-only backend for Insight Analytics. It is separate from 
 - Translation: `POST /translate`
 - Locale detection: `GET /geo`
 - Health check: `GET /health`
-- Provider: MyMemory Translation Memory + machine translation
-- Contact email sent to MyMemory in the documented `de` parameter: `register@insight-analytics.ca`
+- Provider: Cloudflare Workers AI
+- Model: `@cf/meta/m2m100-1.2b` (Meta multilingual many-to-many translation)
+
+## Free usage
+
+Cloudflare Workers AI includes a free allocation of 10,000 neurons per day on the Workers Free plan. The daily allocation resets at 00:00 UTC. On the Free plan, reaching the allocation stops further inference until the reset; it does not automatically bill overage. A paid Workers plan is required to use more than the daily free allocation.
+
+The model is priced at 31,050 neurons per million input tokens and the same rate per million output tokens. Actual daily volume depends on the text being translated. Monitor usage in the Cloudflare Workers AI dashboard.
+
+Official pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/  
+Model documentation: https://developers.cloudflare.com/workers-ai/models/m2m100-1.2b/
 
 ## One-time deployment
 
@@ -16,14 +25,14 @@ The GitHub Actions workflow requires only these two repository secrets:
 1. `CLOUDFLARE_API_TOKEN` — Cloudflare API token with permission to edit Workers.
 2. `CLOUDFLARE_ACCOUNT_ID` — account ID that owns the existing `insight-analytics.workers.dev` namespace.
 
-No Gemini or other translation API key is required. Open **Actions → Deploy MyMemory Translation Worker → Run workflow** to deploy manually. The workflow also runs when `translation-worker/` changes.
+The Worker AI binding is declared in `wrangler.toml`:
 
-## Free usage allowance
+```toml
+[ai]
+binding = "AI"
+```
 
-MyMemory documents 5,000 characters/day for anonymous use and 50,000 characters/day when a valid contact email is supplied through `de`. The Worker sends the email above on each translation request. This is a shared provider allowance, not a per-visitor allowance. MyMemory may refuse further translations after the daily allowance is exhausted; the site then falls back to English.
-
-Official limits: https://mymemory.translated.net/doc/usagelimits.php  
-API specification: https://mymemory.translated.net/doc/spec.php
+No Gemini, MyMemory, or other external translation API key is required. The workflow deploys automatically when `translation-worker/` changes.
 
 ## API contract
 
@@ -47,12 +56,14 @@ Response:
     "nav.services": "Services",
     "hero.title": "Tableaux de bord IA et pipelines de données"
   },
-  "provider": "MyMemory",
-  "model": "MyMemory Translation Memory + MT"
+  "provider": "Cloudflare Workers AI",
+  "model": "@cf/meta/m2m100-1.2b"
 }
 ```
 
-The Worker validates language, keys, count, and request size. It preserves supplied HTML tags and attributes, translates text nodes only, and splits text into UTF-8-safe chunks below MyMemory's 500-byte per-query limit. The browser retains its per-page/per-language cache.
+The Worker validates language, keys, count, and request size. It preserves supplied HTML tags and attributes, translates text nodes only, splits long text into UTF-8-safe chunks, and caches successful results at the Cloudflare edge. The model accepts ISO language codes; English is the source language and the requested locale is the target language.
+
+The model supports the website's current target-language set, including Spanish, French, German, Portuguese, Russian, Chinese, Vietnamese, Japanese, Korean, Italian, Dutch, Polish, Turkish, Arabic, Hindi, Indonesian, Thai, Swedish, Danish, Norwegian, Finnish, Greek, Czech, Romanian, Ukrainian, Hebrew, Persian, Bengali, Filipino, and Malay.
 
 ## Local test
 
@@ -62,4 +73,4 @@ Run from the repository root:
 npx wrangler dev --config translation-worker/wrangler.toml
 ```
 
-The Worker uses built-in Cloudflare Worker APIs and MyMemory's HTTPS REST API. It has no runtime package dependencies.
+Workers AI inference runs on Cloudflare's network, including when using Wrangler's remote binding during local development.
