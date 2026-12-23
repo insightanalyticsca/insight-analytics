@@ -8,7 +8,7 @@
  *
  *   1. ia_locale cookie (365 days) — set ONLY on an explicit user choice,
  *      so automatic geo-detection stays fresh on every visit
- *   2. Worker geo lookup (?op=geo → Cloudflare request.cf.country,
+ *   2. Translation Worker geo lookup (/geo → Cloudflare request.cf.country,
  *      cached 1 hour in sessionStorage as ia_geo)
  *   3. navigator.languages
  *
@@ -32,12 +32,12 @@
 (function () {
   'use strict';
 
-  var PROXY = 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy';
+  var TRANSLATION_API = 'https://ia-google-translation.insight-analytics.workers.dev';
   var LOCALE_COOKIE = 'ia_locale';
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v3_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v4_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -47,7 +47,7 @@
   }
   var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
   var BATCH_RETRIES = 2;            // retries per batch on 429/5xx/network
-  var REQUEST_GAP_MS = 800;        // serialize requests to respect the free Groq tier
+  var REQUEST_GAP_MS = 800;        // serialize calls to respect free-tier quotas
   var translationQueue = Promise.resolve();
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
@@ -134,7 +134,7 @@
   function fetchGeo() {
     var c = cachedGeo();
     if (c) return Promise.resolve(c);
-    return fetch(PROXY + '?op=geo', { method: 'GET' })
+    return fetch(TRANSLATION_API + '/geo', { method: 'GET' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (g) {
         if (g && g.lang) {
@@ -294,7 +294,7 @@
 
     var lastError = null;
     function tryOnce() {
-      return fetch(PROXY + '?op=translate', {
+      return fetch(TRANSLATION_API + '/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ lang: lang, strings: payload })
@@ -324,7 +324,7 @@
           return new Promise(function (res) { setTimeout(res, 2500 * (attempt + 1)); })
             .then(function () { return run(attempt + 1); });
         }
-        console.warn('[IA i18n] Groq translation request failed.', {
+        console.warn('[IA i18n] Google translation request failed.', {
           language: lang,
           group: gi,
           status: status || null,
@@ -336,7 +336,7 @@
     return run(0);
   }
 
-  // The translation Worker is backed by a free-tier Groq key. Queue section
+  // The translation Worker uses Gemini Flash-Lite. Queue section
   // requests globally so viewport groups cannot trigger a simultaneous burst.
   function enqueueSection(lang, gi, payload) {
     var request = translationQueue.then(function () {
