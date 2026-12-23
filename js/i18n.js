@@ -384,6 +384,23 @@
       if (keys && keys.indexOf(key) === -1) return;
       var val = t[key];
       if (typeof val === 'string' && val.length) {
+        // Navigation labels must remain labels. A malformed or hallucinated
+        // model response for a short nav key (notably nav.faq) must never turn
+        // the link into a page-sized block of FAQ copy.
+        if (key.indexOf('nav.') === 0) {
+          var originalLabel = el.getAttribute('data-i18n-original') || '';
+          var plainLabel = String(val).replace(/<[^>]*>/g, '').trim();
+          if (!plainLabel || plainLabel.length > 64 ||
+              (originalLabel.trim().length <= 24 &&
+               plainLabel.length > Math.max(40, originalLabel.trim().length * 8))) {
+            delete t[key];
+            saveTranslationCache(lang);
+            if (el.hasAttribute('data-i18n-original')) {
+              el.innerHTML = el.getAttribute('data-i18n-original');
+            }
+            return;
+          }
+        }
         el.innerHTML = sanitize(cleanValue(val));
       }
     });
