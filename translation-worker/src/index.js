@@ -272,7 +272,12 @@ export default {
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers });
 
-    if (request.method === 'GET' && url.pathname === '/benchmark') {\n      try { return json(await runTranslationBenchmark(env), 200, headers); }\n      catch (error) { return json({ error: error && error.message ? error.message : String(error) }, 502, headers); }\n    }\n\n    if (request.method === 'GET' && url.pathname === '/health') {
+    if (request.method === 'GET' && url.pathname === '/benchmark') {
+      try { return json(await runTranslationBenchmark(env), 200, headers); }
+      catch (error) { return json({ error: error && error.message ? error.message : String(error) }, 502, headers); }
+    }
+
+    if (request.method === 'GET' && url.pathname === '/health') {
       return json({
         ok: true,
         service: 'insight-analytics-translation',
