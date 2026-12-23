@@ -158,9 +158,12 @@ async function translateText(lang, text) {
       headers: { 'Accept': 'application/json' }
     });
     if (!response.ok) {
+      const upstreamBody = await response.text().catch(function () { return ''; });
       const error = new Error('MyMemory API HTTP ' + response.status);
       error.status = response.status;
       error.retryAfter = response.headers.get('Retry-After') || null;
+      error.upstreamStatusText = response.statusText || null;
+      error.upstreamDetails = upstreamBody.slice(0, 1200) || null;
       throw error;
     }
     const data = await response.json();
