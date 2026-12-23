@@ -41,7 +41,10 @@
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
-  var PAGE_CACHE_SCOPE = (location.pathname || '/').replace(/\\/+$/, '') || '/';
+  var PAGE_CACHE_SCOPE = location.pathname || '/';
+  while (PAGE_CACHE_SCOPE.length > 1 && PAGE_CACHE_SCOPE.charAt(PAGE_CACHE_SCOPE.length - 1) === '/') {
+    PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
+  }
   var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
   var BATCH_RETRIES = 2;            // retries per section on 429/5xx/network
 
