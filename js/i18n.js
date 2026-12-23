@@ -494,6 +494,8 @@
 
   function getVisibleRect(el) {
     if (!el || !el.getBoundingClientRect) return null;
+    var ownStyle = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if (ownStyle && (ownStyle.display === 'none' || ownStyle.visibility === 'hidden')) return null;
     var rect = el.getBoundingClientRect();
     var top = Math.max(0, rect.top);
     var right = Math.min(window.innerWidth || document.documentElement.clientWidth || 0, rect.right);
