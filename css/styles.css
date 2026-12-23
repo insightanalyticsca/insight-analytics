@@ -3208,3 +3208,72 @@ body.dark .article-body .link-aside:hover {
 @media (max-width: 600px) {
   .top-ai-translation-note { font-size: 6px; padding: 1px 5px; }
 }
+
+
+/* Translation-safe navigation: reserve a dedicated line for the disclosure
+   and keep translated labels inside the navigation's fixed vertical bounds. */
+html.ia-translated #ia-ai-note {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1002;
+  height: 11px;
+  padding: 1px 8px;
+  line-height: 9px;
+  pointer-events: none;
+}
+html.ia-translated .navbar {
+  top: 11px;
+}
+html.ia-translated .navbar.is-scrolled {
+  top: 11px;
+}
+.nav-links {
+  min-width: 0;
+}
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 5px 7px;
+  font-size: clamp(0.68rem, 0.72vw, 0.78rem);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-actions {
+  flex: 0 0 auto;
+  gap: 7px;
+  margin-left: 6px;
+}
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  max-height: 30px;
+  max-width: 142px;
+  padding: 4px 8px;
+  font-size: 0.64rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1180px) {
+  .nav-inner { gap: 10px; }
+  .nav-links { gap: 0; }
+  .nav-link { padding-left: 5px; padding-right: 5px; font-size: 0.68rem; }
+  .nav-actions { gap: 5px; margin-left: 3px; }
+  .nav-cta { max-width: 122px; }
+}
+@media (max-width: 860px) {
+  html.ia-translated #ia-ai-note { height: 10px; line-height: 8px; }
+  html.ia-translated .navbar,
+  html.ia-translated .navbar.is-scrolled { top: 10px; }
+}
