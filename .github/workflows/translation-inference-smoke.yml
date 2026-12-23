@@ -64,3 +64,34 @@ jobs:
               sys.exit("Formatted translation appears not to have translated its text.")
           print("Inline-markup inference passed:", value)
           PY
+
+      - name: Test Hindi translation (article paragraph and navigation text)
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --max-time 45 \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data '{"lang":"hi","strings":{"smoke.hi.article":"Enterprise data teams need reliable analytics to make better decisions. A clear data strategy helps organizations reduce costs and improve business performance.","smoke.hi.nav":"Our services"}}' \
+            -w '\nHTTP_STATUS:%{http_code}' \
+            https://ia-google-translation.insight-analytics.workers.dev/translate)"
+          body="${response%$'\n'HTTP_STATUS:*}"
+          status="${response##*HTTP_STATUS:}"
+          echo "HTTP status: $status"
+          echo "Response: $body"
+          test "$status" = "200"
+          TRANSLATION_RESPONSE="$body" python - <<'PY'
+          import json, os, sys
+          data = json.loads(os.environ["TRANSLATION_RESPONSE"])
+          values = data.get("translations", {})
+          article = values.get("smoke.hi.article", "")
+          nav = values.get("smoke.hi.nav", "")
+          if not article or not nav:
+              sys.exit("Hindi translation returned missing content.")
+          if not any("\u0900" <= ch <= "\u097f" for ch in article + nav):
+              sys.exit("Hindi output contains no Devanagari characters.")
+          if "Enterprise data teams" in article or nav.strip().lower() == "our services":
+              sys.exit("Hindi output appears unchanged.")
+          print("Hindi article translation passed:", article)
+          print("Hindi navigation translation passed:", nav)
+          PY
