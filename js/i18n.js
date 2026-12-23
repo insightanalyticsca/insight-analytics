@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v6_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v7_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -462,14 +462,10 @@
         // A partial or malformed model response must not permanently strand
         // this section in English. Retry the missing keys a few times; after
         // that, a later language selection or page revisit can try again.
+        // Do not launch a delayed retry in the background: that could let
+        // a lower section finish before an earlier section. The page-wide
+        // pipeline retries this group inline before it advances.
         groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
-        if (groupRetryCounts[groupKey] <= 3) {
-          setTimeout(function () {
-            if (currentLang === lang && !(doneGroups[lang] && doneGroups[lang][gi])) {
-              ensureGroup(gi);
-            }
-          }, 2500 * groupRetryCounts[groupKey]);
-        }
       }
       if (currentLang === lang) applyKeys(lang, groups[gi].keys);
     }).catch(function () {
@@ -484,20 +480,34 @@
   function ensureAllGroups() {
     var lang = currentLang;
     if (lang === 'en') return Promise.resolve();
-    var next = 0;
-    var workers = [];
-    function runWorker() {
-      function nextGroup() {
-        if (currentLang !== lang || next >= groups.length) return Promise.resolve();
-        return ensureGroup(next++).then(nextGroup);
-      }
-      return nextGroup();
-    }
-    // One page-wide pipeline prevents parallel sections from exhausting the
-    // Gemini project's RPM quota. Translation still runs in the background;
-    // the user never has to scroll to trigger the next section.
-    if (groups.length) workers.push(runWorker());
-    return Promise.all(workers);
+
+    // Strict document order: finish (or exhaust retries for) each group
+    // before starting the next. This prevents a fast lower-page section or
+    // a delayed retry from appearing ahead of content nearer the top.
+    var chain = Promise.resolve();
+    groups.forEach(function (group, gi) {
+      chain = chain.then(function () {
+        if (currentLang !== lang) return;
+        var attempts = 0;
+        function finishGroupInOrder() {
+          if (currentLang !== lang ||
+              (doneGroups[lang] && doneGroups[lang][gi]) ||
+              attempts >= 4) return Promise.resolve();
+          attempts += 1;
+          return ensureGroup(gi).then(function () {
+            if (currentLang !== lang ||
+                (doneGroups[lang] && doneGroups[lang][gi]) ||
+                attempts >= 4) return;
+            // Retry only this group's missing keys before advancing.
+            return new Promise(function (resolve) {
+              setTimeout(resolve, 2500 * attempts);
+            }).then(finishGroupInOrder);
+          });
+        }
+        return finishGroupInOrder();
+      });
+    });
+    return chain;
   }
 
   function selectLang(lang, viaUser) {
