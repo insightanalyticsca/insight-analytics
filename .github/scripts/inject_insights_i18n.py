@@ -26,7 +26,7 @@ def inject(path: Path) -> bool:
             html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
 
     script_pattern = re.compile(
-        r'<script\\b[^>]*src=["\\'][^"\\']*/js/i18n\\.js(?:\\?[^"\\']*)?["\\'][^>]*>\\s*</script\\s*>',
+        r'<script\b[^>]*src=["\'][^"\']*/js/i18n\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script\s*>',
         flags=re.IGNORECASE,
     )
     if script_pattern.search(html):
@@ -34,11 +34,11 @@ def inject(path: Path) -> bool:
         # new ones, so browsers fetch the latest runtime after each fix.
         html = script_pattern.sub(TRANSLATOR.strip(), html)
     else:
-        close = re.search(r"</body\\s*>", html, flags=re.IGNORECASE)
+        close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
         if close:
             html = html[:close.start()] + TRANSLATOR + html[close.start():]
         else:
-            html = html.rstrip() + "\\n" + TRANSLATOR
+            html = html.rstrip() + "\n" + TRANSLATOR
 
     if html != original:
         path.write_text(html, encoding="utf-8", newline="")
