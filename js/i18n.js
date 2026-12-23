@@ -46,7 +46,9 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
-  var BATCH_RETRIES = 3;            // retries per small batch on 429/5xx/network
+  var BATCH_RETRIES = 2;            // retries per batch on 429/5xx/network
+  var REQUEST_GAP_MS = 800;        // serialize requests to respect the free Groq tier
+  var translationQueue = Promise.resolve();
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -289,27 +291,61 @@
   function fetchSection(lang, gi, payload) {
     // English is the canonical source language; never send it to the AI.
     if (lang === 'en') return Promise.resolve(null);
-    // Retry with backoff: Groq rate-limits (429) under load; a transient
-    // failure shouldn't leave a section in English for the rest of the view.
+
+    var lastError = null;
     function tryOnce() {
       return fetch(PROXY + '?op=translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ lang: lang, strings: payload })
-      }).then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+      }).then(function (r) {
+        if (!r.ok) {
+          var httpError = new Error('HTTP ' + r.status);
+          httpError.status = r.status;
+          throw httpError;
+        }
+        return r.json();
+      }).then(function (d) {
+        if (!d || !d.translations || typeof d.translations !== 'object') {
+          throw new Error('Worker response did not contain a translations object');
+        }
+        return d;
+      }).catch(function (e) {
+        lastError = e;
+        return null;
+      });
     }
     function run(attempt) {
       return tryOnce().then(function (d) {
-        if (d && d.translations) return d;
-        if (attempt < BATCH_RETRIES) {
-          return new Promise(function (res) { setTimeout(res, 3000 * (attempt + 1)); })
+        if (d) return d;
+        var status = lastError && lastError.status;
+        var retryable = !status || status === 429 || status >= 500;
+        if (retryable && attempt < BATCH_RETRIES) {
+          return new Promise(function (res) { setTimeout(res, 2500 * (attempt + 1)); })
             .then(function () { return run(attempt + 1); });
         }
+        console.warn('[IA i18n] Groq translation request failed.', {
+          language: lang,
+          group: gi,
+          status: status || null,
+          reason: lastError ? lastError.message : 'Unknown response error'
+        });
         return null;
       });
     }
     return run(0);
+  }
+
+  // The translation Worker is backed by a free-tier Groq key. Queue section
+  // requests globally so viewport groups cannot trigger a simultaneous burst.
+  function enqueueSection(lang, gi, payload) {
+    var request = translationQueue.then(function () {
+      return fetchSection(lang, gi, payload);
+    });
+    translationQueue = request.catch(function () { return null; }).then(function () {
+      return new Promise(function (resolve) { setTimeout(resolve, REQUEST_GAP_MS); });
+    });
+    return request;
   }
 
   function ensureGroup(gi) {
@@ -336,7 +372,7 @@
     // LLM request risks truncation or an invalid JSON response, leaving the
     // entire section in English. Keep requests deliberately small and merge
     // each valid response before applying the section as a whole.
-    var BATCH_SIZE = 4;
+    var BATCH_SIZE = 8;
     var merged = {};
     var batches = [];
     for (var i = 0; i < payloadKeys.length; i += BATCH_SIZE) {
@@ -350,7 +386,7 @@
     var chain = Promise.resolve();
     batches.forEach(function (batch, batchIndex) {
       chain = chain.then(function () {
-        return fetchSection(lang, gi, batch).then(function (d) {
+        return enqueueSection(lang, gi, batch).then(function (d) {
           if (d && d.translations && typeof d.translations === 'object') {
             Object.keys(d.translations).forEach(function (key) {
               if (Object.prototype.hasOwnProperty.call(batch, key) &&
