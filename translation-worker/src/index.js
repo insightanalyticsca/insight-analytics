@@ -258,29 +258,57 @@ async function translate(env, lang, strings) {
   const prepared = {};
   const jobs = [];
 
+  // Translate a whole HTML text element in one model call whenever it fits
+  // the safe input budget. The former implementation called the model once
+  // for every text fragment between inline tags; heavily emphasized article
+  // paragraphs could therefore create 10-30 calls each and fail as a batch.
+  // Protected placeholders keep the original HTML (links, emphasis, etc.)
+  // intact while the model translates the complete sentence flow.
   for (const key of Object.keys(strings)) {
-    const tokens = String(strings[key]).split(/(<[^>]*>)/g);
-    prepared[key] = tokens.map(function (token) {
+    const sourceHtml = String(strings[key]);
+    const tokens = sourceHtml.split(/(<[^>]*>)/g);
+    const tagMap = [];
+    const protectedSource = tokens.map(function (token) {
+      if (/^<[^>]*>$/.test(token)) {
+        const marker = 'ZXQIA_TAG_' + String(tagMap.length).padStart(4, '0') + '_QXZ';
+        tagMap.push({ marker: marker, html: token });
+        return marker;
+      }
+      return decodeHtmlEntities(token);
+    }).join('');
+
+    if (!protectedSource.trim()) {
+      prepared[key] = { mode: 'literal', value: sourceHtml };
+      continue;
+    }
+
+    if (new TextEncoder().encode(protectedSource).length <= AI_MAX_BYTES) {
+      prepared[key] = {
+        mode: 'protected',
+        source: protectedSource,
+        tags: tagMap,
+        translated: ''
+      };
+      jobs.push({ mode: 'protected', key: key, text: protectedSource });
+      continue;
+    }
+
+    // Very long individual elements retain the proven legacy chunking path.
+    const parts = tokens.map(function (token) {
       if (!token || /^<[^>]*>$/.test(token)) {
         return { type: 'literal', value: token };
       }
-
       const decoded = decodeHtmlEntities(token);
-      if (!decoded.trim()) {
-        return { type: 'literal', value: decoded };
-      }
-
+      if (!decoded.trim()) return { type: 'literal', value: decoded };
       const chunks = splitUtf8Text(decoded, AI_MAX_BYTES);
-      if (!chunks.length) {
-        return { type: 'literal', value: decoded };
-      }
-
+      if (!chunks.length) return { type: 'literal', value: decoded };
       const part = { type: 'translated', chunks: new Array(chunks.length) };
       chunks.forEach(function (chunk, chunkIndex) {
         if (!chunk.trim()) {
           part.chunks[chunkIndex] = chunk;
         } else {
           jobs.push({
+            mode: 'fragment',
             text: chunk,
             target: part.chunks,
             targetIndex: chunkIndex
@@ -289,6 +317,7 @@ async function translate(env, lang, strings) {
       });
       return part;
     });
+    prepared[key] = { mode: 'legacy', parts: parts };
   }
 
   if (jobs.length && (!env.AI || typeof env.AI.run !== 'function')) {
@@ -296,45 +325,77 @@ async function translate(env, lang, strings) {
   }
 
   await runWithConcurrency(jobs, AI_CONCURRENCY, async function (job) {
-    // The model may trim whitespace at the edges of each text node. That
-    // whitespace is structurally significant when the node sits beside an
-    // inline HTML element (for example: "AI <strong>Dashboards</strong>").
-    // Preserve it outside the model call so adjacent translated nodes never
-    // collapse two separate words into one.
-    const leading = (job.text.match(/^\s+/u) || [''])[0];
-    const trailing = (job.text.match(/\s+$/u) || [''])[0];
-    const core = job.text.slice(leading.length, job.text.length - trailing.length);
+    // Keep exact leading/trailing whitespace in the legacy fragment path.
+    const leading = job.mode === 'fragment' ? (job.text.match(/^\s+/u) || [''])[0] : '';
+    const trailing = job.mode === 'fragment' ? (job.text.match(/\s+$/u) || [''])[0] : '';
+    const core = job.mode === 'fragment'
+      ? job.text.slice(leading.length, job.text.length - trailing.length)
+      : job.text;
+
     if (!core) {
       job.target[job.targetIndex] = job.text;
       return;
     }
+
+    const markupInstruction = job.mode === 'protected'
+      ? ' The source contains protected HTML markers such as ZXQIA_TAG_0000_QXZ. Copy every marker exactly once and in the same order. They represent HTML tags and links; do not translate, edit, duplicate, remove, or move them.'
+      : '';
+
     const response = await runAiWithRetry(env, {
       messages: [
         {
           role: 'system',
-          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Preserve meaning and all details. Keep product names such as Power BI and Excel unchanged. Do not summarize, add explanations, or omit content. Return only the translation.'
+          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Preserve meaning and all details. Keep product names such as Power BI and Excel unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' + markupInstruction
         },
         { role: 'user', content: core }
       ],
       temperature: 0.2,
-      // Scale the output budget with source length. A fixed 300-token cap
-      // truncated long SEO/technology descriptions and could trigger model loops.
       max_completion_tokens: Math.max(300, Math.min(1400, Math.ceil(core.length * 0.8)))
     });
+
     const rawTranslatedText = extractTranslatedText(response);
     if (!rawTranslatedText) {
       throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
     }
+
     const translatedText = validateTranslation(core, rawTranslatedText);
-    job.target[job.targetIndex] = leading + translatedText + trailing;
+
+    if (job.mode === 'protected') {
+      const markers = job.tags.map(function (tag) { return tag.marker; });
+      const returnedMarkers = translatedText.match(/ZXQIA_TAG_\d{4}_QXZ/g) || [];
+      if (JSON.stringify(returnedMarkers) !== JSON.stringify(markers)) {
+        throw new Error('Translation validation failed: HTML placeholders were changed, omitted, duplicated, or reordered.');
+      }
+
+      let restored = '';
+      let cursor = 0;
+      job.tags.forEach(function (tag) {
+        const markerIndex = translatedText.indexOf(tag.marker, cursor);
+        if (markerIndex < 0) throw new Error('Translation validation failed: an HTML placeholder is missing.');
+        restored += escapeHtmlText(translatedText.slice(cursor, markerIndex));
+        restored += tag.html;
+        cursor = markerIndex + tag.marker.length;
+      });
+      restored += escapeHtmlText(translatedText.slice(cursor));
+      prepared[job.key].translated = restored;
+    } else {
+      job.target[job.targetIndex] = leading + translatedText + trailing;
+    }
   });
 
   const result = {};
   for (const key of Object.keys(prepared)) {
-    result[key] = prepared[key].map(function (part) {
-      if (part.type === 'literal') return part.value;
-      return escapeHtmlText(part.chunks.join(''));
-    }).join('');
+    const item = prepared[key];
+    if (item.mode === 'literal') {
+      result[key] = item.value;
+    } else if (item.mode === 'protected') {
+      result[key] = item.translated;
+    } else {
+      result[key] = item.parts.map(function (part) {
+        if (part.type === 'literal') return part.value;
+        return escapeHtmlText(part.chunks.join(''));
+      }).join('');
+    }
   }
 
   return {
@@ -555,7 +616,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v10/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v11/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
