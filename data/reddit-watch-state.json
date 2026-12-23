@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-23T03:20:00+08:00",
+  "lastRunAt": "2026-12-23T09:00:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "published": [
     {
@@ -274,6 +274,11 @@
       "at": "2026-12-23T03:20:00+08:00",
       "decision": "no-action",
       "reason": "NO CANDIDATES. Detection sweep (window Dec 21 20:00 ET -> Dec 22 20:00 ET, 3 web searches, ~20 results reviewed). Two initial flags both failed the freshness gate: (1) Perplexity CEO Aravind Srinivas 'AI layoffs are fine, people hate their jobs' — Fortune Mar 24 2026 / NY Post Mar 31 2026, r/GenAI4all thread is from that cycle, ~9 months stale; (2) Standard Chartered CEO Bill Winters 'lower-value human capital' walk-back — remarks May 19 2026 Hong Kong, apology coverage May 23-28 2026 (Business Standard, Fortune), r/economy thread same cycle, ~7 months stale. Fresh signals checked: WSB ticker leaderboards show only PLUG mention surge (+600%/24h, altindex) = routine ticker chatter, no flagship thread identified, no mainstream outlet naming a Reddit reaction, consumer-trader noise not an executive-angle story — fails virality bar (>=9.6K upvotes / multi-sub spread / outlet naming the Reddit reaction). Nothing else in window. INFRASTRUCTURE: runbook + publish-post.mjs still missing (never in git, lost in recycle); state file rebuilt by this run (3rd reconstruction); no publish possible or attempted."
+    },
+    {
+      "at": "2026-12-23T09:00:00+08:00",
+      "decision": "no-action",
+      "reason": "One strong exploding story found and verified (S.6088 Export Controls Modernization Act: Senate unanimous Dec 20, House 331-0 Dec 21, Trump 'We'll see' + semis selloff Dec 22 - Reuters/CNBC/Yahoo opened), but G2 FAILS: Reddit-scale virality unverifiable (Reddit blocks datacenter polling, no >=30k vote confirmation, no outlets reporting a viral Reddit thread). Story carried across r/wallstreetbets, r/Economics, r/stocks, r/politics, r/Askpolitics, r/NvidiaStock but scale gate cannot be passed on verified evidence."
     }
   ],
   "gapNote": "Runs between 2026-12-20T09:01+08 and 2026-12-22T03:00+08 were executed in recycled sandboxes (runbook + publish-post.mjs missing there) and are not recorded. Both Dec 22 runs were detection-only no-action; nothing published, so the published list below remains authoritative and complete."
