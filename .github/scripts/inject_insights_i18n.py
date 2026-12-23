@@ -21,16 +21,16 @@ def inject(path: Path) -> bool:
     original = html
 
     if 'id="ia-ai-note"' not in html:
-        body = re.search(r"<body\\b[^>]*>", html, flags=re.IGNORECASE)
+        body = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
         if body:
-            html = html[:body.end()] + "\\n\\n" + NOTE + html[body.end():]
+            html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
 
-    if not re.search(r'<script\\b[^>]*src=["\\'][^"\\']*/js/i18n\\.js(?:[?"\\'])', html, flags=re.IGNORECASE):
-        close = re.search(r"</body\\s*>", html, flags=re.IGNORECASE)
+    if not re.search(r'<script\b[^>]*src=["\'][^"\']*/js/i18n\.js(?:[?"\'])', html, flags=re.IGNORECASE):
+        close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
         if close:
             html = html[:close.start()] + TRANSLATOR + html[close.start():]
         else:
-            html = html.rstrip() + "\\n" + TRANSLATOR
+            html = html.rstrip() + "\n" + TRANSLATOR
 
     if html != original:
         path.write_text(html, encoding="utf-8", newline="")
