@@ -220,6 +220,47 @@ async function translate(env, lang, strings) {
   };
 }
 
+async function runTranslationBenchmark(env) {
+  const samples = [
+    ["hero.title", "AI Dashboards & Data Pipelines, built where Power BI stops"],
+    ["hero.sub", "Build AI-powered executive dashboards, automate data pipelines, and replace Excel reporting."],
+    ["problem", "The data exists. The executive can't see it. Most organizations don't have a strategy problem — they have a data-plumbing problem dressed up as one."],
+    ["solution", "A shared reporting layer with common definitions, calculations, mappings, and quality checks. One number, one truth."],
+    ["pipeline", "Scheduled data pipelines pull, validate, standardize, and combine data. Repeatable business rules, not manual labor."]
+  ];
+  const languages = ["ru", "de", "fr", "es"];
+  const results = {};
+  for (const lang of languages) {
+    results[lang] = {};
+    for (const [key, text] of samples) {
+      const tests = await Promise.allSettled([
+        env.AI.run(AI_MODEL, { text, source_lang: "en", target_lang: lang }),
+        fetch("https://translate.argosopentech.com/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q: text, source: "en", target: lang, format: "text" })
+        }).then(async function (response) {
+          const body = await response.text();
+          if (!response.ok) throw new Error("LibreTranslate HTTP " + response.status + ": " + body.slice(0, 300));
+          let parsed;
+          try { parsed = JSON.parse(body); } catch (e) { throw new Error("LibreTranslate returned non-JSON: " + body.slice(0, 300)); }
+          if (!parsed.translatedText) throw new Error("LibreTranslate returned no translatedText");
+          return parsed.translatedText;
+        })
+      ]);
+      results[lang][key] = {
+        current_m2m100: tests[0].status === "fulfilled"
+          ? extractTranslatedText(tests[0].value)
+          : { error: String(tests[0].reason && tests[0].reason.message || tests[0].reason) },
+        candidate_argos_libretranslate: tests[1].status === "fulfilled"
+          ? tests[1].value
+          : { error: String(tests[1].reason && tests[1].reason.message || tests[1].reason) }
+      };
+    }
+  }
+  return { benchmark: "fixed website copy; plain text only; no production provider switch", candidate: "LibreTranslate / Argos Translate public instance", current: AI_MODEL, languages, samples, results };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -231,7 +272,7 @@ export default {
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers });
 
-    if (request.method === 'GET' && url.pathname === '/health') {
+    if (request.method === 'GET' && url.pathname === '/benchmark') {\n      try { return json(await runTranslationBenchmark(env), 200, headers); }\n      catch (error) { return json({ error: error && error.message ? error.message : String(error) }, 502, headers); }\n    }\n\n    if (request.method === 'GET' && url.pathname === '/health') {
       return json({
         ok: true,
         service: 'insight-analytics-translation',
