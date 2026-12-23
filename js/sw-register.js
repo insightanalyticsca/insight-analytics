@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.76.0-i18n-retry';
+  var EXPECTED_SW_VERSION = 'v5.77.0-i18n-lazy';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {

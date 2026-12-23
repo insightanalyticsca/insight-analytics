@@ -1,10 +1,10 @@
 /**
- * Insight Analytics — runtime i18n (on-the-fly translation).
+ * Insight Analytics — runtime i18n, section-lazy (translate on scroll).
  *
  * No stored language versions exist anywhere: the English DOM is the single
- * source of truth. When a non-English visitor arrives, the strings are
- * collected from the live DOM, sent to the groq-proxy Worker (op=translate,
- * Groq, KV-cached), and swapped back into the page. Locale resolution order:
+ * source of truth. Tagged elements ([data-i18n] for innerHTML,
+ * [data-i18n-ph] for placeholders) are grouped by their nearest section
+ * container. Locale resolution order:
  *
  *   1. ia_locale cookie (365 days) — set ONLY on an explicit user choice,
  *      so automatic geo-detection stays fresh on every visit
@@ -12,10 +12,15 @@
  *      cached 1 hour in sessionStorage as ia_geo)
  *   3. navigator.languages
  *
- * English renders first — the page is never blank or blocked — and the
- * translation swaps in when it arrives. The full page (~350 strings) is
- * sent in small batches (~40 keys each); each batch is applied to the DOM
- * as soon as it returns, so the page translates progressively top-to-bottom.
+ * English renders first — the page is never blank or blocked. Translation
+ * is LAZY PER SECTION: sections visible on first paint (navbar, hero) are
+ * translated immediately; every other section is translated the moment it
+ * scrolls into view (IntersectionObserver, 400px lookahead, once). This
+ * spreads the LLM calls across the visit — no burst, no rate-limit (429)
+ * storms — and each section's strings are a small request (~1-60 keys).
+ * Results are applied to every element sharing the key (desktop nav and
+ * mobile menu update together), merged into a per-language memory map, and
+ * re-applying a language later is instant for already-translated sections.
  * Every failure path falls back silently to English.
  *
  * Values are sanitized client-side: script blocks / on* handlers /
@@ -32,9 +37,8 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var BATCH_SIZE = 40;              // keys per op=translate request
-  var BATCH_DELAY_MS = 600;         // pause between batches (Groq TPM smoothing)
-  var BATCH_RETRIES = 2;            // retries per batch on 429/5xx/network
+  var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
+  var BATCH_RETRIES = 2;            // retries per section on 429/5xx/network
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -51,8 +55,17 @@
   var CARET_SVG = '<svg class="ia-lang-caret" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   var currentLang = 'en';
-  var translationsByLang = {}; // lang -> { key: html }  (memory only, per page view)
-  var inflight = {};          // lang -> Promise (dedupe concurrent calls)
+  var translationsByLang = {}; // lang -> { key: html } (memory, per page view)
+  var doneGroups = {};         // lang -> { groupId: true }
+  var pendingGroups = {};      // groupId -> Promise (dedupe concurrent calls)
+
+  // Section groups: every tagged element → nearest section-ish container.
+  // A key belongs to the FIRST group it appears in (DOM order); the payload
+  // for that group is requested once, and the result is applied to ALL
+  // elements carrying the key (e.g. desktop nav + mobile menu together).
+  var groups = [];             // { id, container, keys: [key…] }
+  var keyGroup = {};           // key -> group index
+  var observer = null;
 
   /* ── storage helpers ────────────────────────────────────────────── */
 
@@ -123,39 +136,40 @@
     });
   }
 
-  /* ── string collection / sanitization / application ─────────────── */
+  /* ── section grouping (built once at boot) ────────────────────────── */
 
-  function collectStrings() {
-    var out = {};
+  var CONTAINER_SEL = 'section, footer, header.navbar, nav, #seo-insights, #mobile-menu';
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
-      var key = el.getAttribute('data-i18n');
+  function buildGroups() {
+    var els = document.querySelectorAll('[data-i18n],[data-i18n-ph]');
+    var containers = [];
+    Array.prototype.forEach.call(els, function (el) {
+      var key = el.getAttribute('data-i18n') || el.getAttribute('data-i18n-ph');
       if (!key) return;
-      var html = el.innerHTML;
-      // Snapshot the English original on first touch — this is what the
-      // "EN" restore path and every re-translation reads back from.
-      if (!el.hasAttribute('data-i18n-original')) {
-        el.setAttribute('data-i18n-original', html);
+      // Snapshot the English original on first touch — restore/retranslate
+      // read back from this, and it also freezes today's markup as canonical.
+      if (el.hasAttribute('data-i18n') && !el.hasAttribute('data-i18n-original')) {
+        el.setAttribute('data-i18n-original', el.innerHTML);
       }
-      // Duplicate keys (desktop nav + mobile menu share keys) — first
-      // occurrence wins; all elements with the key get the same string.
-      if (!(key in out)) out[key] = html;
-    });
-
-    // Form placeholders carry translatable text in an attribute instead of
-    // innerHTML: tagged with data-i18n-ph by the tagging script.
-    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
-      var key = el.getAttribute('data-i18n-ph');
-      var ph = el.getAttribute('placeholder') || '';
-      if (!key || !ph) return;
-      if (!el.hasAttribute('data-i18n-ph-original')) {
-        el.setAttribute('data-i18n-ph-original', ph);
+      if (el.hasAttribute('data-i18n-ph') && !el.hasAttribute('data-i18n-ph-original')) {
+        el.setAttribute('data-i18n-ph-original', el.getAttribute('placeholder') || '');
       }
-      if (!(key in out)) out[key] = ph;
-    });
+      if (key in keyGroup) return; // already owned by an earlier group
 
-    return out;
+      var container = null;
+      try { container = el.closest ? el.closest(CONTAINER_SEL) : null; } catch (e) { container = null; }
+      var idx = containers.indexOf(container);
+      if (idx === -1) {
+        containers.push(container);
+        idx = containers.length - 1;
+        groups.push({ id: (container && (container.id || container.tagName.toLowerCase())) || 'root' + idx, container: container, keys: [] });
+      }
+      keyGroup[key] = idx;
+      groups[idx].keys.push(key);
+    });
   }
+
+  /* ── sanitization / application ──────────────────────────────────── */
 
   function sanitize(html) {
     // Defense layer against a hallucinating LLM: strip script blocks,
@@ -187,20 +201,23 @@
     else note.setAttribute('hidden', '');
   }
 
-  function applyTranslations(translations) {
-    if (!translations) return;
+  function applyKeys(lang, keys) {
+    var t = translationsByLang[lang];
+    if (!t) return;
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       var key = el.getAttribute('data-i18n');
-      var t = translations[key];
-      if (typeof t === 'string' && t.length) {
-        el.innerHTML = sanitize(cleanValue(t));
+      if (keys && keys.indexOf(key) === -1) return;
+      var val = t[key];
+      if (typeof val === 'string' && val.length) {
+        el.innerHTML = sanitize(cleanValue(val));
       }
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
       var key = el.getAttribute('data-i18n-ph');
-      var t = translations[key];
-      if (typeof t === 'string' && t.length) {
-        el.setAttribute('placeholder', cleanValue(t));
+      if (keys && keys.indexOf(key) === -1) return;
+      var val = t[key];
+      if (typeof val === 'string' && val.length) {
+        el.setAttribute('placeholder', cleanValue(val));
       }
     });
     setAiNote(true);
@@ -218,30 +235,29 @@
       }
     });
     setAiNote(false);
-    currentLang = 'en';
-    try { document.documentElement.setAttribute('lang', 'en'); } catch (e) {}
-    updateToggle('en');
   }
 
-  /* ── translation fetching (batched, progressive) ──────────────────── */
+  /* ── per-section translation (lazy, retried) ───────────────────────── */
 
-  function chunkKeys(keys, size) {
-    var batches = [];
-    for (var i = 0; i < keys.length; i += size) {
-      batches.push(keys.slice(i, i + size));
-    }
-    return batches;
+  function groupPayload(gi) {
+    var payload = {};
+    groups[gi].keys.forEach(function (key) {
+      var el = document.querySelector('[data-i18n="' + key + '"]');
+      if (el && el.hasAttribute('data-i18n-original')) { payload[key] = el.getAttribute('data-i18n-original'); return; }
+      var ph = document.querySelector('[data-i18n-ph="' + key + '"]');
+      if (ph && ph.hasAttribute('data-i18n-ph-original')) payload[key] = ph.getAttribute('data-i18n-ph-original');
+    });
+    return payload;
   }
 
-  function fetchBatch(lang, batch) {
-    // Retry with backoff: Groq rate-limits (429) when several batches land in
-    // the same minute; one transient failure shouldn't leave a whole section
-    // in English for the rest of the page view.
+  function fetchSection(lang, gi) {
+    // Retry with backoff: Groq rate-limits (429) under load; a transient
+    // failure shouldn't leave a section in English for the rest of the view.
     function tryOnce() {
       return fetch(PROXY + '?op=translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang: lang, strings: batch })
+        body: JSON.stringify({ lang: lang, strings: groupPayload(gi) })
       }).then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
     }
@@ -258,78 +274,93 @@
     return run(0);
   }
 
-  function getTranslations(lang, strings, onBatch) {
-    // Memory-cache hit: apply everything at once.
-    if (translationsByLang[lang]) {
-      return Promise.resolve(translationsByLang[lang]).then(function (t) {
-        onBatch(t);
-        return t;
-      });
+  function ensureGroup(gi) {
+    var lang = currentLang;
+    if (lang === 'en') return Promise.resolve();
+    if (doneGroups[lang] && doneGroups[lang][gi]) {
+      applyKeys(lang, groups[gi].keys); // memory-cache hit — instant
+      return Promise.resolve();
     }
-    if (inflight[lang]) return inflight[lang];
+    if (pendingGroups[gi]) return pendingGroups[gi];
 
-    var keys = Object.keys(strings);
-    var merged = {};
-    var anyFailed = false;
-    var p = Promise.resolve();
-    // Sequential batches: each result is applied to the DOM as it arrives
-    // (progressive full-page translation), and merged for the memory cache.
-    chunkKeys(keys, BATCH_SIZE).forEach(function (batchKeys) {
-      var batch = {};
-      batchKeys.forEach(function (k) { batch[k] = strings[k]; });
-      p = p.then(function () {
-        return fetchBatch(lang, batch).then(function (d) {
-          var t = (d && d.translations) || null;
-          if (t) {
-            Object.keys(t).forEach(function (k) { merged[k] = t[k]; });
-            onBatch(t);
-          } else {
-            anyFailed = true;
-          }
-          return t;
-        }).then(function () {
-          // Pace the next batch: spreads the token load across the minute so
-          // the last sections don't trip Groq's rate limit after a burst.
-          if (BATCH_DELAY_MS > 0) {
-            return new Promise(function (res) { setTimeout(res, BATCH_DELAY_MS); });
-          }
-        });
-      });
-    });
-    inflight[lang] = p.then(function () {
-      delete inflight[lang];
-      // Only cache a COMPLETE set: a partial merge would make re-selecting
-      // the language skip the failed batches forever.
-      if (!anyFailed && Object.keys(merged).length) {
-        translationsByLang[lang] = merged;
-        return merged;
+    pendingGroups[gi] = fetchSection(lang, gi).then(function (d) {
+      delete pendingGroups[gi];
+      if (d && d.translations && currentLang === lang) {
+        translationsByLang[lang] = translationsByLang[lang] || {};
+        var t = d.translations;
+        Object.keys(t).forEach(function (k) { translationsByLang[lang][k] = t[k]; });
+        doneGroups[lang] = doneGroups[lang] || {};
+        doneGroups[lang][gi] = true;
+        applyKeys(lang, groups[gi].keys);
+      } else if (d && d.translations) {
+        // Language changed mid-flight: keep the result in the memory map so
+        // switching back to this language is instant, but don't touch the DOM.
+        translationsByLang[lang] = translationsByLang[lang] || {};
+        var t = d.translations;
+        Object.keys(t).forEach(function (k) { translationsByLang[lang][k] = t[k]; });
+        doneGroups[lang] = doneGroups[lang] || {};
+        doneGroups[lang][gi] = true;
       }
-      if (Object.keys(merged).length) {
-        return merged; // usable partial result for THIS call, but not cached
-      }
-      return null; // every batch failed — caller stays in English
+      // total failure: section stays English (user can re-select language)
     });
-    return inflight[lang];
+    return pendingGroups[gi];
+  }
+
+  /* ── language selection ───────────────────────────────────────────── */
+
+  function ensureVisibleGroups() {
+    // Translate every group currently in (or near) the viewport — for boot
+    // and for explicit language switches. The IntersectionObserver handles
+    // everything that scrolls in later.
+    var vh = window.innerHeight || 800;
+    groups.forEach(function (g, gi) {
+      var c = g.container;
+      if (!c) return;
+      var r = c.getBoundingClientRect();
+      if (r.bottom > -LOOKAHEAD_PX && r.top < vh + LOOKAHEAD_PX) {
+        ensureGroup(gi);
+      }
+    });
+    // Groups with no container (root-level strays): translate now.
+    groups.forEach(function (g, gi) {
+      if (!g.container) ensureGroup(gi);
+    });
   }
 
   function selectLang(lang, viaUser) {
     var target = normalize(lang) || 'en';
     if (viaUser) setCookie(LOCALE_COOKIE, target, LOCALE_COOKIE_DAYS);
-    if (target === 'en') {
-      restoreEnglish();
-      return Promise.resolve('en');
-    }
-    var strings = collectStrings(); // also snapshots originals (idempotent)
-    return getTranslations(target, strings, applyTranslations).then(function (t) {
-      if (t) {
-        currentLang = target;
-        try { document.documentElement.setAttribute('lang', target); } catch (e) {}
-        updateToggle(target);
-      } else {
-        // Translation failed (network / key / API) — stay in English.
-        updateToggle('en');
+    // Reset the DOM to pristine English, then translate what's visible in
+    // the target language (cached sections re-apply instantly).
+    restoreEnglish();
+    currentLang = target;
+    try { document.documentElement.setAttribute('lang', target); } catch (e) {}
+    updateToggle(target);
+    if (target === 'en') return Promise.resolve('en');
+    ensureVisibleGroups();
+    return Promise.resolve(target);
+  }
+
+  /* ── scroll observer ──────────────────────────────────────────────── */
+
+  function buildObserver() {
+    if (!('IntersectionObserver' in window)) return;
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var gi = entry.target.__iaGroup;
+        if (typeof gi === 'number') {
+          observer.unobserve(entry.target); // translate once per section
+          ensureGroup(gi);
+        }
+      });
+    }, { rootMargin: LOOKAHEAD_PX + 'px 0px ' + LOOKAHEAD_PX + 'px 0px', threshold: 0.01 });
+    groups.forEach(function (g, gi) {
+      if (g.container) {
+        g.container.__iaGroup = gi;
+        observer.observe(g.container);
       }
-    }).catch(function () {});
+    });
   }
 
   /* ── language toggle UI ──────────────────────────────────────────── */
@@ -402,6 +433,8 @@
 
   function init() {
     buildToggle();
+    buildGroups();
+    buildObserver();
     detectLocale().then(function (lang) {
       if (lang && lang !== 'en') selectLang(lang, false);
     });
