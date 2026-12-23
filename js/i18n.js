@@ -46,7 +46,7 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
-  var MAX_CONCURRENT_API_REQUESTS = 2;
+  var MAX_CONCURRENT_API_REQUESTS = 3;
   var requestQueue = [];
   var activeApiRequests = 0;
   var activeRequestControllers = [];
@@ -717,8 +717,8 @@
     }
 
     // Keep each section's requests small enough for reliable JSON responses.
-    var BATCH_SIZE = 8;
-    var MAX_BATCH_CHARS = 15000;
+    var BATCH_SIZE = 16;
+    var MAX_BATCH_CHARS = 30000;
     var batches = [];
     var batch = {};
     var batchChars = 0;
