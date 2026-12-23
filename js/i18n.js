@@ -195,9 +195,9 @@
       'main p, main li, main blockquote, main figcaption, main table caption, main table th, main table td, main dt, main dd',
       'section p, section li, section blockquote, section figcaption, section table caption, section table th, section table td, section dt, section dd',
       'article p, article li, article blockquote, article figcaption, article table caption, article table th, article table td, article dt, article dd',
-      'main summary, main legend, main label, main button, main small, main a, main time',
-      'section summary, section legend, section label, section button, section small, section a, section time',
-      'article summary, article legend, article label, article button, article small, article a, article time',
+      'main summary, main legend, main label, main button, main small, main time',
+      'section summary, section legend, section label, section button, section small, section time',
+      'article summary, article legend, article label, article button, article small, article time',
       '.article-eyebrow, .article-source-label, .article-back, .article-meta',
       '.insights-head .eyebrow',
       '.featured-badge, .featured-eyebrow, .featured-takeaways span, .featured-meta',
@@ -211,9 +211,9 @@
     // elements rather than paragraphs. Consider only elements with their own
     // direct text, not layout wrappers containing entire sections.
     var leafSelectors = [
-      'main div, main span, main strong, main b, main time',
-      'section div, section span, section strong, section b, section time',
-      'article div, article span, article strong, article b, article time'
+      'main div, main span, main strong, main b, main time, main a',
+      'section div, section span, section strong, section b, section time, section a',
+      'article div, article span, article strong, article b, article time, article a'
     ];
 
     var elements = [];
@@ -224,7 +224,7 @@
           if (directTextOnly) {
             var hasDirectWords = false;
             Array.prototype.forEach.call(el.childNodes || [], function (node) {
-              if (node.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(node.nodeValue || '')) {
+              if (node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.nodeValue || '')) {
                 hasDirectWords = true;
               }
             });
@@ -240,15 +240,22 @@
 
     elements.forEach(function (el) {
       if (!el || el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-ph')) return;
+      // Once a readable parent is tagged, do not tag its nested fragments as
+      // separate translation units; this avoids overlapping AI rewrites.
+      var ancestor = el.parentElement;
+      while (ancestor) {
+        if (ancestor.hasAttribute('data-i18n') || ancestor.hasAttribute('data-i18n-ph')) return;
+        ancestor = ancestor.parentElement;
+      }
       if (el.closest && el.closest('svg, script, style, template, noscript, pre, code, [aria-hidden="true"], [hidden], [role="img"]')) return;
 
-      var text = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
-      if (!text || !/[\\p{L}\\p{N}]/u.test(text) || /^[\\d\\s.,:/%+$€£¥-]+$/.test(text)) return;
+      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\\d\\s.,:/%+$€£¥-]+$/.test(text)) return;
 
       // Identical labels share a translation key (desktop/mobile navigation
       // and repeated card labels); differing markup structures remain separate.
-      var structure = (String(el.innerHTML || '').match(/<\\/?[a-z][^>]*>/gi) || [])
-        .map(function (tag) { return tag.match(/^<\\/?([a-z]+)/i)[1].toLowerCase(); })
+      var structure = (String(el.innerHTML || '').match(/<\/?[a-z][^>]*>/gi) || [])
+        .map(function (tag) { return tag.match(/^<\/?([a-z]+)/i)[1].toLowerCase(); })
         .join(',');
       var source = el.tagName.toLowerCase() + '|' + text.toLowerCase() + '|' + structure;
       var hash = 2166136261;
