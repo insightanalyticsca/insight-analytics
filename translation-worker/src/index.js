@@ -229,7 +229,7 @@ export default {
       console.error('[IA Translation] Gemini request failed:', error && error.message ? error.message : error);
       return json({
         error: { message: error && error.message ? error.message : 'Translation provider failed.' }
-      }, status, headers, status === 429 ? { 'Retry-After': '10' } : {});
+      }, status, headers, status === 429 ? { 'Retry-After': error.retryAfter || '10' } : {});
     }
   }
 };
