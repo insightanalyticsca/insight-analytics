@@ -36,7 +36,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v4_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v5_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -44,7 +44,10 @@
   while (PAGE_CACHE_SCOPE.length > 1 && PAGE_CACHE_SCOPE.charAt(PAGE_CACHE_SCOPE.length - 1) === '/') {
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
-  var BATCH_RETRIES = 2;            // retries per batch on 429/5xx/network
+  var BATCH_RETRIES = 3;            // retries per batch on 429/5xx/network
+  var REQUEST_GAP_MS = 4000;        // conservative per-project Gemini RPM pacing
+  var requestQueue = Promise.resolve();
+  var lastRequestStarted = 0;
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -283,31 +286,48 @@
     return payload;
   }
 
+  function enqueueApiRequest(work) {
+    var scheduled = requestQueue.then(function () {
+      var wait = Math.max(0, REQUEST_GAP_MS - (Date.now() - lastRequestStarted));
+      return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(function () {
+        lastRequestStarted = Date.now();
+        return work();
+      });
+    });
+    // Keep the queue alive even if one request rejects.
+    requestQueue = scheduled.then(function () {}, function () {});
+    return scheduled;
+  }
+
   function fetchSection(lang, gi, payload) {
     // English is the canonical source language; never send it to the AI.
     if (lang === 'en') return Promise.resolve(null);
 
     var lastError = null;
     function tryOnce() {
-      return fetch(TRANSLATION_API + '/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang: lang, strings: payload })
-      }).then(function (r) {
-        if (!r.ok) {
-          var httpError = new Error('HTTP ' + r.status);
-          httpError.status = r.status;
-          throw httpError;
-        }
+      return enqueueApiRequest(function () {
+        return fetch(TRANSLATION_API + '/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang: lang, strings: payload })
+        }).then(function (r) {
+          if (!r.ok) {
+            var httpError = new Error('HTTP ' + r.status);
+            httpError.status = r.status;
+            var retryAfter = r.headers && r.headers.get ? r.headers.get('Retry-After') : null;
+            httpError.retryAfter = retryAfter;
+            throw httpError;
+          }
         return r.json();
       }).then(function (d) {
         if (!d || !d.translations || typeof d.translations !== 'object') {
           throw new Error('Worker response did not contain a translations object');
         }
-        return d;
-      }).catch(function (e) {
-        lastError = e;
-        return null;
+          return d;
+        }).catch(function (e) {
+          lastError = e;
+          return null;
+        });
       });
     }
     function run(attempt) {
@@ -316,7 +336,15 @@
         var status = lastError && lastError.status;
         var retryable = !status || status === 429 || status >= 500;
         if (retryable && attempt < BATCH_RETRIES) {
-          return new Promise(function (res) { setTimeout(res, 2500 * (attempt + 1)); })
+          var retryMs = 2500 * Math.pow(2, attempt);
+          if (status === 429) {
+            var retryHeader = lastError && lastError.retryAfter;
+            var retrySeconds = retryHeader ? Number(retryHeader) : NaN;
+            retryMs = isFinite(retrySeconds) && retrySeconds > 0
+              ? retrySeconds * 1000
+              : Math.max(10000, retryMs);
+          }
+          return new Promise(function (res) { setTimeout(res, Math.min(retryMs, 60000)); })
             .then(function () { return run(attempt + 1); });
         }
         console.warn('[IA i18n] Google translation request failed.', {
@@ -356,16 +384,28 @@
     // LLM request risks truncation or an invalid JSON response, leaving the
     // entire section in English. Keep requests deliberately small and merge
     // each valid response before applying the section as a whole.
+    // Bound both key count and source characters. A fixed eight-key batch
+    // could still exceed Gemini's output budget when several keys contain
+    // long paragraphs, causing truncated JSON and entire sections to stall.
     var BATCH_SIZE = 8;
+    var MAX_BATCH_CHARS = 7000;
     var merged = {};
     var batches = [];
-    for (var i = 0; i < payloadKeys.length; i += BATCH_SIZE) {
-      var batch = {};
-      payloadKeys.slice(i, i + BATCH_SIZE).forEach(function (key) {
-        batch[key] = payload[key];
-      });
-      batches.push(batch);
-    }
+    var batch = {};
+    var batchChars = 0;
+    payloadKeys.forEach(function (key) {
+      var value = payload[key];
+      var chars = String(value).length;
+      if (Object.keys(batch).length &&
+          (Object.keys(batch).length >= BATCH_SIZE || batchChars + chars > MAX_BATCH_CHARS)) {
+        batches.push(batch);
+        batch = {};
+        batchChars = 0;
+      }
+      batch[key] = value;
+      batchChars += chars;
+    });
+    if (Object.keys(batch).length) batches.push(batch);
 
     var chain = Promise.resolve();
     batches.forEach(function (batch, batchIndex) {
@@ -380,11 +420,8 @@
               }
             });
           }
-          // Gentle spacing prevents a large section from creating a burst of
-          // simultaneous calls against the translation Worker.
-          if (batchIndex < batches.length - 1) {
-            return new Promise(function (resolve) { setTimeout(resolve, 250); });
-          }
+          // Global request pacing is handled by enqueueApiRequest so section
+          // boundaries and retries obey the same Gemini project quota.
         });
       });
     });
@@ -441,9 +478,10 @@
       }
       return nextGroup();
     }
-    // Bounded concurrency: three section pipelines, each with sequential
-    // 8-key batches. No translation is deferred until the user scrolls.
-    for (var i = 0; i < Math.min(3, groups.length); i++) workers.push(runWorker());
+    // One page-wide pipeline prevents parallel sections from exhausting the
+    // Gemini project's RPM quota. Translation still runs in the background;
+    // the user never has to scroll to trigger the next section.
+    if (groups.length) workers.push(runWorker());
     return Promise.all(workers);
   }
 
