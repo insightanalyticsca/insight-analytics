@@ -501,19 +501,16 @@ export default {
 
       return json(result, 200, headers, { 'X-IA-Translation-Cache': 'MISS' });
     } catch (error) {
-      const upstreamStatus = error && Number(error.status) ? Number(error.status) : null;
-      const status = upstreamStatus && upstreamStatus >= 400 && upstreamStatus < 500
-        ? upstreamStatus
-        : 502;
-      console.error('[IA Translation] Cloudflare Workers AI request failed:', error && error.message ? error.message : error);
-      return json({
-        error: {
-          message: error && error.message ? error.message : 'Translation provider failed.',
-          upstreamStatus: upstreamStatus,
-          upstreamStatusText: error && error.upstreamStatusText ? error.upstreamStatusText : null,
-          upstreamDetails: error && error.upstreamDetails ? error.upstreamDetails : null
-        }
-      }, status, headers, status === 429 ? { 'Retry-After': error.retryAfter || '10' } : {});
+      const message = String(error && error.message ? error.message : error || 'Translation provider failed.');
+      const rawStatus = Number(error && (error.status || error.upstreamStatus)) || null;
+      const rawCode = String(error && (error.code || error.errorCode) || '');
+      const match = message.match(/(?:code|error)\\s*[:=]?\\s*(3006|3007|3008|3036|3040|3042|5028|5035)/i);
+      const code = Number(rawCode.match(/\\d{4}/)?.[0] || (match && match[1])) || null;
+      const mapped = {3006:413,3007:408,3008:408,3036:429,3040:429,3042:404,5028:410,5035:403};
+      const upstreamStatus = rawStatus || mapped[code] || null;
+      const status = upstreamStatus && upstreamStatus >= 400 && upstreamStatus < 500 ? upstreamStatus : 502;
+      console.error('[IA Translation] Workers AI failure:', {name:error && error.name, message, status:rawStatus, code, upstreamDetails:error && error.upstreamDetails});
+      return json({error:{message,name:error && error.name || null,code,upstreamStatus,upstreamStatusText:error && error.upstreamStatusText || null,upstreamDetails:error && error.upstreamDetails || null}}, status, headers, status === 429 ? {'Retry-After':error && error.retryAfter || '30'} : {});
     }
   }
 };
