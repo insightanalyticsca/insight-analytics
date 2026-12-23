@@ -179,47 +179,76 @@
     });
   }
 
-  /* ── automatic tagging for the Insights corpus ─────────────────────── */
+  /* ── automatic tagging for visible page content ─────────────────────── */
 
-  function autoTagInsightsContent() {
-    // The Insights index and every article use canonical English HTML.
-    // Tag visible copy at runtime so existing and future articles share the
-    // same locale detection, language menu, translation Worker and cache.
-    if (String(location.pathname || '').indexOf('/insights/') !== 0) return;
-
-    var selectors = [
+  function autoTagPageContent() {
+    // Some pages are authored with explicit data-i18n keys; others, including
+    // the large Solutions Showcase and generated Insights pages, are canonical
+    // English HTML. Tag their readable content consistently at runtime.
+    var semanticSelectors = [
       '.nav-links .nav-link',
       '.mobile-menu .nav-link',
       '.nav-actions .nav-cta',
-      // Insights index pages use <main>; standalone generated articles use
-      // article-hero/article-body sections directly under <body>.
-      'main h1, main h2, main h3, main h4, main p, main li, main blockquote, main table caption, main table th, main table td, main figcaption, main dt, main dd',
-      'section h1, section h2, section h3, section h4, section p, section li, section blockquote, section table caption, section table th, section table td, section figcaption, section dt, section dd',
+      'main h1, main h2, main h3, main h4, main h5, main h6',
+      'section h1, section h2, section h3, section h4, section h5, section h6',
+      'article h1, article h2, article h3, article h4, article h5, article h6',
+      'main p, main li, main blockquote, main figcaption, main table caption, main table th, main table td, main dt, main dd',
+      'section p, section li, section blockquote, section figcaption, section table caption, section table th, section table td, section dt, section dd',
+      'article p, article li, article blockquote, article figcaption, article table caption, article table th, article table td, article dt, article dd',
+      'main summary, main legend, main label, main button, main small, main a, main time',
+      'section summary, section legend, section label, section button, section small, section a, section time',
+      'article summary, article legend, article label, article button, article small, article a, article time',
       '.article-eyebrow, .article-source-label, .article-back, .article-meta',
       '.insights-head .eyebrow',
-      '.featured-badge, .featured-eyebrow, .featured-takeaways span',
-      '.card-eyebrow, .card-meta, .featured-meta',
+      '.featured-badge, .featured-eyebrow, .featured-takeaways span, .featured-meta',
+      '.card-eyebrow, .card-meta, .card-source, .card-category, .card-tags span, .card-bottom a',
+      '.eyebrow, .section-kicker, .project-signal, .trace-title, .trace-live, .trace-label, .trace-outcome, .trace-foot span',
+      '.workflow-status, .workflow-availability, .mock-sample-badge, .mock-local',
       'footer a'
     ];
 
+    // Many showcase labels and captions are plain text inside div/span/strong
+    // elements rather than paragraphs. Consider only elements with their own
+    // direct text, not layout wrappers containing entire sections.
+    var leafSelectors = [
+      'main div, main span, main strong, main b, main time',
+      'section div, section span, section strong, section b, section time',
+      'article div, article span, article strong, article b, article time'
+    ];
+
     var elements = [];
-    selectors.forEach(function (selector) {
+    function addMatches(selector, directTextOnly) {
       try {
         Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) {
-          if (elements.indexOf(el) === -1) elements.push(el);
+          if (!el || elements.indexOf(el) !== -1) return;
+          if (directTextOnly) {
+            var hasDirectWords = false;
+            Array.prototype.forEach.call(el.childNodes || [], function (node) {
+              if (node.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(node.nodeValue || '')) {
+                hasDirectWords = true;
+              }
+            });
+            if (!hasDirectWords) return;
+          }
+          elements.push(el);
         });
       } catch (e) {}
-    });
+    }
+
+    semanticSelectors.forEach(function (selector) { addMatches(selector, false); });
+    leafSelectors.forEach(function (selector) { addMatches(selector, true); });
 
     elements.forEach(function (el) {
       if (!el || el.hasAttribute('data-i18n') || el.hasAttribute('data-i18n-ph')) return;
-      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!text || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
+      if (el.closest && el.closest('svg, script, style, template, noscript, pre, code, [aria-hidden="true"], [hidden], [role="img"]')) return;
+
+      var text = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+      if (!text || !/[\\p{L}\\p{N}]/u.test(text) || /^[\\d\\s.,:/%+$€£¥-]+$/.test(text)) return;
 
       // Identical labels share a translation key (desktop/mobile navigation
       // and repeated card labels); differing markup structures remain separate.
-      var structure = (String(el.innerHTML || '').match(/<\/?[a-z][^>]*>/gi) || [])
-        .map(function (tag) { return tag.match(/^<\/?([a-z]+)/i)[1].toLowerCase(); })
+      var structure = (String(el.innerHTML || '').match(/<\\/?[a-z][^>]*>/gi) || [])
+        .map(function (tag) { return tag.match(/^<\\/?([a-z]+)/i)[1].toLowerCase(); })
         .join(',');
       var source = el.tagName.toLowerCase() + '|' + text.toLowerCase() + '|' + structure;
       var hash = 2166136261;
@@ -227,16 +256,14 @@
         hash ^= source.charCodeAt(i);
         hash = Math.imul(hash, 16777619);
       }
-      // Keep navigation labels in their own key namespace. The applyKeys()
-      // guard rejects oversized AI output for every nav.* key, including the
-      // auto-tagged navigation on generated Insights articles.
+
       var isNavLabel = false;
       try {
         isNavLabel = !!(el.matches && el.matches(
           '.nav-links .nav-link, .mobile-menu .nav-link, .nav-actions .nav-cta'
         ));
       } catch (e) {}
-      var keyPrefix = isNavLabel ? 'nav.insights.' : 'auto.insights.';
+      var keyPrefix = isNavLabel ? 'nav.page.' : 'auto.page.';
       var key = keyPrefix + el.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36);
       el.setAttribute('data-i18n', key);
     });
@@ -1055,7 +1082,7 @@
   /* ── boot ────────────────────────────────────────────────────────── */
 
   function init() {
-    autoTagInsightsContent();
+    autoTagPageContent();
     buildToggle();
     buildGroups();
     bindElementVisibilityObserver();
