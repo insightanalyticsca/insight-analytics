@@ -400,7 +400,21 @@ export default {
           max_completion_tokens:40
         });
         const output = extractTranslatedText(result);
-        return json({ok:Boolean(output),stage:'inference',provider:'Cloudflare Workers AI',model:AI_MODEL,result:output || null},200,headers);
+        // Diagnostic response is deliberately limited to this fixed harmless
+        // test prompt. Include the provider's actual response shape so an
+        // extractor mismatch can be distinguished from an inference failure.
+        let rawPreview = null;
+        try {
+          rawPreview = JSON.stringify(result);
+          if (rawPreview && rawPreview.length > 1800) rawPreview = rawPreview.slice(0, 1800);
+        } catch (_) {}
+        return json({
+          ok:Boolean(output),stage:'inference',provider:'Cloudflare Workers AI',model:AI_MODEL,
+          result:output || null,
+          responseType:typeof result,
+          responseKeys:result && typeof result === 'object' ? Object.keys(result) : [],
+          rawPreview
+        },200,headers);
       } catch (error) {
         const message = String(error && error.message ? error.message : error);
         return json({
