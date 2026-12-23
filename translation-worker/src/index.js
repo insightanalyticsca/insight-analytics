@@ -627,6 +627,16 @@ export default {
       }
     }
 
+    if (request.method === 'POST' && url.pathname === '/language-zones') {
+      let body;
+      try { body = await request.json(); } catch (e) { return json({ error: { message: 'Invalid JSON body.' } }, 400, headers); }
+      const countries = Array.isArray(body && body.countries) ? body.countries : [];
+      if (countries.length > 500) return json({ error: { message: 'A maximum of 500 country codes is allowed.' } }, 413, headers);
+      const zones = {};
+      countries.forEach(function(country) { const code = String(country || '').trim().toUpperCase(); if (/^[A-Z]{2}$/.test(code)) zones[code] = countryLanguage(code); });
+      return json({ zones: zones }, 200, headers);
+    }
+
     if (request.method === 'GET' && url.pathname === '/geo') {
       const country = request.cf && request.cf.country ? request.cf.country : '';
       return json({ country: country || null, lang: countryLanguage(country) }, 200, headers);
