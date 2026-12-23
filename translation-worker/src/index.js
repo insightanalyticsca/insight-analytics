@@ -139,7 +139,49 @@ function extractTranslatedText(result) {
   return '';
 }
 
-const AI_CONCURRENCY = 8;
+// Keep provider pressure moderate. Large page translations can contain many
+// independent text nodes; too much parallelism can trigger transient AI gateway
+// failures even when the account has remaining daily allowance.
+const AI_CONCURRENCY = 4;
+
+function wait(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function isTransientAiError(error) {
+  const status = Number(error && (error.status || error.upstreamStatus)) || 0;
+  // Do not retry 4xx responses such as quota/rate-limit errors: repeating those
+  // calls cannot restore allowance and would make the queue slower.
+  if (status >= 400 && status < 500) return false;
+  if (status >= 500) return true;
+  // Workers AI can also surface transient network/gateway failures without a
+  // numeric status. Retry those, but not ordinary application/validation errors.
+  const message = String(error && error.message || error || '').toLowerCase();
+  return !status && /timeout|timed out|network|fetch failed|temporar|overloaded|unavailable|gateway|connection reset/i.test(message);
+}
+
+async function runAiWithRetry(env, payload) {
+  const maxAttempts = 3;
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await env.AI.run(AI_MODEL, payload);
+    } catch (error) {
+      lastError = error;
+      if (attempt >= maxAttempts || !isTransientAiError(error)) throw error;
+
+      // Short bounded backoff: 300 ms, then 900 ms, with small jitter to avoid
+      // synchronized retries when several translation requests fail together.
+      const baseDelay = attempt === 1 ? 300 : 900;
+      const jitter = Math.floor(Math.random() * 150);
+      console.warn('[IA Translation] Transient AI error; retrying attempt ' + (attempt + 1) + '/' + maxAttempts + ':', error && error.message ? error.message : error);
+      await wait(baseDelay + jitter);
+    }
+  }
+
+  throw lastError;
+}
 
 async function runWithConcurrency(items, concurrency, mapper) {
   let nextIndex = 0;
@@ -211,7 +253,7 @@ async function translate(env, lang, strings) {
       job.target[job.targetIndex] = job.text;
       return;
     }
-    const response = await env.AI.run(AI_MODEL, {
+    const response = await runAiWithRetry(env, {
       messages: [
         {
           role: 'system',
