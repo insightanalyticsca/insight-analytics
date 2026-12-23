@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/translation-inference-smoke.yml"
+      - "translation-worker/src/index.js"
   workflow_dispatch:
 
 permissions:
