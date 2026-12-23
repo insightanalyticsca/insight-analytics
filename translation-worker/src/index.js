@@ -370,7 +370,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v6/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v7/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
