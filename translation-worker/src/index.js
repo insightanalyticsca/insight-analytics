@@ -30,7 +30,7 @@ function cors(origin) {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
-    'Access-Control-Expose-Headers': 'X-IA-Translation-Cache'
+    'Access-Control-Expose-Headers': 'X-IA-Translation-Cache, Retry-After'
   };
   if (origin && ALLOWED_ORIGINS.has(origin)) headers['Access-Control-Allow-Origin'] = origin;
   return headers;
