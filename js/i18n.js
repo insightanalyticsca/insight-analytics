@@ -211,7 +211,7 @@
           if (directTextOnly) {
             var hasDirectWords = false;
             Array.prototype.forEach.call(el.childNodes || [], function (node) {
-              if (node.nodeType === 3 && /[\\p{L}\\p{N}]/u.test(node.nodeValue || '')) {
+              if (node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.nodeValue || '')) {
                 hasDirectWords = true;
               }
             });
@@ -230,7 +230,7 @@
       if (el.matches && el.matches('input[placeholder], textarea[placeholder]')) {
         if (el.type === 'password' || el.type === 'hidden' || el.hasAttribute('data-no-translate')) return;
         var placeholder = String(el.getAttribute('placeholder') || '').trim();
-        if (!placeholder || !/[\\p{L}\\p{N}]/u.test(placeholder)) return;
+        if (!placeholder || !/[\p{L}\p{N}]/u.test(placeholder)) return;
         if (el.closest && el.closest('svg, script, style, template, noscript, pre, code, [aria-hidden="true"], [hidden], [role="img"], [data-no-translate], .no-translate, .ia-lang-toggle')) return;
         var phSource = 'placeholder|' + el.tagName.toLowerCase() + '|' + placeholder.toLowerCase();
         var phHash = 2166136261;
@@ -259,12 +259,12 @@
         '[data-no-translate], .no-translate, .ia-lang-toggle'
       )) return;
 
-      var text = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
-      if (!text || !/[\\p{L}\\p{N}]/u.test(text) || /^[\\d\\s.,:/%+$€£¥-]+$/.test(text)) return;
+      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
       if (el.tagName === 'SPAN' && /^[A-Z0-9]{1,3}$/.test(text)) return;
 
-      var structure = (String(el.innerHTML || '').match(/<\\/?[a-z][^>]*>/gi) || [])
-        .map(function (tag) { return tag.match(/^<\\/?([a-z]+)/i)[1].toLowerCase(); })
+      var structure = (String(el.innerHTML || '').match(/<\/?[a-z][^>]*>/gi) || [])
+        .map(function (tag) { return tag.match(/^<\/?([a-z]+)/i)[1].toLowerCase(); })
         .join(',');
       var source = el.tagName.toLowerCase() + '|' + text.toLowerCase() + '|' + structure;
       var hash = 2166136261;
