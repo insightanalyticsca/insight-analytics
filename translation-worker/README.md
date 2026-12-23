@@ -1,4 +1,4 @@
-# Google Gemini translation Worker
+# MyMemory translation Worker
 
 A dedicated translation-only backend for Insight Analytics. It is separate from the existing Groq-powered AI chat/search.
 
@@ -6,19 +6,24 @@ A dedicated translation-only backend for Insight Analytics. It is separate from 
 - Translation: `POST /translate`
 - Locale detection: `GET /geo`
 - Health check: `GET /health`
-- Model: `gemini-3.5-flash-lite`
+- Provider: MyMemory Translation Memory + machine translation
+- Contact email sent to MyMemory in the documented `de` parameter: `register@insight-analytics.ca`
 
 ## One-time deployment
 
-Add these three repository Actions secrets in GitHub:
+The GitHub Actions workflow requires only these two repository secrets:
 
-1. `GEMINI_API_KEY` — create a key in Google AI Studio: https://aistudio.google.com/apikey
-2. `CLOUDFLARE_API_TOKEN` — Cloudflare API token with permission to edit Workers.
-3. `CLOUDFLARE_ACCOUNT_ID` — account ID that owns the existing `insight-analytics.workers.dev` namespace.
+1. `CLOUDFLARE_API_TOKEN` — Cloudflare API token with permission to edit Workers.
+2. `CLOUDFLARE_ACCOUNT_ID` — account ID that owns the existing `insight-analytics.workers.dev` namespace.
 
-Then open **Actions → Deploy Google Translation Worker → Run workflow**. The workflow deploys this Worker and uploads the Gemini key as an encrypted Worker secret. The key is never stored in source code or browser JavaScript.
+No Gemini or other translation API key is required. Open **Actions → Deploy MyMemory Translation Worker → Run workflow** to deploy manually. The workflow also runs when `translation-worker/` changes.
 
-The workflow also runs when `translation-worker/` changes. Without all three secrets, it safely skips deployment.
+## Free usage allowance
+
+MyMemory documents 5,000 characters/day for anonymous use and 50,000 characters/day when a valid contact email is supplied through `de`. The Worker sends the email above on each translation request. This is a shared provider allowance, not a per-visitor allowance. MyMemory may refuse further translations after the daily allowance is exhausted; the site then falls back to English.
+
+Official limits: https://mymemory.translated.net/doc/usagelimits.php  
+API specification: https://mymemory.translated.net/doc/spec.php
 
 ## API contract
 
@@ -42,20 +47,14 @@ Response:
     "nav.services": "Services",
     "hero.title": "Tableaux de bord IA et pipelines de données"
   },
-  "provider": "google",
-  "model": "gemini-3.5-flash-lite"
+  "provider": "MyMemory",
+  "model": "MyMemory Translation Memory + MT"
 }
 ```
 
-The Worker validates language, keys, count, and request size. It returns only translations for supplied keys. The browser retains its per-page/per-language cache.
+The Worker validates language, keys, count, and request size. It preserves supplied HTML tags and attributes, translates text nodes only, and splits text into UTF-8-safe chunks below MyMemory's 500-byte per-query limit. The browser retains its per-page/per-language cache.
 
 ## Local test
-
-Create an untracked `.dev.vars` file in this directory:
-
-```text
-GEMINI_API_KEY="your-key"
-```
 
 Run from the repository root:
 
@@ -63,4 +62,4 @@ Run from the repository root:
 npx wrangler dev --config translation-worker/wrangler.toml
 ```
 
-The Worker uses built-in Cloudflare Worker APIs and Google's HTTPS REST API. It has no runtime package dependencies.
+The Worker uses built-in Cloudflare Worker APIs and MyMemory's HTTPS REST API. It has no runtime package dependencies.
