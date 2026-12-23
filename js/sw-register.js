@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.90.0-gemini-429-retry';
+  var EXPECTED_SW_VERSION = 'v5.93.0-i18n-code-guard';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
