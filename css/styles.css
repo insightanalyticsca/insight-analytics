@@ -3210,8 +3210,8 @@ body.dark .article-body .link-aside:hover {
 }
 
 
-/* Translation-safe navigation. Translated labels may be longer than
-   English; let controls grow and wrap instead of clipping or overlapping. */
+/* Translation-safe navigation. Longer localized labels may wrap naturally;
+   never force them into English-sized, clipped controls. */
 html.ia-translated #ia-ai-note {
   position: fixed;
   top: 0;
@@ -3239,7 +3239,7 @@ html.ia-translated .nav-links {
   flex: 1 1 360px;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px 5px;
+  gap: 4px 6px;
   overflow: visible;
 }
 html.ia-translated .nav-link {
@@ -3248,16 +3248,19 @@ html.ia-translated .nav-link {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 34px;
+  min-height: 38px;
   max-height: none;
   height: auto;
-  padding: 6px 9px;
-  font-size: clamp(0.72rem, 0.78vw, 0.86rem);
-  line-height: 1.25;
+  padding: 7px 10px;
+  font-size: clamp(0.82rem, 0.9vw, 0.94rem);
+  line-height: 1.28;
+  font-weight: 600;
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: auto;
   text-align: center;
 }
 html.ia-translated .nav-actions {
@@ -3266,7 +3269,7 @@ html.ia-translated .nav-actions {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 7px;
   margin-left: 8px;
 }
 html.ia-translated .nav-cta {
@@ -3275,27 +3278,46 @@ html.ia-translated .nav-cta {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 34px;
+  min-height: 38px;
   max-height: none;
-  max-width: 170px;
+  max-width: 185px;
   height: auto;
-  padding: 6px 10px;
-  font-size: 0.68rem;
-  line-height: 1.25;
+  padding: 7px 11px;
+  font-size: 0.76rem;
+  line-height: 1.28;
+  font-weight: 700;
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   text-align: center;
 }
 @media (max-width: 1180px) and (min-width: 861px) {
   html.ia-translated .nav-inner { gap: 8px; }
   html.ia-translated .nav-links { flex-basis: 300px; }
   html.ia-translated .nav-link { padding-left: 7px; padding-right: 7px; }
-  html.ia-translated .nav-cta { max-width: 145px; }
+  html.ia-translated .nav-cta { max-width: 155px; }
 }
 @media (max-width: 860px) {
   html.ia-translated .navbar,
   html.ia-translated .navbar.is-scrolled { top: 18px; }
   html.ia-translated .nav-inner { min-height: var(--nav-h, 64px); }
+  html.ia-translated .mobile-menu {
+    top: calc(var(--nav-h, 64px) + env(safe-area-inset-top, 0px) + 18px);
+    max-height: calc(100vh - var(--nav-h, 64px) - 30px);
+    overflow-y: auto;
+  }
+  html.ia-translated .mobile-menu .nav-link {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    max-height: none;
+    padding: 12px 14px;
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: left;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
 }
