@@ -173,6 +173,9 @@ async function translate(env, lang, strings) {
     const err = new Error(message || ('Gemini API HTTP ' + upstream.status));
     err.status = upstream.status;
     err.retryAfter = upstream.headers.get('Retry-After') || null;
+    err.upstreamStatusText = data && data.error ? data.error.status || null : null;
+    err.upstreamDetails = data && data.error && Array.isArray(data.error.details)
+      ? data.error.details : null;
     throw err;
   }
 
@@ -353,7 +356,9 @@ export default {
       return json({
         error: {
           message: error && error.message ? error.message : 'Translation provider failed.',
-          upstreamStatus: upstreamStatus
+          upstreamStatus: upstreamStatus,
+          upstreamStatusText: error && error.upstreamStatusText ? error.upstreamStatusText : null,
+          upstreamDetails: error && error.upstreamDetails ? error.upstreamDetails : null
         }
       }, status, headers, status === 429 ? { 'Retry-After': error.retryAfter || '10' } : {});
     }
