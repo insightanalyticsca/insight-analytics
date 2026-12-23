@@ -155,28 +155,37 @@ async function translate(env, lang, strings) {
   const prepared = {};
   const jobs = [];
 
-  // Keep each HTML value together wherever possible. The previous approach
-  // translated every text node independently, depriving Russian (and other
-  // inflected languages) of sentence and phrase context.
   for (const key of Object.keys(strings)) {
-    const source = String(strings[key]);
-    const tags = [];
-    const protectedSource = source.replace(/<[^>]*>/g, function (tag) {
-      const marker = 'IAHTMLTAG' + tags.length + 'END';
-      tags.push(tag);
-      return marker;
-    });
-    const decoded = decodeHtmlEntities(protectedSource);
-    const chunks = splitUtf8Text(decoded, AI_MAX_BYTES);
-    const part = { type: 'contextual', chunks: new Array(chunks.length), tags: tags };
-    chunks.forEach(function (chunk, chunkIndex) {
-      if (!chunk.trim()) {
-        part.chunks[chunkIndex] = chunk;
-      } else {
-        jobs.push({ text: chunk, target: part.chunks, targetIndex: chunkIndex, tags: tags });
+    const tokens = String(strings[key]).split(/(<[^>]*>)/g);
+    prepared[key] = tokens.map(function (token) {
+      if (!token || /^<[^>]*>$/.test(token)) {
+        return { type: 'literal', value: token };
       }
+
+      const decoded = decodeHtmlEntities(token);
+      if (!decoded.trim()) {
+        return { type: 'literal', value: decoded };
+      }
+
+      const chunks = splitUtf8Text(decoded, AI_MAX_BYTES);
+      if (!chunks.length) {
+        return { type: 'literal', value: decoded };
+      }
+
+      const part = { type: 'translated', chunks: new Array(chunks.length) };
+      chunks.forEach(function (chunk, chunkIndex) {
+        if (!chunk.trim()) {
+          part.chunks[chunkIndex] = chunk;
+        } else {
+          jobs.push({
+            text: chunk,
+            target: part.chunks,
+            targetIndex: chunkIndex
+          });
+        }
+      });
+      return part;
     });
-    prepared[key] = part;
   }
 
   if (jobs.length && (!env.AI || typeof env.AI.run !== 'function')) {
@@ -198,61 +207,10 @@ async function translate(env, lang, strings) {
 
   const result = {};
   for (const key of Object.keys(prepared)) {
-    const part = prepared[key];
-    let translated = part.chunks.join('');
-
-    // Restore HTML only when every protected marker survived translation.
-    // If the model altered a marker, use a safe text-node fallback rather than
-    // risking broken markup or exposing placeholder text to visitors.
-    let markersValid = true;
-    for (let i = 0; i < part.tags.length; i++) {
-      const marker = 'IAHTMLTAG' + i + 'END';
-      if (translated.indexOf(marker) === -1) {
-        markersValid = false;
-        break;
-      }
-    }
-
-    if (markersValid) {
-      result[key] = translated.split(/(IAHTMLTAG\d+END)/g).map(function (segment) {
-        const match = segment.match(/^IAHTMLTAG(\d+)END$/);
-        return match ? (part.tags[Number(match[1])] || '') : escapeHtmlText(segment);
-      }).join('');
-    } else {
-      // Conservative fallback: preserve tags and translate text nodes
-      // separately if the model does not preserve our tag markers.
-      const tokens = String(strings[key]).split(/(<[^>]*>)/g);
-      const fallback = [];
-      for (const token of tokens) {
-        if (!token || /^<[^>]*>$/.test(token) || !token.trim()) {
-          fallback.push(token);
-        } else {
-          const response = await env.AI.run(AI_MODEL, {
-            text: decodeHtmlEntities(token),
-            source_lang: 'en',
-            target_lang: lang
-          });
-          const value = extractTranslatedText(response);
-          fallback.push(escapeHtmlText(value || decodeHtmlEntities(token)));
-        }
-      }
-      result[key] = fallback.join('');
-    }
-  }
-
-  // Small Russian terminology normalization layer. These are conservative,
-  // phrase-level equivalents; do not replace isolated words whose grammatical
-  // case or meaning depends on their sentence.
-  if (lang === 'ru') {
-    const terminology = [
-      [/\bбизнес аналитика\b/gi, 'бизнес-аналитика'],
-      [/\bмашинное обучение\b/gi, 'машинное обучение'],
-      [/\bконвейеры данных\b/gi, 'конвейеры данных'],
-      [/\bхранилище данных\b/gi, 'хранилище данных']
-    ];
-    for (const key of Object.keys(result)) {
-      for (const entry of terminology) result[key] = result[key].replace(entry[0], entry[1]);
-    }
+    result[key] = prepared[key].map(function (part) {
+      if (part.type === 'literal') return part.value;
+      return escapeHtmlText(part.chunks.join(''));
+    }).join('');
   }
 
   return {
@@ -354,7 +312,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v4/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v5/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
