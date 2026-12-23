@@ -117,6 +117,52 @@ function splitUtf8Text(value, maxBytes) {
   return chunks;
 }
 
+function validateTranslation(source, translated) {
+  const original = String(source || '').trim();
+  const output = String(translated || '').trim();
+  if (!output) throw new Error('Translation validation failed: empty output.');
+
+  // Long source strings need a proportionate completion budget. Reject outputs
+  // that are implausibly short or excessively expanded rather than caching them.
+  if (original.length >= 240 && output.length < Math.max(100, original.length * 0.35)) {
+    throw new Error('Translation validation failed: output appears truncated.');
+  }
+  if (original.length >= 180 && output.length > Math.max(700, original.length * 2.8)) {
+    throw new Error('Translation validation failed: output is implausibly long.');
+  }
+
+  // Detect model loops such as repeating "Azure Test Plans" many times.
+  // Only flag repeated 3–7 word phrases when the repetition is absent from
+  // the source, so legitimate repeated wording in the original is preserved.
+  const words = function (value) {
+    return value.toLocaleLowerCase().match(/[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*/gu) || [];
+  };
+  const sourceWords = words(original);
+  const outputWords = words(output);
+  const sourceCounts = new Map();
+  for (let size = 3; size <= 7; size++) {
+    for (let i = 0; i <= sourceWords.length - size; i++) {
+      const phrase = sourceWords.slice(i, i + size).join(' ');
+      sourceCounts.set(phrase, (sourceCounts.get(phrase) || 0) + 1);
+    }
+  }
+  for (let size = 3; size <= 7; size++) {
+    const counts = new Map();
+    for (let i = 0; i <= outputWords.length - size; i++) {
+      const phrase = outputWords.slice(i, i + size).join(' ');
+      if (phrase.length < 18) continue;
+      const count = (counts.get(phrase) || 0) + 1;
+      counts.set(phrase, count);
+      const sourceCount = sourceCounts.get(phrase) || 0;
+      if (count >= 6 && count - sourceCount >= 5 && count >= Math.max(6, sourceCount * 3)) {
+        throw new Error('Translation validation failed: repeated phrase loop detected.');
+      }
+    }
+  }
+
+  return output;
+}
+
 function extractTranslatedText(result) {
   if (typeof result === 'string') return result.trim();
   if (!result || typeof result !== 'object') return '';
@@ -271,12 +317,15 @@ async function translate(env, lang, strings) {
         { role: 'user', content: core }
       ],
       temperature: 0.2,
-      max_completion_tokens: 300
+      // Scale the output budget with source length. A fixed 300-token cap
+      // truncated long SEO/technology descriptions and could trigger model loops.
+      max_completion_tokens: Math.max(300, Math.min(1400, Math.ceil(core.length * 0.8)))
     });
-    const translatedText = extractTranslatedText(response);
-    if (!translatedText) {
+    const rawTranslatedText = extractTranslatedText(response);
+    if (!rawTranslatedText) {
       throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
     }
+    const translatedText = validateTranslation(core, rawTranslatedText);
     job.target[job.targetIndex] = leading + translatedText + trailing;
   });
 
@@ -506,7 +555,7 @@ export default {
       return b.toString(16).padStart(2, '0');
     }).join('');
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v9/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v10/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
