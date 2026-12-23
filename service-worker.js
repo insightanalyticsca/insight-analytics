@@ -9,7 +9,7 @@
  *    assets in the background and update the cache for next time.
  */
 
-const VERSION = 'v5.79.0-gemini-translation';
+const VERSION = 'v5.80.0-full-page-i18n';
 const STATIC_CACHE = `ia-static-${VERSION}`;
 const RUNTIME_CACHE = `ia-runtime-${VERSION}`;
 
@@ -20,12 +20,12 @@ const APP_SHELL = [
   './',
   './index.html',
   './404.html',
-  './css/styles.css?v=4.95.0',
+  './css/styles.css?v=4.96.0',
   './js/app.js?v=5.41.0-cv-fix',
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.94.0',
   './js/sw-register.js?v=5.0.0',
-  './js/i18n.js?v=1.5.0',
+  './js/i18n.js?v=1.6.0',
   './js/ai-search.js?v=3.1.0-fix-links',
   './data/groq-config.json',
   './manifest.json',
