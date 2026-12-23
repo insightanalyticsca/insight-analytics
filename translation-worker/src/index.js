@@ -166,7 +166,16 @@ async function runAiWithRetry(env, payload) {
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      return await env.AI.run(AI_MODEL, payload);
+      return await env.AI.run(AI_MODEL, {
+        ...payload,
+        // GLM-4.7-Flash defaults to chain-of-thought reasoning. Translation
+        // does not need it; disabling thinking prevents reasoning tokens from
+        // consuming the completion budget without producing visible text.
+        chat_template_kwargs: {
+          ...(payload.chat_template_kwargs || {}),
+          enable_thinking: false
+        }
+      });
     } catch (error) {
       lastError = error;
       if (attempt >= maxAttempts || !isTransientAiError(error)) throw error;
