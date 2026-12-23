@@ -214,7 +214,7 @@
 
 <p>An LLM-centric implementation sends the database schema, business definitions, conversation history, sample data, SQL instructions, and query results to an external model. It may make several API calls before returning an answer. Total token consumption: 3,000-8,000 tokens per query.</p>
 
-<p>Alternatively, a local semantic engine resolves the request into a structured representation: the intent is <code>year_over_year_comparison</code>, the measure is <code>payment_amount</code>, the dimensions filter for <code>customer_class = Residential</code> and <code>payment_method = Credit Card</code>, the period starts in April, the comparison is the previous year.</p>
+<p><span data-i18n="token.economics.semantic.1">Alternatively, a local semantic engine resolves the request into a structured representation: the intent is </span><code>year_over_year_comparison</code><span data-i18n="token.economics.semantic.2">, the measure is </span><code>payment_amount</code><span data-i18n="token.economics.semantic.3">, the dimensions filter for </span><code>customer_class = Residential</code><span data-i18n="token.economics.semantic.4"> and </span><code>payment_method = Credit Card</code><span data-i18n="token.economics.semantic.5">, the period starts in April, the comparison is the previous year.</span></p>
 
 <p>The registered business definitions determine the data source. The date resolver determines the comparison periods. The SQL engine calculates the values. The visualization template renders the chart. Total paid LLM tokens: <strong>zero</strong>.</p>
 
