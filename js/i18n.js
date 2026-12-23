@@ -201,7 +201,7 @@
 
       var container = null;
       try {
-        if (key === 'ia.translation.note') {
+        if (key === 'ia.translation.notice') {
           container = document.querySelector('header.navbar nav.nav-links') ||
             document.querySelector('header.navbar');
         } else {
@@ -294,8 +294,8 @@
     });
     // Reveal the disclosure only after its own translation has been applied.
     // A faster unrelated section must not expose an English disclosure line.
-    if (keys && keys.indexOf('ia.translation.note') !== -1 &&
-        typeof t['ia.translation.note'] === 'string' && t['ia.translation.note'].length) {
+    if (keys && keys.indexOf('ia.translation.notice') !== -1 &&
+        typeof t['ia.translation.notice'] === 'string' && t['ia.translation.notice'].length) {
       setAiNote(true);
     }
   }
@@ -751,6 +751,9 @@
     updateToggle(target);
     if (target !== 'en') setAiNote(true);
     if (target === 'en') {
+      // Keep the disclosure visible in English too, so visitors know that
+      // automatic IP-region detection and AI translation are available.
+      setAiNote(true);
       // Remove queued work for the previous language. Any request already in
       // flight may finish, but its result will not be applied to English.
       processApiQueue();
