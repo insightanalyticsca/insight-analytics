@@ -48,12 +48,10 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
-  var REQUEST_GAP_MS = 6000; // conservative per-browser pacing; Google's quota is shared project-wide
+  var MAX_CONCURRENT_API_REQUESTS = 3;
   var requestQueue = [];
-  var requestQueueRunning = false;
-  var requestQueueTimer = null;
-  var lastRequestStarted = 0;
-  var activeRequestController = null;
+  var activeApiRequests = 0;
+  var activeRequestControllers = [];
   var viewportSchedulePending = false;
 
   var SUPPORTED = [
@@ -127,11 +125,10 @@
     // English is the canonical fallback. Stop translation and discard queued
     // work as soon as the provider confirms that its quota has been exhausted.
     requestQueue.splice(0).forEach(function (item) { item.resolve({ __iaSkipped: true }); });
-    if (requestQueueTimer) { clearTimeout(requestQueueTimer); requestQueueTimer = null; }
-    if (activeRequestController) {
-      try { activeRequestController.abort(); } catch (e) {}
-      activeRequestController = null;
-    }
+    activeRequestControllers.slice().forEach(function (controller) {
+      try { controller.abort(); } catch (e) {}
+    });
+    activeRequestControllers = [];
     currentLang = 'en';
     restoreEnglish();
     try { document.documentElement.setAttribute('lang', 'en'); } catch (e) {}
@@ -413,11 +410,20 @@
     return groupViewportPriority(gi) !== null;
   }
 
-  function processApiQueue() {
-    if (requestQueueRunning || requestQueueTimer || !requestQueue.length) return;
+  function runQueuedApiRequest(next) {
+    activeApiRequests++;
+    Promise.resolve().then(next.work).then(function (value) {
+      next.resolve(value);
+    }, function () {
+      next.resolve(null);
+    }).then(function () {
+      activeApiRequests = Math.max(0, activeApiRequests - 1);
+      processApiQueue();
+    });
+  }
 
-    // Drop obsolete work before choosing the next request. This is how a
-    // PageDown/PageUp jump abandons queued translations for off-screen areas.
+  function processApiQueue() {
+    // Discard obsolete work after a language change or a viewport jump.
     for (var i = requestQueue.length - 1; i >= 0; i--) {
       var item = requestQueue[i];
       var allowed = true;
@@ -428,50 +434,35 @@
         item.resolve({ __iaSkipped: true });
       }
     }
-    if (!requestQueue.length) return;
 
-    var bestIndex = 0;
-    var bestPriority = Infinity;
-    requestQueue.forEach(function (item, index) {
-      var priority = Infinity;
-      try { priority = item.priority ? item.priority() : 0; }
-      catch (e) { priority = Infinity; }
-      if (!isFinite(priority)) priority = Infinity;
-      if (priority < bestPriority) {
-        bestPriority = priority;
-        bestIndex = index;
+    // Run the nearest visible sections concurrently. The previous Google-era
+    // six-second request gap is unnecessary with the Cloudflare AI backend.
+    while (activeApiRequests < MAX_CONCURRENT_API_REQUESTS && requestQueue.length) {
+      var bestIndex = 0;
+      var bestPriority = Infinity;
+      requestQueue.forEach(function (queuedItem, index) {
+        var priority = Infinity;
+        try { priority = queuedItem.priority ? queuedItem.priority() : 0; }
+        catch (e) { priority = Infinity; }
+        if (!isFinite(priority)) priority = Infinity;
+        if (priority < bestPriority) {
+          bestPriority = priority;
+          bestIndex = index;
+        }
+      });
+
+      var next = requestQueue.splice(bestIndex, 1)[0];
+      var stillAllowed = true;
+      try { stillAllowed = !next.shouldRun || next.shouldRun(); }
+      catch (e) { stillAllowed = false; }
+
+      if (!stillAllowed) {
+        next.resolve({ __iaSkipped: true });
+        continue;
       }
-    });
 
-    var wait = Math.max(0, REQUEST_GAP_MS - (Date.now() - lastRequestStarted));
-    if (wait > 0) {
-      requestQueueTimer = setTimeout(function () {
-        requestQueueTimer = null;
-        processApiQueue();
-      }, wait);
-      return;
+      runQueuedApiRequest(next);
     }
-
-    var next = requestQueue.splice(bestIndex, 1)[0];
-    var stillAllowed = true;
-    try { stillAllowed = !next.shouldRun || next.shouldRun(); }
-    catch (e) { stillAllowed = false; }
-    if (!stillAllowed) {
-      next.resolve({ __iaSkipped: true });
-      processApiQueue();
-      return;
-    }
-
-    requestQueueRunning = true;
-    lastRequestStarted = Date.now();
-    Promise.resolve().then(next.work).then(function (value) {
-      next.resolve(value);
-    }, function () {
-      next.resolve(null);
-    }).then(function () {
-      requestQueueRunning = false;
-      processApiQueue();
-    });
   }
 
   function enqueueApiRequest(work, shouldRun, priority) {
@@ -494,7 +485,9 @@
     function tryOnce() {
       return enqueueApiRequest(function () {
         var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        activeRequestController = controller;
+        if (controller && activeRequestControllers.indexOf(controller) === -1) {
+          activeRequestControllers.push(controller);
+        }
         return fetch(TRANSLATION_API + '/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -528,7 +521,10 @@
           lastError = e;
           return null;
         }).then(function (value) {
-          if (activeRequestController === controller) activeRequestController = null;
+          if (controller) {
+            var controllerIndex = activeRequestControllers.indexOf(controller);
+            if (controllerIndex >= 0) activeRequestControllers.splice(controllerIndex, 1);
+          }
           return value;
         });
       }, shouldRun, function () {
@@ -779,9 +775,11 @@
 
     // A slow request for the previously selected language must not block the
     // newly selected language. Abort the browser-side fetch immediately.
-    if (target !== currentLang && activeRequestController) {
-      try { activeRequestController.abort(); } catch (e) {}
-      activeRequestController = null;
+    if (target !== currentLang && activeRequestControllers.length) {
+      activeRequestControllers.slice().forEach(function (controller) {
+        try { controller.abort(); } catch (e) {}
+      });
+      activeRequestControllers = [];
     }
 
     restoreEnglish();
