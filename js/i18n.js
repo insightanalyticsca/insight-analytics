@@ -39,7 +39,7 @@
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
   var QUOTA_BLOCK_KEY = 'ia_translation_quota_blocked_until';
   var QUOTA_BLOCK_MS = 24 * 60 * 60 * 1000;
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v16_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v17_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -48,7 +48,7 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
-  var MAX_CONCURRENT_API_REQUESTS = 3;
+  var MAX_CONCURRENT_API_REQUESTS = 4;
   var requestQueue = [];
   var activeApiRequests = 0;
   var activeRequestControllers = [];
