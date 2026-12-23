@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.87.0-translation-recovery';
+  var EXPECTED_SW_VERSION = 'v5.88.0-schema-stable-i18n';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
