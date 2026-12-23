@@ -20,7 +20,19 @@ def inject(path: Path) -> bool:
     html = path.read_text(encoding="utf-8")
     original = html
 
-    if 'id="ia-ai-note"' not in html:
+    # Keep the Solutions Showcase presentation untouched. Its translation
+    # runtime is still appended below, after all page-owned scripts.
+    is_solutions_showcase = "solutions-showcase" in path.relative_to(SITE_ROOT).parts
+
+    if is_solutions_showcase:
+        html = re.sub(
+            r"\s*<div\b[^>]*id=["']ia-ai-note["'][^>]*>.*?</div\s*>",
+            "",
+            html,
+            count=1,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+    elif 'id="ia-ai-note"' not in html:
         body = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
         if body:
             html = html[:body.end()] + "\n\n" + NOTE + html[body.end():]
