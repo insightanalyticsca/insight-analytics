@@ -266,16 +266,7 @@ async function translate(env, lang, strings) {
       messages: [
         {
           role: 'system',
-          content: [
-            'You are a senior native-language translator and editor for a professional business intelligence, analytics, and data engineering consultancy.',
-            'Translate the source into fluent, natural, idiomatic ' + LANGUAGES[lang] + ' as a native professional writer would express it. Translate the meaning and intent, not the English word order or phrasing. Avoid literal calques, awkward machine-translation wording, and unnecessary English carry-over.',
-            'Use a clear, confident, polished B2B tone suitable for executives, business users, and technical professionals. Keep the wording concise and readable, especially for website headings, navigation, buttons, labels, and short UI text.',
-            'Preserve every fact, qualification, nuance, number, date, name, and relationship exactly. Do not summarize, embellish, explain, soften claims, add information, or omit anything.',
-            'Keep brand and product names unchanged, including Insight Analytics, Power BI, and Excel. Preserve standard technical names, acronyms, URLs, email addresses, code, and identifiers where translating them would be incorrect. Translate ordinary descriptive text around them.',
-            'Use established terminology from business intelligence, enterprise analytics, reporting, databases, and data engineering. Prefer the term a native professional would actually use in this context; do not force a glossary term when it sounds unnatural.',
-            'Use standard contemporary written ' + LANGUAGES[lang] + ' and natural local grammar, punctuation, capitalization, and word choice. Do not add quotation marks or commentary.',
-            'Return only the finished translation.'
-          ].join(' ')
+          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Preserve meaning and all details. Keep product names such as Power BI and Excel unchanged. Do not summarize, add explanations, or omit content. Return only the translation.'
         },
         { role: 'user', content: core }
       ],
