@@ -37,7 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v10_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v11_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -257,10 +257,15 @@
     }
   }
 
-  function setAiNoteUnavailable() {
+  function setAiNoteUnavailable(error) {
     var note = document.getElementById('ia-ai-note');
     if (!note || currentLang === 'en') return;
-    note.textContent = 'Automatic translation is temporarily unavailable. Please try again or select English.';
+    var status = error && (error.upstreamStatus || error.status);
+    var reason = error && error.detail ? String(error.detail) : '';
+    note.textContent = 'Automatic translation is unavailable' +
+      (status ? ' (Google API ' + status + ')' : '') +
+      '. English remains available; please try again later.';
+    if (reason) note.title = reason.slice(0, 240);
     setAiNote(true);
   }
 
@@ -593,7 +598,7 @@
         if (d && d.__iaError) {
           failed = true;
           if (d.__iaError.status) failedWithHttpStatus = true;
-          setAiNoteUnavailable();
+          setAiNoteUnavailable(d.__iaError);
           return;
         }
         if (!d || !d.translations || typeof d.translations !== 'object') {
