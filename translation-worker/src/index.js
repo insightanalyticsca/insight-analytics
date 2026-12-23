@@ -133,51 +133,86 @@ function extractTranslatedText(result) {
   return '';
 }
 
-async function translateText(env, lang, text) {
-  const decoded = decodeHtmlEntities(text);
-  const pieces = splitUtf8Text(decoded, AI_MAX_BYTES);
-  const translated = [];
+const AI_CONCURRENCY = 4;
 
-  for (const piece of pieces) {
-    if (!piece.trim()) {
-      translated.push(piece);
-      continue;
-    }
-    if (!env.AI || typeof env.AI.run !== 'function') {
-      throw new Error('Cloudflare Workers AI binding is not configured.');
-    }
+async function runWithConcurrency(items, concurrency, mapper) {
+  let nextIndex = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  if (!workerCount) return;
 
-    const result = await env.AI.run(AI_MODEL, {
-      text: piece,
-      source_lang: 'en',
-      target_lang: lang
-    });
-    const output = extractTranslatedText(result);
-    if (!output) {
-      throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
+  async function runOne() {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      await mapper(items[index], index);
     }
-    translated.push(output);
   }
 
-  return escapeHtmlText(translated.join(''));
+  await Promise.all(Array.from({ length: workerCount }, runOne));
 }
 
 async function translate(env, lang, strings) {
-  const result = {};
+  const prepared = {};
+  const jobs = [];
+
   for (const key of Object.keys(strings)) {
-    // Keep every original HTML tag and attribute exactly as supplied.
-    // Only text nodes are sent to the multilingual translation model.
     const tokens = String(strings[key]).split(/(<[^>]*>)/g);
-    const output = [];
-    for (const token of tokens) {
+    prepared[key] = tokens.map(function (token) {
       if (!token || /^<[^>]*>$/.test(token)) {
-        output.push(token);
-      } else {
-        output.push(await translateText(env, lang, token));
+        return { type: 'literal', value: token };
       }
-    }
-    result[key] = output.join('');
+
+      const decoded = decodeHtmlEntities(token);
+      if (!decoded.trim()) {
+        return { type: 'literal', value: decoded };
+      }
+
+      const chunks = splitUtf8Text(decoded, AI_MAX_BYTES);
+      if (!chunks.length) {
+        return { type: 'literal', value: decoded };
+      }
+
+      const part = { type: 'translated', chunks: new Array(chunks.length) };
+      chunks.forEach(function (chunk, chunkIndex) {
+        if (!chunk.trim()) {
+          part.chunks[chunkIndex] = chunk;
+        } else {
+          jobs.push({
+            text: chunk,
+            target: part.chunks,
+            targetIndex: chunkIndex
+          });
+        }
+      });
+      return part;
+    });
   }
+
+  if (jobs.length && (!env.AI || typeof env.AI.run !== 'function')) {
+    throw new Error('Cloudflare Workers AI binding is not configured.');
+  }
+
+  await runWithConcurrency(jobs, AI_CONCURRENCY, async function (job) {
+    const response = await env.AI.run(AI_MODEL, {
+      text: job.text,
+      source_lang: 'en',
+      target_lang: lang
+    });
+    const translatedText = extractTranslatedText(response);
+    if (!translatedText) {
+      throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
+    }
+    job.target[job.targetIndex] = translatedText;
+  });
+
+  const result = {};
+  for (const key of Object.keys(prepared)) {
+    result[key] = prepared[key].map(function (part) {
+      if (part.type === 'literal') return part.value;
+      return escapeHtmlText(part.chunks.join(''));
+    }).join('');
+  }
+
   return {
     translations: result,
     provider: 'Cloudflare Workers AI',
