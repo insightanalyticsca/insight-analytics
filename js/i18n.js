@@ -37,6 +37,8 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
+  var QUOTA_BLOCK_KEY = 'ia_translation_quota_blocked_until';
+  var QUOTA_BLOCK_MS = 24 * 60 * 60 * 1000;
   var TRANSLATION_CACHE_PREFIX = 'ia_translations_v12_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
@@ -110,6 +112,41 @@
         '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
     } catch (e) { /* private mode etc. — ignore */ }
   }
+
+  function quotaBlocked() {
+    try {
+      var until = Number(localStorage.getItem(QUOTA_BLOCK_KEY) || 0);
+      if (until > Date.now()) return true;
+      if (until) localStorage.removeItem(QUOTA_BLOCK_KEY);
+    } catch (e) {}
+    return false;
+  }
+
+  function hideNonEnglishLanguages() {
+    try { localStorage.setItem(QUOTA_BLOCK_KEY, String(Date.now() + QUOTA_BLOCK_MS)); } catch (e) {}
+    // English is the canonical fallback. Stop translation and discard queued
+    // work as soon as the provider confirms that its quota has been exhausted.
+    requestQueue.splice(0).forEach(function (item) { item.resolve({ __iaSkipped: true }); });
+    if (requestQueueTimer) { clearTimeout(requestQueueTimer); requestQueueTimer = null; }
+    if (activeRequestController) {
+      try { activeRequestController.abort(); } catch (e) {}
+      activeRequestController = null;
+    }
+    currentLang = 'en';
+    restoreEnglish();
+    try { document.documentElement.setAttribute('lang', 'en'); } catch (e) {}
+    var menu = document.querySelector('.ia-lang-menu');
+    if (menu) {
+      Array.prototype.forEach.call(menu.querySelectorAll('.ia-lang-item'), function (item) {
+        if (item.getAttribute('data-lang') !== 'en') item.remove();
+      });
+    }
+    updateToggle('en');
+  }
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === QUOTA_BLOCK_KEY && quotaBlocked()) hideNonEnglishLanguages();
+  });
 
   function ssGet(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
   function ssSet(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
@@ -263,7 +300,8 @@
     var status = error && (error.upstreamStatus || error.status);
     var reason = error && error.detail ? String(error.detail) : '';
     if (status === 429) {
-      note.textContent = 'Google is limiting translation requests (HTTP 429). Retrying with backoff; English remains available.';
+      hideNonEnglishLanguages();
+      note.textContent = 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.';
     } else {
       note.textContent = 'Automatic translation is unavailable' +
         (status ? ' (Google API ' + status + ')' : '') +
@@ -507,7 +545,8 @@
         if (shouldRun && !shouldRun()) return { __iaSkipped: true };
 
         var status = lastError && lastError.status;
-        var retryable = !status || status === 429 || status >= 500;
+        if (status === 429) hideNonEnglishLanguages();
+        var retryable = !status || (status !== 429 && status >= 500);
         if (retryable && attempt < BATCH_RETRIES) {
           var retryMs = 2500 * Math.pow(2, attempt);
           if (status === 429) {
@@ -788,7 +827,7 @@
     menu.className = 'ia-lang-menu';
     menu.setAttribute('role', 'menu');
     var items = '';
-    SUPPORTED.forEach(function (code) {
+    (quotaBlocked() ? ['en'] : SUPPORTED).forEach(function (code) {
       items += '<button class="ia-lang-item" role="menuitem" data-lang="' + code + '">' +
         '<span class="ia-lang-item-code">' + LANG_LABELS[code] + '</span>' +
         '<span class="ia-lang-item-name">' + LANG_NAMES[code] + '</span>' +
@@ -833,8 +872,15 @@
     buildToggle();
     buildGroups();
     bindViewportTranslationEvents();
+    if (quotaBlocked()) {
+      currentLang = 'en';
+      restoreEnglish();
+      try { document.documentElement.setAttribute('lang', 'en'); } catch (e) {}
+      updateToggle('en');
+      return;
+    }
     detectLocale().then(function (lang) {
-      if (lang && lang !== 'en') selectLang(lang, false);
+      if (!quotaBlocked() && lang && lang !== 'en') selectLang(lang, false);
     });
   }
 
