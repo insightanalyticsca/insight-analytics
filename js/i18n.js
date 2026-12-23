@@ -37,7 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v11_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v12_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -45,8 +45,8 @@
   while (PAGE_CACHE_SCOPE.length > 1 && PAGE_CACHE_SCOPE.charAt(PAGE_CACHE_SCOPE.length - 1) === '/') {
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
-  var BATCH_RETRIES = 3;            // retries per batch on 429/5xx/network
-  var REQUEST_GAP_MS = 4500; // keep below a common 15 RPM project tier; 429 Retry-After can extend this        // conservative per-project Gemini RPM pacing
+  var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
+  var REQUEST_GAP_MS = 6000; // conservative per-browser pacing; Google's quota is shared project-wide
   var requestQueue = [];
   var requestQueueRunning = false;
   var requestQueueTimer = null;
@@ -262,10 +262,15 @@
     if (!note || currentLang === 'en') return;
     var status = error && (error.upstreamStatus || error.status);
     var reason = error && error.detail ? String(error.detail) : '';
-    note.textContent = 'Automatic translation is unavailable' +
-      (status ? ' (Google API ' + status + ')' : '') +
-      '. English remains available; please try again later.';
-    if (reason) note.title = reason.slice(0, 240);
+    if (status === 429) {
+      note.textContent = 'Google is limiting translation requests (HTTP 429). Retrying with backoff; English remains available.';
+    } else {
+      note.textContent = 'Automatic translation is unavailable' +
+        (status ? ' (Google API ' + status + ')' : '') +
+        '. English remains available; please try again later.';
+    }
+    var details = error && error.upstreamDetails ? JSON.stringify(error.upstreamDetails) : '';
+    if (reason || details) note.title = (reason + (details ? ' | ' + details : '')).slice(0, 1200);
     setAiNote(true);
   }
 
@@ -468,6 +473,10 @@
                 ? body.error.message : null;
               httpError.upstreamStatus = body && body.error
                 ? body.error.upstreamStatus : null;
+              httpError.upstreamStatusText = body && body.error
+                ? body.error.upstreamStatusText : null;
+              httpError.upstreamDetails = body && body.error
+                ? body.error.upstreamDetails : null;
               throw httpError;
             });
           }
@@ -504,11 +513,14 @@
           if (status === 429) {
             var retryHeader = lastError && lastError.retryAfter;
             var retrySeconds = retryHeader ? Number(retryHeader) : NaN;
+            // Google may omit Retry-After on RESOURCE_EXHAUSTED. Use
+            // truncated exponential backoff with jitter rather than identical retries.
             retryMs = isFinite(retrySeconds) && retrySeconds > 0
               ? retrySeconds * 1000
-              : Math.max(10000, retryMs);
+              : Math.min(60000, 10000 * Math.pow(2, attempt));
+            retryMs = Math.min(120000, retryMs + Math.floor(Math.random() * Math.min(5000, retryMs * 0.2)));
           }
-          return new Promise(function (res) { setTimeout(res, Math.min(retryMs, 60000)); })
+          return new Promise(function (res) { setTimeout(res, Math.min(retryMs, 120000)); })
             .then(function () { return run(attempt + 1); });
         }
         console.warn('[IA i18n] Google translation request failed.', {
@@ -516,11 +528,16 @@
           group: gi,
           status: status || null,
           upstreamStatus: lastError ? lastError.upstreamStatus || null : null,
+          upstreamStatusText: lastError ? lastError.upstreamStatusText || null : null,
+          upstreamDetails: lastError ? lastError.upstreamDetails || null : null,
           detail: lastError ? lastError.detail || lastError.message : 'Unknown response error'
         });
         return {
           __iaError: {
             status: status || null,
+            upstreamStatus: lastError ? lastError.upstreamStatus || null : null,
+            upstreamStatusText: lastError ? lastError.upstreamStatusText || null : null,
+            upstreamDetails: lastError ? lastError.upstreamDetails || null : null,
             detail: lastError ? lastError.detail || lastError.message : 'Unknown response error'
           }
         };
