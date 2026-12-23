@@ -435,6 +435,14 @@
   function groupViewportPriority(gi) {
     var group = groups[gi];
     if (!group) return null;
+
+    // Article readers expect the complete story to translate, not just the
+    // hero/title currently on screen. Keep article-body groups eligible for
+    // background translation even while they are below the fold. Their high
+    // priority value lets visible navigation/hero content run first.
+    if (group.container && group.container.classList &&
+        group.container.classList.contains('article-body')) return 10000;
+
     var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
     if (!viewportHeight || !viewportWidth) return null;
