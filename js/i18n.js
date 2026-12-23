@@ -46,7 +46,7 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 3;            // retries per batch on 429/5xx/network
-  var REQUEST_GAP_MS = 4000;        // conservative per-project Gemini RPM pacing
+  var REQUEST_GAP_MS = 2500; // 24 RPM ceiling per browser; 429 Retry-After adapts downward        // conservative per-project Gemini RPM pacing
   var requestQueue = [];
   var requestQueueRunning = false;
   var requestQueueTimer = null;
