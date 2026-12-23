@@ -126,6 +126,7 @@ async function translate(env, lang, strings) {
     const message = data && data.error && data.error.message;
     const err = new Error(message || ('Gemini API HTTP ' + upstream.status));
     err.status = upstream.status;
+    err.retryAfter = upstream.headers.get('Retry-After') || null;
     throw err;
   }
 
