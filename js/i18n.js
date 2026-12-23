@@ -316,40 +316,79 @@
     if (lang === 'en') return Promise.resolve();
     loadTranslationCache(lang);
     if (doneGroups[lang] && doneGroups[lang][gi]) {
-      applyKeys(lang, groups[gi].keys); // memory / persistent-cache hit — instant
+      applyKeys(lang, groups[gi].keys);
       return Promise.resolve();
     }
     var groupKey = lang + ':' + gi;
     if (pendingGroups[groupKey]) return pendingGroups[groupKey];
+
     var payload = groupPayload(gi, lang);
-    if (!Object.keys(payload).length) {
+    var payloadKeys = Object.keys(payload);
+    if (!payloadKeys.length) {
       doneGroups[lang] = doneGroups[lang] || {};
       doneGroups[lang][gi] = true;
       applyKeys(lang, groups[gi].keys);
       return Promise.resolve();
     }
 
-    pendingGroups[groupKey] = fetchSection(lang, gi, payload).then(function (d) {
+    // A whole page section can contain dozens of strings. Sending it as one
+    // LLM request risks truncation or an invalid JSON response, leaving the
+    // entire section in English. Keep requests deliberately small and merge
+    // each valid response before applying the section as a whole.
+    var BATCH_SIZE = 8;
+    var merged = {};
+    var batches = [];
+    for (var i = 0; i < payloadKeys.length; i += BATCH_SIZE) {
+      var batch = {};
+      payloadKeys.slice(i, i + BATCH_SIZE).forEach(function (key) {
+        batch[key] = payload[key];
+      });
+      batches.push(batch);
+    }
+
+    var chain = Promise.resolve();
+    batches.forEach(function (batch, batchIndex) {
+      chain = chain.then(function () {
+        return fetchSection(lang, gi, batch).then(function (d) {
+          if (d && d.translations && typeof d.translations === 'object') {
+            Object.keys(d.translations).forEach(function (key) {
+              if (Object.prototype.hasOwnProperty.call(batch, key) &&
+                  typeof d.translations[key] === 'string' &&
+                  d.translations[key].trim()) {
+                merged[key] = d.translations[key];
+              }
+            });
+          }
+          // Gentle spacing prevents a large section from creating a burst of
+          // simultaneous calls against the translation Worker.
+          if (batchIndex < batches.length - 1) {
+            return new Promise(function (resolve) { setTimeout(resolve, 250); });
+          }
+        });
+      });
+    });
+
+    pendingGroups[groupKey] = chain.then(function () {
       delete pendingGroups[groupKey];
-      if (d && d.translations && currentLang === lang) {
-        translationsByLang[lang] = translationsByLang[lang] || {};
-        var t = d.translations;
-        Object.keys(t).forEach(function (k) { translationsByLang[lang][k] = t[k]; });
-        saveTranslationCache(lang);
-        doneGroups[lang] = doneGroups[lang] || {};
-        doneGroups[lang][gi] = true;
-        applyKeys(lang, groups[gi].keys);
-      } else if (d && d.translations) {
-        // Language changed mid-flight: keep the result in the memory map so
-        // switching back to this language is instant, but don't touch the DOM.
-        translationsByLang[lang] = translationsByLang[lang] || {};
-        var t = d.translations;
-        Object.keys(t).forEach(function (k) { translationsByLang[lang][k] = t[k]; });
-        saveTranslationCache(lang);
+      translationsByLang[lang] = translationsByLang[lang] || {};
+      Object.keys(merged).forEach(function (key) {
+        translationsByLang[lang][key] = merged[key];
+      });
+      if (Object.keys(merged).length) saveTranslationCache(lang);
+
+      // Mark complete only when every requested key came back. Missing keys
+      // remain eligible for a later retry rather than being silently skipped.
+      var complete = payloadKeys.every(function (key) {
+        return typeof merged[key] === 'string' && merged[key].length > 0;
+      });
+      if (complete) {
         doneGroups[lang] = doneGroups[lang] || {};
         doneGroups[lang][gi] = true;
       }
-      // total failure: section stays English (user can re-select language)
+      if (currentLang === lang) applyKeys(lang, groups[gi].keys);
+    }).catch(function () {
+      delete pendingGroups[groupKey];
+      if (currentLang === lang) applyKeys(lang, groups[gi].keys);
     });
     return pendingGroups[groupKey];
   }
