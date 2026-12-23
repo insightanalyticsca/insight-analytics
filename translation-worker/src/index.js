@@ -188,7 +188,7 @@ function extractTranslatedText(result) {
 // Keep provider pressure moderate. Large page translations can contain many
 // independent text nodes; too much parallelism can trigger transient AI gateway
 // failures even when the account has remaining daily allowance.
-const AI_CONCURRENCY = 4;
+const AI_CONCURRENCY = 2;
 
 function wait(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
