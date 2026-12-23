@@ -1,5 +1,5 @@
 /**
- * Insight Analytics — runtime i18n, section-lazy (translate on scroll).
+ * Insight Analytics — runtime i18n, full-page background translation.
  *
  * No stored language versions exist anywhere: the English DOM is the single
  * source of truth. Tagged elements ([data-i18n] for innerHTML,
@@ -13,11 +13,10 @@
  *   3. navigator.languages
  *
  * English renders first — the page is never blank or blocked. Translation
- * is LAZY PER SECTION: sections visible on first paint (navbar, hero) are
- * translated immediately; every other section is translated the moment it
- * scrolls into view (IntersectionObserver, 400px lookahead, once). This
- * spreads the LLM calls across the visit — no burst, no rate-limit (429)
- * storms — and each section's strings are a small request (~1-60 keys).
+ * translates the ENTIRE PAGE after language selection. English renders first;
+ * every section is then translated in the background with bounded concurrency.
+ * Scrolling never triggers translation requests or leaves newly reached
+ * sections waiting for the user. Each section is split into small requests.
  * Results are applied to every element sharing the key (desktop nav and
  * mobile menu update together), merged into a per-language memory map, and
  * re-applying a language later is instant for already-translated sections.
@@ -45,10 +44,7 @@
   while (PAGE_CACHE_SCOPE.length > 1 && PAGE_CACHE_SCOPE.charAt(PAGE_CACHE_SCOPE.length - 1) === '/') {
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
-  var LOOKAHEAD_PX = 400;           // translate a section this far before it's on screen
   var BATCH_RETRIES = 2;            // retries per batch on 429/5xx/network
-  var REQUEST_GAP_MS = 800;        // serialize calls to respect free-tier quotas
-  var translationQueue = Promise.resolve();
 
   var SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'ru'];
   var LANG_LABELS = { en: 'EN', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', ru: 'RU' };
@@ -76,7 +72,6 @@
   // elements carrying the key (e.g. desktop nav + mobile menu together).
   var groups = [];             // { id, container, keys: [key…] }
   var keyGroup = {};           // key -> group index
-  var observer = null;
 
   /* ── storage helpers ────────────────────────────────────────────── */
 
@@ -273,7 +268,7 @@
     setAiNote(false);
   }
 
-  /* ── per-section translation (lazy, retried) ───────────────────────── */
+  /* ── section translation batches (retried) ─────────────────────────── */
 
   function groupPayload(gi, lang) {
     var payload = {};
@@ -336,17 +331,6 @@
     return run(0);
   }
 
-  // The translation Worker uses Gemini Flash-Lite. Queue section
-  // requests globally so viewport groups cannot trigger a simultaneous burst.
-  function enqueueSection(lang, gi, payload) {
-    var request = translationQueue.then(function () {
-      return fetchSection(lang, gi, payload);
-    });
-    translationQueue = request.catch(function () { return null; }).then(function () {
-      return new Promise(function (resolve) { setTimeout(resolve, REQUEST_GAP_MS); });
-    });
-    return request;
-  }
 
   function ensureGroup(gi) {
     var lang = currentLang;
@@ -386,7 +370,7 @@
     var chain = Promise.resolve();
     batches.forEach(function (batch, batchIndex) {
       chain = chain.then(function () {
-        return enqueueSection(lang, gi, batch).then(function (d) {
+        return fetchSection(lang, gi, batch).then(function (d) {
           if (d && d.translations && typeof d.translations === 'object') {
             Object.keys(d.translations).forEach(function (key) {
               if (Object.prototype.hasOwnProperty.call(batch, key) &&
@@ -443,67 +427,37 @@
     return pendingGroups[groupKey];
   }
 
-  /* ── language selection ───────────────────────────────────────────── */
+  /* ── language selection: translate the full page in the background ── */
 
-  function ensureVisibleGroups() {
-    // Translate every group currently in (or near) the viewport — for boot
-    // and for explicit language switches. The IntersectionObserver handles
-    // everything that scrolls in later.
-    var vh = window.innerHeight || 800;
-    groups.forEach(function (g, gi) {
-      var c = g.container;
-      if (!c) return;
-      var r = c.getBoundingClientRect();
-      if (r.bottom > -LOOKAHEAD_PX && r.top < vh + LOOKAHEAD_PX) {
-        ensureGroup(gi);
+  function ensureAllGroups() {
+    var lang = currentLang;
+    if (lang === 'en') return Promise.resolve();
+    var next = 0;
+    var workers = [];
+    function runWorker() {
+      function nextGroup() {
+        if (currentLang !== lang || next >= groups.length) return Promise.resolve();
+        return ensureGroup(next++).then(nextGroup);
       }
-    });
-    // Groups with no container (root-level strays): translate now.
-    groups.forEach(function (g, gi) {
-      if (!g.container) ensureGroup(gi);
-    });
+      return nextGroup();
+    }
+    // Bounded concurrency: three section pipelines, each with sequential
+    // 8-key batches. No translation is deferred until the user scrolls.
+    for (var i = 0; i < Math.min(3, groups.length); i++) workers.push(runWorker());
+    return Promise.all(workers);
   }
 
   function selectLang(lang, viaUser) {
     var target = normalize(lang) || 'en';
     if (viaUser) setCookie(LOCALE_COOKIE, target, LOCALE_COOKIE_DAYS);
-    // Reset the DOM to pristine English, then translate what's visible in
-    // the target language (cached sections re-apply instantly).
     restoreEnglish();
     currentLang = target;
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
     updateToggle(target);
     if (target === 'en') return Promise.resolve('en');
-    ensureVisibleGroups();
-    return Promise.resolve(target);
+    return ensureAllGroups().then(function () { return target; });
   }
 
-  /* ── scroll observer ──────────────────────────────────────────────── */
-
-  function buildObserver() {
-    if (!('IntersectionObserver' in window)) return;
-    observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var gi = entry.target.__iaGroup;
-        if (typeof gi === 'number') {
-          // Keep observing until every key in this section has a valid
-          // translation. Failed/partial responses are retried by ensureGroup.
-          ensureGroup(gi).then(function () {
-            if (doneGroups[currentLang] && doneGroups[currentLang][gi]) {
-              observer.unobserve(entry.target);
-            }
-          });
-        }
-      });
-    }, { rootMargin: LOOKAHEAD_PX + 'px 0px ' + LOOKAHEAD_PX + 'px 0px', threshold: 0.01 });
-    groups.forEach(function (g, gi) {
-      if (g.container) {
-        g.container.__iaGroup = gi;
-        observer.observe(g.container);
-      }
-    });
-  }
 
   /* ── language toggle UI ──────────────────────────────────────────── */
 
@@ -576,7 +530,6 @@
   function init() {
     buildToggle();
     buildGroups();
-    buildObserver();
     detectLocale().then(function (lang) {
       if (lang && lang !== 'en') selectLang(lang, false);
     });
