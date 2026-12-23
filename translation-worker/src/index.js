@@ -178,6 +178,56 @@ function validateTranslation(source, translated) {
   return output;
 }
 
+function validateNoResidualEnglish(source, translated) {
+  const clean = function (value) {
+    return String(value || '').replace(/ZXQIA_TAG_\d{4}_QXZ/g, ' ')
+      .normalize('NFKC').toLocaleLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+  };
+  const sourceText = clean(source);
+  const outputText = clean(translated);
+  if (!sourceText || !outputText) return translated;
+
+  // Catch short interface labels often left in English inside translated HTML.
+  const residualLabels = [
+    /\btoday\s*:/i, /\btarget\s*:/i, /\bwhat\s+ia\s+does\s*:/i,
+    /\bthe\s+pain\s*:/i, /\bthe\s+outcome\s*:/i, /\bconcept\b/i
+  ];
+  residualLabels.forEach(function (pattern) {
+    const match = String(source || '').match(pattern);
+    if (match && pattern.test(String(translated || ''))) {
+      throw new Error('Translation validation failed: untranslated English label "' + match[0] + '".');
+    }
+  });
+
+  // Catch copied English phrases while allowing isolated technical terms,
+  // acronyms, and product names such as Power BI and Excel.
+  const functionWords = new Set([
+    'a','an','and','are','as','at','before','by','can','does','for','from',
+    'how','in','into','is','it','its','more','not','of','on','or','our',
+    'over','that','the','their','them','then','there','these','this','those',
+    'to','under','was','were','what','when','where','which','who','with',
+    'without','you','your'
+  ]);
+  const sourceWords = sourceText.split(' ');
+  const outputWords = outputText.split(' ');
+  for (let size = 4; size <= Math.min(10, sourceWords.length); size++) {
+    for (let i = 0; i <= sourceWords.length - size; i++) {
+      const phrase = sourceWords.slice(i, i + size);
+      let functionCount = 0;
+      phrase.forEach(function (word) { if (functionWords.has(word)) functionCount++; });
+      if (functionCount < 2) continue;
+      const phraseText = phrase.join(' ');
+      for (let j = 0; j <= outputWords.length - size; j++) {
+        if (outputWords.slice(j, j + size).join(' ') === phraseText) {
+          throw new Error('Translation validation failed: English phrase remains untranslated ("' + phraseText + '").');
+        }
+      }
+    }
+  }
+  return translated;
+}
+
 function extractTranslatedText(result) {
   if (typeof result === 'string') return result.trim();
   if (!result || typeof result !== 'object') return '';
@@ -363,7 +413,7 @@ async function translate(env, lang, strings) {
       messages: [
         {
           role: 'system',
-          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Preserve meaning and all details. Keep product names such as Power BI and Excel unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' + markupInstruction
+          content: 'Translate into natural, idiomatic professional ' + LANGUAGES[lang] + ' for a business intelligence and data engineering consultancy. Translate EVERY human-readable phrase, including short labels, headings, button text, and text enclosed by HTML markers. Do not leave English interface labels or sentence fragments in the output. Preserve meaning and all details. Keep only proper names, product names such as Power BI and Excel, and standard acronyms unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' + markupInstruction
         },
         { role: 'user', content: core }
       ],
@@ -376,7 +426,7 @@ async function translate(env, lang, strings) {
       throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
     }
 
-    const translatedText = validateTranslation(core, rawTranslatedText);
+    const translatedText = validateNoResidualEnglish(core, validateTranslation(core, rawTranslatedText));
 
     if (job.mode === 'protected') {
       const markers = job.tags.map(function (tag) { return tag.marker; });
