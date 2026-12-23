@@ -191,11 +191,14 @@
       '.nav-links .nav-link',
       '.mobile-menu .nav-link',
       '.nav-actions .nav-cta',
+      // Insights index pages use <main>; standalone generated articles use
+      // article-hero/article-body sections directly under <body>.
       'main h1, main h2, main h3, main h4, main p, main li, main blockquote, main table caption, main table th, main table td, main figcaption, main dt, main dd',
-      'main .article-eyebrow, main .article-source-label, main .article-back, main .article-meta, main .article-series',
-      'main .insights-head .eyebrow',
-      'main .featured-badge, main .featured-eyebrow, main .featured-takeaways span',
-      'main .card-eyebrow, main .card-meta, main .featured-meta',
+      'section h1, section h2, section h3, section h4, section p, section li, section blockquote, section table caption, section table th, section table td, section figcaption, section dt, section dd',
+      '.article-eyebrow, .article-source-label, .article-back, .article-meta',
+      '.insights-head .eyebrow',
+      '.featured-badge, .featured-eyebrow, .featured-takeaways span',
+      '.card-eyebrow, .card-meta, .featured-meta',
       'footer a'
     ];
 
