@@ -37,7 +37,7 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v9_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v10_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -46,7 +46,7 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 3;            // retries per batch on 429/5xx/network
-  var REQUEST_GAP_MS = 2500; // 24 RPM ceiling per browser; 429 Retry-After adapts downward        // conservative per-project Gemini RPM pacing
+  var REQUEST_GAP_MS = 4500; // keep below a common 15 RPM project tier; 429 Retry-After can extend this        // conservative per-project Gemini RPM pacing
   var requestQueue = [];
   var requestQueueRunning = false;
   var requestQueueTimer = null;
@@ -201,7 +201,14 @@
       if (key in keyGroup) return; // already owned by an earlier group
 
       var container = null;
-      try { container = el.closest ? el.closest(CONTAINER_SEL) : null; } catch (e) { container = null; }
+      try {
+        if (key === 'ia.translation.note') {
+          container = document.querySelector('header.navbar nav.nav-links') ||
+            document.querySelector('header.navbar');
+        } else {
+          container = el.closest ? el.closest(CONTAINER_SEL) : null;
+        }
+      } catch (e) { container = null; }
       var idx = containers.indexOf(container);
       if (idx === -1) {
         containers.push(container);
@@ -248,6 +255,13 @@
       note.setAttribute('hidden', '');
       document.documentElement.classList.remove('ia-translated');
     }
+  }
+
+  function setAiNoteUnavailable() {
+    var note = document.getElementById('ia-ai-note');
+    if (!note || currentLang === 'en') return;
+    note.textContent = 'Automatic translation is temporarily unavailable. Please try again or select English.';
+    setAiNote(true);
   }
 
   function applyKeys(lang, keys) {
@@ -499,7 +513,12 @@
           upstreamStatus: lastError ? lastError.upstreamStatus || null : null,
           detail: lastError ? lastError.detail || lastError.message : 'Unknown response error'
         });
-        return null;
+        return {
+          __iaError: {
+            status: status || null,
+            detail: lastError ? lastError.detail || lastError.message : 'Unknown response error'
+          }
+        };
       });
     }
     return run(0);
@@ -534,8 +553,8 @@
     }
 
     // Keep each section's requests small enough for reliable JSON responses.
-    var BATCH_SIZE = 12;
-    var MAX_BATCH_CHARS = 12000;
+    var BATCH_SIZE = 16;
+    var MAX_BATCH_CHARS = 15000;
     var batches = [];
     var batch = {};
     var batchChars = 0;
@@ -556,6 +575,7 @@
     var merged = {};
     var stoppedBecauseOffscreen = false;
     var failed = false;
+    var failedWithHttpStatus = false;
 
     function processBatch(batchIndex) {
       if (batchIndex >= batches.length) return Promise.resolve();
@@ -568,6 +588,12 @@
       return fetchSection(lang, gi, currentBatch, shouldContinue).then(function (d) {
         if (d && d.__iaSkipped) {
           stoppedBecauseOffscreen = true;
+          return;
+        }
+        if (d && d.__iaError) {
+          failed = true;
+          if (d.__iaError.status) failedWithHttpStatus = true;
+          setAiNoteUnavailable();
           return;
         }
         if (!d || !d.translations || typeof d.translations !== 'object') {
@@ -617,12 +643,14 @@
             if (currentLang === lang && isGroupVisible(gi)) ensureGroup(gi);
           }, 2500 * groupRetryCounts[groupKey]);
         }
-      } else if (failed && shouldContinue()) {
+      } else if (failed && !failedWithHttpStatus && shouldContinue()) {
+        // fetchSection already handles transient HTTP errors and Retry-After.
+        // Do not restart a failed HTTP request on a tight section-level loop.
         groupRetryCounts[groupKey] = (groupRetryCounts[groupKey] || 0) + 1;
-        if (groupRetryCounts[groupKey] <= 3) {
+        if (groupRetryCounts[groupKey] <= 2) {
           setTimeout(function () {
             if (currentLang === lang && isGroupVisible(gi)) ensureGroup(gi);
-          }, 2500 * groupRetryCounts[groupKey]);
+          }, 5000 * groupRetryCounts[groupKey]);
         }
       }
 
@@ -699,6 +727,7 @@
     currentLang = target;
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
     updateToggle(target);
+    if (target !== 'en') setAiNote(true);
     if (target === 'en') {
       // Remove queued work for the previous language. Any request already in
       // flight may finish, but its result will not be applied to English.
