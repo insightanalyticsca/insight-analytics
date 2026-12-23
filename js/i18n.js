@@ -250,7 +250,7 @@
       if (el.closest && el.closest('svg, script, style, template, noscript, pre, code, [aria-hidden="true"], [hidden], [role="img"]')) return;
 
       var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\\d\\s.,:/%+$€£¥-]+$/.test(text)) return;
+      if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
 
       // Identical labels share a translation key (desktop/mobile navigation
       // and repeated card labels); differing markup structures remain separate.
@@ -294,8 +294,9 @@
       if (el.hasAttribute('data-i18n-ph') && !el.hasAttribute('data-i18n-ph-original')) {
         el.setAttribute('data-i18n-ph-original', el.getAttribute('placeholder') || '');
       }
-      if (key in keyGroup) return; // already owned by an earlier group
-
+      // The same visible label can occur in several distant sections. Keep
+      // the key in every owning group; otherwise the first off-screen copy
+      // can prevent a later visible copy from ever being scheduled.
       var container = null;
       try {
         if (key === 'ia.translation.notice') {
@@ -311,8 +312,8 @@
         idx = containers.length - 1;
         groups.push({ id: (container && (container.id || container.tagName.toLowerCase())) || 'root' + idx, container: container, keys: [] });
       }
-      keyGroup[key] = idx;
-      groups[idx].keys.push(key);
+      if (!(key in keyGroup)) keyGroup[key] = idx; // retain first occurrence for diagnostics
+      if (groups[idx].keys.indexOf(key) === -1) groups[idx].keys.push(key);
     });
   }
 
