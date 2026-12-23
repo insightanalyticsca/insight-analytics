@@ -14,7 +14,7 @@
   'use strict';
   if (!('serviceWorker' in navigator)) return;
 
-  var EXPECTED_SW_VERSION = 'v5.78.0-groq-i18n-refresh';
+  var EXPECTED_SW_VERSION = 'v5.79.0-gemini-translation';
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
