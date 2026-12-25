@@ -6,6 +6,17 @@ const MAX_TOTAL_CHARS = 30000;
 const TRANSLATION_CACHE_TTL = 60 * 60 * 24 * 30;
 const inFlightTranslations = new Map();
 
+// Designated definitions that must survive translation verbatim — product
+// names, formats, and standard acronyms the site treats as protected terms
+// ("Power BI" etc.). Matching is case-sensitive so only the canonical brand
+// spelling is masked; extend this list as new terms appear on the site.
+const PROTECTED_TERMS = Object.freeze([
+  'Power BI', 'Power Query', 'Power Automate', 'Microsoft Fabric',
+  'Excel', 'Azure', 'Tableau', 'Looker', 'Snowflake', 'Databricks',
+  'DAX', 'SQL', 'ETL', 'API', 'KPI', 'JSON', 'CSV', 'PDF',
+  'Groq', 'Cloudflare', 'GitHub'
+]);
+
 const LANGUAGES = Object.freeze({
   es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ru: 'Russian',
   zh: 'Simplified Chinese', vi: 'Vietnamese', ja: 'Japanese', ko: 'Korean',
@@ -80,6 +91,49 @@ function countryLanguage(country) {
 
 const AI_MAX_BYTES = 1800;
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function countOccurrences(haystack, needle) {
+  return String(haystack || '').split(needle).length - 1;
+}
+
+// Replace every protected term with a numbered marker the model is told to
+// copy verbatim. Non-breaking spaces are folded to regular spaces first so
+// "Power&nbsp;BI" is still recognized as the term.
+function maskProtectedTerms(text) {
+  let masked = String(text || '').replace(/\u00a0/g, ' ');
+  const terms = [];
+  for (const term of PROTECTED_TERMS) {
+    masked = masked.replace(new RegExp(escapeRegExp(term), 'g'), function () {
+      const marker = 'ZXQIA_TERM_' + String(terms.length).padStart(4, '0') + '_QXZ';
+      terms.push({ marker: marker, term: term });
+      return marker;
+    });
+  }
+  return { masked: masked, terms: terms };
+}
+
+// Restore the original wording after validation. Every marker must appear
+// exactly once — a dropped, duplicated, or altered marker means the model
+// mangled a protected term, so the element fails and the browser retries it.
+function restoreProtectedTerms(text, terms) {
+  let restored = String(text || '');
+  for (const item of terms) {
+    const hits = countOccurrences(restored, item.marker);
+    if (hits !== 1) {
+      throw new Error('Translation validation failed: protected term marker ' +
+        item.marker + ' appeared ' + hits + ' times; expected exactly once.');
+    }
+    restored = restored.split(item.marker).join(item.term);
+  }
+  if (/ZXQIA_TERM_\d{4}_QXZ/.test(restored)) {
+    throw new Error('Translation validation failed: an unknown protected term marker remains in the output.');
+  }
+  return restored;
+}
+
 function decodeHtmlEntities(value) {
   return String(value)
     .replace(/&nbsp;/gi, '\u00a0')
@@ -125,9 +179,13 @@ function validateTranslation(source, translated) {
   // A successful model response must actually translate the source. Returning
   // the original text unchanged is not a valid translation and must not be
   // cached or shown as a successful result for a non-English target locale.
+  // Protected HTML and term markers are stripped first: a short heading that
+  // is entirely a protected term (e.g. just "Power BI") normalizes to an empty
+  // string on both sides and skips the unchanged check instead of failing.
   const normalizeForComparison = function (value) {
     return String(value || '')
       .replace(/ZXQIA_TAG_\d{4}_QXZ/g, '')
+      .replace(/ZXQIA_TERM_\d{4}_QXZ/g, '')
       .normalize('NFKC')
       .toLocaleLowerCase()
       .replace(/[\s\p{P}\p{S}]+/gu, '');
@@ -181,6 +239,7 @@ function validateTranslation(source, translated) {
 function validateNoResidualEnglish(source, translated) {
   const clean = function (value) {
     return String(value || '').replace(/ZXQIA_TAG_\d{4}_QXZ/g, ' ')
+      .replace(/ZXQIA_TERM_\d{4}_QXZ/g, ' ')
       .normalize('NFKC').toLocaleLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
   };
@@ -348,14 +407,24 @@ async function translate(env, lang, strings) {
       continue;
     }
 
-    if (new TextEncoder().encode(protectedSource).length <= AI_MAX_BYTES) {
+    // Mask protected terms before the size check so marker overhead is
+    // accounted for and every fitting element goes through the protected path.
+    const wholeMask = maskProtectedTerms(protectedSource);
+
+    if (new TextEncoder().encode(wholeMask.masked).length <= AI_MAX_BYTES) {
       prepared[key] = {
         mode: 'protected',
-        source: protectedSource,
+        source: wholeMask.masked,
         tags: tagMap,
         translated: ''
       };
-      jobs.push({ mode: 'protected', key: key, text: protectedSource, tags: tagMap });
+      jobs.push({
+        mode: 'protected',
+        key: key,
+        text: wholeMask.masked,
+        tags: tagMap,
+        terms: wholeMask.terms
+      });
       continue;
     }
 
@@ -373,10 +442,12 @@ async function translate(env, lang, strings) {
         if (!chunk.trim()) {
           part.chunks[chunkIndex] = chunk;
         } else {
+          const chunkMask = maskProtectedTerms(chunk);
           jobs.push({
             mode: 'fragment',
             key: key,
-            text: chunk,
+            text: chunkMask.masked,
+            terms: chunkMask.terms,
             target: part.chunks,
             targetIndex: chunkIndex
           });
@@ -405,8 +476,9 @@ async function translate(env, lang, strings) {
       return;
     }
 
-    const markupInstruction = job.mode === 'protected' && job.tags.length
-      ? ' The source contains protected HTML markers such as ZXQIA_TAG_0000_QXZ. Copy every marker exactly once and in the same order. They represent HTML tags and links; do not translate, edit, duplicate, remove, or move them.'
+    const markupInstruction = ((job.mode === 'protected' && job.tags.length) ||
+        (job.terms && job.terms.length))
+      ? ' The source contains protected markers such as ZXQIA_TAG_0000_QXZ or ZXQIA_TERM_0000_QXZ. Copy every marker exactly once and in the same order. They represent HTML tags, links, or protected product names; do not translate, edit, duplicate, remove, or move them.'
       : '';
 
     const baseSystemPrompt =
@@ -470,6 +542,10 @@ async function translate(env, lang, strings) {
 
     if (validationError || !translatedText) {
       throw validationError || new Error('Translation validation failed: no complete translation was produced.');
+    }
+
+    if (job.terms && job.terms.length) {
+      translatedText = restoreProtectedTerms(translatedText, job.terms);
     }
 
     if (job.mode === 'protected') {
