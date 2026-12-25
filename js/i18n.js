@@ -632,9 +632,11 @@
     var group = groups[gi];
     if (!group) return null;
 
-    // Process the expanded viewport in reading order: top buffer first,
-    // then the visible viewport, then the lower buffer. Use actual visible
-    // text bounds rather than section bounds so nested scrollers are respected.
+    // Use the element's real viewport position for ordering, while using
+    // getVisibleRect only to decide whether it belongs to the expanded
+    // viewport. This keeps the full main viewport in the queue and orders
+    // all eligible text from the upper buffer through the screen to the
+    // lower buffer without collapsing clipped elements onto a buffer edge.
     var firstTop = Infinity;
 
     group.keys.forEach(function (key) {
@@ -643,8 +645,9 @@
       try { elements = document.querySelectorAll(selector); }
       catch (e) { return; }
       Array.prototype.forEach.call(elements, function (el) {
-        var rect = getVisibleRect(el);
-        if (!rect) return;
+        if (!getVisibleRect(el)) return;
+        var rect = el.getBoundingClientRect();
+        if (!rect || rect.bottom <= rect.top) return;
         firstTop = Math.min(firstTop, rect.top);
       });
     });
