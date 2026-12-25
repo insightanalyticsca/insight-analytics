@@ -1656,4 +1656,10 @@
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://insight-analytics.ca/insights/made4net-rethinks-the-warehouse-management-system-can-better-ux-and-ai-unlock-the-next-wave-of-warehouse-productivity</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
