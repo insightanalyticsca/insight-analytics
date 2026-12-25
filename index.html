@@ -1931,6 +1931,13 @@
           cur.reloads++;
           cur.lastTs = v.ts;
           cur.lastLabel = v.tsLabel;
+          // Acquisition override (2026-12-25): v.referrer is non-empty ONLY
+          // for external sources (the worker stores '' for direct/internal).
+          // Iteration is newest→oldest, so the last assignment ends up being
+          // the OLDEST external referrer = the session's true entry source.
+          // Without this, an internal return to the same page within 5 min
+          // would mask "came from google.com" as (internal).
+          if (v.referrer) { cur.referrer = v.referrer; cur.refKind = v.refKind || 'external'; }
         } else {
           if (cur) sessions.push(cur);
           cur = { ts: v.ts, tsLabel: v.tsLabel, ip: v.ip, loc: v.loc, ipType: v.ipType, realLabel: v.realLabel, realScore: v.realScore, realReason: v.realReason, page: v.page, client: v.client, referrer: v.referrer, refKind: v.refKind, reloads: 1, lastTs: v.ts, lastLabel: v.tsLabel };
