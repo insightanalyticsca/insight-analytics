@@ -419,25 +419,30 @@ async function translate(env, lang, strings) {
     let translatedText = '';
     let validationError = null;
 
-    // A single model response can occasionally leave a clause in English.
-    // Previously that caused this key to be silently omitted from the response,
-    // so the browser kept showing the original English paragraph. Make one
-    // targeted correction pass before treating the element as a failed job.
-    for (let translationAttempt = 0; translationAttempt < 2; translationAttempt++) {
+    // Short headings and labels are disproportionately likely to be left in
+    // English by the model. Retry rejected elements independently so one
+    // stubborn heading cannot remain untranslated while its surrounding copy
+    // succeeds. Keep the extra inference cost limited to failed elements.
+    const isShortElement = core.length <= 180;
+    const maxTranslationAttempts = 4;
+    for (let translationAttempt = 0; translationAttempt < maxTranslationAttempts; translationAttempt++) {
+      const correctionInstruction = isShortElement
+        ? ' This is a short heading, title, or interface label. Translate the entire wording naturally into ' +
+          LANGUAGES[lang] + '. Do not leave any English descriptive words or phrases in the result. Keep only genuine proper names, product names, and standard acronyms unchanged.'
+        : ' This is a correction pass: the previous draft failed validation because it retained source-language wording. Translate the complete source into ' +
+          LANGUAGES[lang] + ', including every clause and phrase. Do not copy any English sentence or phrase from the source unless it is a proper name, product name, or standard acronym.';
       const messages = [
         {
           role: 'system',
           content: translationAttempt === 0
             ? baseSystemPrompt
-            : baseSystemPrompt +
-              ' This is a correction pass: the previous draft failed validation because it retained source-language wording. Translate the complete source into ' +
-              LANGUAGES[lang] + ', including every clause and phrase. Do not copy any English sentence or phrase from the source unless it is a proper name, product name, or standard acronym.'
+            : baseSystemPrompt + correctionInstruction
         },
         {
           role: 'user',
           content: translationAttempt === 0
             ? core
-            : 'Translate this complete source text. The previous draft was rejected for leaving English wording untranslated. Return a complete, corrected translation only.\\n\\nSOURCE:\\n' +
+            : 'Translate this complete source text. The previous draft was rejected for leaving source-language wording untranslated. Return a complete, corrected translation only.\\n\\nSOURCE:\\n' +
               core + '\\n\\nREJECTED DRAFT:\\n' + rawTranslatedText
         }
       ];
@@ -459,7 +464,7 @@ async function translate(env, lang, strings) {
         break;
       } catch (error) {
         validationError = error;
-        if (translationAttempt === 1) throw error;
+        if (translationAttempt === maxTranslationAttempts - 1) throw error;
       }
     }
 
