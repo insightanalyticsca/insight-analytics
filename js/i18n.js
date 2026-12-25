@@ -632,14 +632,10 @@
     var group = groups[gi];
     if (!group) return null;
 
-    // Schedule from the actual visible text, not the section's bounding box.
-    // A tall section or a section inside a nested scroller can overlap the
-    // window while all of its text is clipped outside the scrollport.
-    var bounds = getViewportBounds();
-    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-    if (!viewportHeight) return null;
-    var centre = viewportHeight / 2;
-    var best = Infinity;
+    // Process the expanded viewport in reading order: top buffer first,
+    // then the visible viewport, then the lower buffer. Use actual visible
+    // text bounds rather than section bounds so nested scrollers are respected.
+    var firstTop = Infinity;
 
     group.keys.forEach(function (key) {
       var selector = '[data-i18n="' + key + '"], [data-i18n-ph="' + key + '"]';
@@ -649,11 +645,10 @@
       Array.prototype.forEach.call(elements, function (el) {
         var rect = getVisibleRect(el);
         if (!rect) return;
-        var nearestPoint = Math.max(rect.top, Math.min(centre, rect.bottom));
-        best = Math.min(best, Math.abs(nearestPoint - centre));
+        firstTop = Math.min(firstTop, rect.top);
       });
     });
-    return isFinite(best) ? best : null;
+    return isFinite(firstTop) ? firstTop : null;
   }
 
   function isGroupVisible(gi) {
@@ -1032,9 +1027,9 @@
       visible.push({ gi: gi, priority: priority });
     });
 
-    // The section nearest the viewport centre is submitted first. The API
-    // queue recalculates this priority before every request, so a later
-    // scroll immediately outranks stale work waiting behind the current call.
+    // Submit groups from the top of the expanded viewport to the bottom.
+    // The API queue recalculates this top-position priority before each
+    // request, so scrolling still reprioritizes work that has not started.
     visible.sort(function (a, b) { return a.priority - b.priority; });
     visible.forEach(function (item) { ensureGroup(item.gi); });
     processApiQueue();
