@@ -1910,7 +1910,8 @@
         page: v.page || '—',
         client: parseClient(v.ua),
         os: parseClientOS(v.ua),
-        referrer: v.referrer || ''
+        referrer: v.referrer || '',
+        refKind: v.refKind || ''
       };
     });
 
@@ -1932,7 +1933,7 @@
           cur.lastLabel = v.tsLabel;
         } else {
           if (cur) sessions.push(cur);
-          cur = { ts: v.ts, tsLabel: v.tsLabel, ip: v.ip, loc: v.loc, ipType: v.ipType, realLabel: v.realLabel, realScore: v.realScore, realReason: v.realReason, page: v.page, client: v.client, referrer: v.referrer, reloads: 1, lastTs: v.ts, lastLabel: v.tsLabel };
+          cur = { ts: v.ts, tsLabel: v.tsLabel, ip: v.ip, loc: v.loc, ipType: v.ipType, realLabel: v.realLabel, realScore: v.realScore, realReason: v.realReason, page: v.page, client: v.client, referrer: v.referrer, refKind: v.refKind, reloads: 1, lastTs: v.ts, lastLabel: v.tsLabel };
         }
       });
       if (cur) sessions.push(cur);
@@ -2013,13 +2014,24 @@
       var bg = i % 2 === 0 ? 'transparent' : 'rgba(99,102,241,0.025)';
       var scoreColor = s.realScore >= 80 ? '#ef4444' : s.realScore >= 60 ? '#f59e0b' : s.realScore >= 40 ? '#94a3b8' : s.realScore >= 20 ? '#10b981' : '#10b981';
       // Referrer display: shorten "https://www.google.com" → "google.com" so
-      // the column doesn't overflow. 'direct' (no referrer header) → '—'.
+      // the column doesn't overflow. Empty referrer is self-explained from
+      // refKind (added 2026-12-25): '(direct)' = typed URL / bookmark /
+      // privacy-stripped; '(internal)' = navigated within the site; '—' =
+      // pre-Dec-25 row (refKind unknown). External sources show the hostname.
       var refDisp = '—';
+      var refDispColor = 'var(--text-soft,#475569)';
       if (s.referrer) {
         try { refDisp = new URL(s.referrer).hostname.replace(/^www\./, ''); }
         catch(e) { refDisp = s.referrer.slice(0, 20); }
+        refDispColor = 'var(--primary,#6366f1)';
+      } else if (s.refKind === 'direct') {
+        refDisp = '(direct)';
+        refDispColor = 'var(--muted,#94a3b8)';
+      } else if (s.refKind === 'internal') {
+        refDisp = '(internal)';
+        refDispColor = 'var(--muted,#94a3b8)';
       }
-      html += '<tr style="border-bottom:1px solid rgba(0,0,0,0.04);background:' + bg + ';"><td style="padding:2px 5px;white-space:nowrap;color:var(--text,#0f172a);font-weight:600;overflow:hidden;text-overflow:ellipsis;">' + s.tsLabel + '</td><td style="padding:2px 5px;white-space:nowrap;font-family:monospace;color:var(--text-soft,#475569);overflow:hidden;text-overflow:ellipsis;">' + (s.ip || '—') + '</td><td style="padding:2px 5px;color:' + ipTypeColor(s.ipType) + ';font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (s.ipType || 'Unknown') + '</td><td style="padding:2px 5px;white-space:nowrap;"><span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:8px;' + realLabelBg(s.realLabel) + '">' + (s.realLabel || '?') + '</span></td><td style="padding:2px 5px;text-align:center;white-space:nowrap;font-weight:700;color:' + scoreColor + ';">' + (s.realScore != null ? s.realScore : '?') + '</td><td style="padding:2px 5px;color:var(--muted,#94a3b8);font-style:italic;font-size:8px;line-height:1.2;word-break:break-word;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">' + (s.realReason || '—') + '</td><td style="padding:2px 5px;white-space:nowrap;color:var(--text-soft,#475569);overflow:hidden;text-overflow:ellipsis;">' + (s.loc || '—') + '</td><td style="padding:2px 5px;color:var(--primary,#6366f1);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (s.page || '—') + '</td><td style="padding:2px 5px;color:var(--muted,#94a3b8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + s.client + '</td><td style="padding:2px 5px;color:var(--text-soft,#475569);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + (s.referrer || '').replace(/"/g, '&quot;') + '">' + refDisp + '</td>';
+      html += '<tr style="border-bottom:1px solid rgba(0,0,0,0.04);background:' + bg + ';"><td style="padding:2px 5px;white-space:nowrap;color:var(--text,#0f172a);font-weight:600;overflow:hidden;text-overflow:ellipsis;">' + s.tsLabel + '</td><td style="padding:2px 5px;white-space:nowrap;font-family:monospace;color:var(--text-soft,#475569);overflow:hidden;text-overflow:ellipsis;">' + (s.ip || '—') + '</td><td style="padding:2px 5px;color:' + ipTypeColor(s.ipType) + ';font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (s.ipType || 'Unknown') + '</td><td style="padding:2px 5px;white-space:nowrap;"><span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:8px;' + realLabelBg(s.realLabel) + '">' + (s.realLabel || '?') + '</span></td><td style="padding:2px 5px;text-align:center;white-space:nowrap;font-weight:700;color:' + scoreColor + ';">' + (s.realScore != null ? s.realScore : '?') + '</td><td style="padding:2px 5px;color:var(--muted,#94a3b8);font-style:italic;font-size:8px;line-height:1.2;word-break:break-word;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">' + (s.realReason || '—') + '</td><td style="padding:2px 5px;white-space:nowrap;color:var(--text-soft,#475569);overflow:hidden;text-overflow:ellipsis;">' + (s.loc || '—') + '</td><td style="padding:2px 5px;color:var(--primary,#6366f1);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (s.page || '—') + '</td><td style="padding:2px 5px;color:var(--muted,#94a3b8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + s.client + '</td><td style="padding:2px 5px;color:' + refDispColor + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:' + (s.referrer ? 'normal' : 'italic') + ';" title="' + (s.referrer || s.refKind || '').replace(/"/g, '&quot;') + '">' + refDisp + '</td>';
       var rs = s.reloads > 1 ? 'color:#f59e0b;font-weight:700;background:rgba(245,158,11,0.08);border-radius:8px;padding:1px 4px;display:inline-block;' : 'color:var(--muted,#94a3b8);';
       var rt = s.reloads > 1 ? s.reloads + '×' : '1';
       html += '<td style="padding:2px 5px;text-align:center;white-space:nowrap;"><span style="' + rs + '">' + rt + '</span></td></tr>';
@@ -2319,8 +2331,8 @@
         'Be specific. Cite actual IPs (masked as given), scores, reasons, referrers. Avoid generic platitudes. Plain text only, no markdown. No greeting, no sign-off, just the bullets.',
         'CRITICAL — do NOT confuse these two distinct concepts:',
         '  - The `type=` field describes the ASN that OWNS the source IP (e.g. "Cloud · AWS" means AWS owns the IP, NOT that the visit came from AWS). When the type is "Other · YouTube, LLC" or "Other · Palo Alto Networks, Inc" that means YouTube LLC / Palo Alto Networks OWNS the source IP — it does NOT mean the visit was referred from youtube.com or paloalto.com.',
-        '  - The `ref=` field is the actual HTTP Referer origin (scheme + host, no path/query), captured when a Referer header was sent. This IS a real signal about which site linked to insight-analytics.ca — you CAN cite it (e.g. "referrer was google.com — likely came from a Google search"). Note: ref= is empty for direct hits (no Referer header) and for same-origin navigation (internal nav within the site, not interesting).',
-        '  - The `why=` field captures whether the HTTP Referer header was set ("has referrer" / "no referrer") — redundant with ref= but kept for backward-compat. Do not invent specific referrer sources if ref= is empty; only mention referrer when the ref= field is non-empty.'
+        '  - The `ref=` field is the visitor\'s real traffic source (document.referrer origin, scheme + host, no path/query — captured at page load since 2026-12-25). This IS a real signal about which site linked to insight-analytics.ca — you CAN cite it (e.g. "referrer was google.com — likely came from a Google search"). Empty ref= means no external source was known for that visit: direct hit (typed/bookmark — now also visible as why=no referrer) or same-origin internal navigation (why=internal nav). Do not invent specific referrer sources if ref= is empty; only mention referrer when the ref= field is non-empty.',
+        '  - The `why=` field reports the resolved referrer kind: "has referrer" = a real external source exists (cite ref=), "internal nav" = visitor moved within the site, "no referrer" = direct hit (typed URL/bookmark/privacy-stripped). Only cite a source when ref= is non-empty.',
       ].join(' ');
       var userPrompt = 'Here is the live traffic snapshot. Analyze it.\n\n' + snapshot;
       return fetch(AI_PROXY, {
