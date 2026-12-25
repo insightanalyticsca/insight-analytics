@@ -11,6 +11,10 @@ const inFlightTranslations = new Map();
 // ("Power BI" etc.). Matching is case-sensitive so only the canonical brand
 // spelling is masked; extend this list as new terms appear on the site.
 const PROTECTED_TERMS = Object.freeze([
+  // The site brand must never be localized (a model rendered it as the
+  // nonsensical "Görünüm Analitik" in Turkish). Keep it first so every
+  // occurrence of the exact brand spelling is masked before inference.
+  'Insight Analytics',
   'Power BI', 'Power Query', 'Power Automate', 'Microsoft Fabric',
   'Excel', 'Azure', 'Tableau', 'Looker', 'Snowflake', 'Databricks',
   'DAX', 'SQL', 'ETL', 'API', 'KPI', 'JSON', 'CSV', 'PDF',
@@ -393,14 +397,39 @@ async function translate(env, lang, strings) {
     const sourceHtml = String(strings[key]);
     const tokens = sourceHtml.split(/(<[^>]*>)/g);
     const tagMap = [];
-    const protectedSource = tokens.map(function (token) {
-      if (/^<[^>]*>$/.test(token)) {
-        const marker = 'ZXQIA_TAG_' + String(tagMap.length).padStart(4, '0') + '_QXZ';
-        tagMap.push({ marker: marker, html: token });
-        return marker;
+    // An opening tag immediately followed by its own closing tag with no text
+    // between them (icons like <i class="fas …"></i>, CSS bullets like
+    // <span class="dot"></span>, empty links) MUST become ONE marker. When
+    // each tag was a separate marker, the model was free to write a
+    // translation between them; the restored markup then rendered text
+    // inside the icon PLUS a second translation after it — the "double
+    // label" seen on buttons and pills (e.g. "Demo Talep Et Demo Al").
+    let protectedSource = '';
+    for (let ti = 0; ti < tokens.length; ti++) {
+      const token = tokens[ti];
+      if (!/^<[^>]*>$/.test(token)) {
+        protectedSource += decodeHtmlEntities(token);
+        continue;
       }
-      return decodeHtmlEntities(token);
-    }).join('');
+      const nameMatch = /^<([a-zA-Z][a-zA-Z0-9]*)/.exec(token);
+      // String.split with a capturing regex yields an EMPTY STRING token
+      // between two adjacent tags ("<i …></i>" → ['<i …>', '', '</i>']), so
+      // the matching closing tag may sit past empty-string artifacts.
+      let look = ti + 1;
+      while (look < tokens.length && tokens[look] === '') look++;
+      const nextToken = look < tokens.length ? tokens[look] : null;
+      if (nameMatch && nextToken &&
+          new RegExp('^</' + nameMatch[1] + '\\s*>$', 'i').test(nextToken)) {
+        const pairMarker = 'ZXQIA_TAG_' + String(tagMap.length).padStart(4, '0') + '_QXZ';
+        tagMap.push({ marker: pairMarker, html: token + nextToken });
+        protectedSource += pairMarker;
+        ti = look; // consume everything up to and including the closing tag
+        continue;
+      }
+      const marker = 'ZXQIA_TAG_' + String(tagMap.length).padStart(4, '0') + '_QXZ';
+      tagMap.push({ marker: marker, html: token });
+      protectedSource += marker;
+    }
 
     if (!protectedSource.trim()) {
       prepared[key] = { mode: 'literal', value: sourceHtml };
@@ -825,8 +854,11 @@ export default {
     const cacheHash = Array.from(new Uint8Array(digest)).map(function (b) {
       return b.toString(16).padStart(2, '0');
     }).join('');
+    // v13: empty element pairs are now single markers, and the brand term
+    // list grew — bump the cache namespace so responses produced by the old
+    // pipeline (double-label markup, localized brand names) expire at once.
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v12/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v13/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 

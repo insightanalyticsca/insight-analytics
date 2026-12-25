@@ -51,9 +51,11 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  // v31: re-fetch all stored translations so cached values produced before
-  // worker-side protected-term guarding are replaced.
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v31_';
+  // v32: worker now merges empty element pairs into a single protected marker
+  // and guards the site brand. Re-fetch stored translations so values produced
+  // by the previous pipeline (double-label markup, localized brand names,
+  // unchanged-English entries) are replaced.
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v32_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -73,7 +75,7 @@
   var inflightKeys = {};    // lang -> { key: true }  queued or fetching
   var keySendCounts = {};   // lang -> { key: n }    real API sends per key
   var MAX_SENDS_PER_KEY = 3; // bounds pass-2/pass-3 retries for stubborn elements
-  var appliedKeys = {};     // lang -> { key: html } already-painted guard (no churn)
+  var appliedElements = new WeakMap(); // element -> html currently painted (no churn)
   var verifyTimer = null;
   var VERIFY_QUIET_MS = 1200; // settle time before the second viewport scan
 
@@ -345,6 +347,34 @@
       .trim();
   }
 
+  function stripEmptyPairInjections(html, originalHtml) {
+    // Model safety net: a translation must never place words INSIDE an
+    // element pair that is empty in the English source (<i class="fas …"></i>,
+    // <span class="dot"></span>). Text injected there rendered as a second
+    // label inside buttons and pills ("Demo Talep Et Demo Al"). The worker
+    // now collapses such pairs into one protected marker, so this only ever
+    // fires for values cached before that fix or a genuinely novel artifact.
+    if (!html || !originalHtml || String(originalHtml).indexOf('></') === -1) return html;
+    var result = String(html);
+    var seen = {};
+    var pairRe = /<([a-zA-Z][a-zA-Z0-9]*)(?:\s[^<>]*)?><\/\1>/g;
+    var m;
+    while ((m = pairRe.exec(String(originalHtml))) !== null) {
+      var full = m[0];
+      var name = m[1];
+      if (seen[full]) continue;
+      seen[full] = true;
+      var openTag = full.slice(0, full.indexOf('</' + name));
+      if (!openTag || openTag.charAt(openTag.length - 1) !== '>') continue;
+      var escaped = openTag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var re = new RegExp(escaped + '([^<]*)</' + name + '\\s*>', 'g');
+      result = result.replace(re, function (whole, inner) {
+        return inner && inner.trim() ? openTag + '</' + name + '>' : whole;
+      });
+    }
+    return result;
+  }
+
   var cloudflareQuotaLimited = false;
   var cloudflareStatusTimer = null;
 
@@ -448,13 +478,16 @@
   function applyKeys(lang, keys) {
     var t = translationsByLang[lang];
     if (!t) return;
-    var applied = appliedKeys[lang] || {};
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       var key = el.getAttribute('data-i18n');
       if (keys && keys.indexOf(key) === -1) return;
       var val = t[key];
       if (typeof val !== 'string' || !val.length) return;
-      if (applied[key] === val) return;
+      // Churn guard is per ELEMENT, never per key: desktop nav and the
+      // mobile menu share one key ("nav.cta"), and the former per-key guard
+      // painted only the first element in DOM order and left the twin in
+      // English.
+      if (appliedElements.get(el) === val) return;
       // Navigation labels must remain labels. A malformed or hallucinated
       // model response for a short nav key (notably nav.faq) must never turn
       // the link into a page-sized block of FAQ copy.
@@ -468,24 +501,23 @@
           saveTranslationCache(lang);
           if (el.hasAttribute('data-i18n-original')) {
             el.innerHTML = el.getAttribute('data-i18n-original');
-            applied[key] = el.getAttribute('data-i18n-original');
+            appliedElements.set(el, el.getAttribute('data-i18n-original'));
           }
           return;
         }
       }
-      el.innerHTML = sanitize(cleanValue(val));
-      applied[key] = val;
+      el.innerHTML = sanitize(cleanValue(stripEmptyPairInjections(val, el.getAttribute('data-i18n-original') || '')));
+      appliedElements.set(el, val);
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
       var key = el.getAttribute('data-i18n-ph');
       if (keys && keys.indexOf(key) === -1) return;
       var val = t[key];
       if (typeof val !== 'string' || !val.length) return;
-      if (applied[key] === val) return;
+      if (appliedElements.get(el) === val) return;
       el.setAttribute('placeholder', cleanValue(val));
-      applied[key] = val;
+      appliedElements.set(el, val);
     });
-    appliedKeys[lang] = applied;
     // Reveal the disclosure only after its own translation has been applied.
     // A faster unrelated section must not expose an English disclosure line.
     if ((!keys || keys.indexOf('ia.translation.notice') !== -1) &&
@@ -529,7 +561,7 @@
     setAiNote(false);
     inflightKeys = {};
     keySendCounts = {};
-    appliedKeys = {};
+    appliedElements = new WeakMap();
     // Returning to English allows the same target language to animate again.
     lastAnimatedNoticeText = null;
   }
