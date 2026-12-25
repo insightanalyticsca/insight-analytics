@@ -13,10 +13,33 @@ SITE_ROOT = Path(os.environ.get("SITE_ROOT", Path(__file__).resolve().parents[2]
 EXCLUDED_DIRS = {".git", ".github", "node_modules", "dashboards-preview", "translation-worker"}
 NOTE = """  <div id="ia-ai-note" class="top-ai-translation-note" role="note" aria-live="polite" hidden><span id="ia-cf-status" class="ia-cf-status ia-cf-checking" role="img" aria-label="Checking Cloudflare AI status" title="Checking Cloudflare AI status"></span><span data-i18n="ia.translation.notice">AI translation is available by region or from the language menu. Wording may differ slightly from the English original.</span></div>
 """
-TRANSLATOR = '  <script src="/js/i18n.js?v=3.0.0-topdown-secondpass" defer></script>\n'
+TRANSLATOR_FALLBACK = '  <script src="/js/i18n.js?v=3.0.1-double-label-fix" defer></script>\n'
 
 
-def inject(path: Path) -> bool:
+def translator_tag() -> str:
+    """Runtime script tag for this deployment.
+
+    The version string must come from the repository's own index.html — the
+    single source of truth that also matches the service-worker precache
+    entry. Hard-coding it here previously kept injecting an older runtime URL
+    at deploy time, so returning visitors were served the stale cached
+    injector even after a version bump in index.html.
+    """
+    index_path = SITE_ROOT / "index.html"
+    try:
+        match = re.search(
+            r'<script\b[^>]*src=["\'][^"\']*/js/i18n\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script\s*>',
+            index_path.read_text(encoding="utf-8"),
+            flags=re.IGNORECASE,
+        )
+        if match:
+            return '  ' + match.group(0).strip() + '\n'
+    except OSError:
+        pass
+    return TRANSLATOR_FALLBACK
+
+
+def inject(path: Path, translator: str) -> bool:
     html = path.read_text(encoding="utf-8")
     original = html
 
@@ -47,13 +70,13 @@ def inject(path: Path) -> bool:
     # Put the runtime after page-owned scripts, immediately before </body>.
     # Replacing in place also refreshes an older runtime URL without duplicates.
     if script_pattern.search(html):
-        html = script_pattern.sub(TRANSLATOR.strip(), html)
+        html = script_pattern.sub(translator.strip(), html)
     else:
         close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
         if close:
-            html = html[:close.start()] + TRANSLATOR + html[close.start():]
+            html = html[:close.start()] + translator + html[close.start():]
         else:
-            html = html.rstrip() + "\n" + TRANSLATOR
+            html = html.rstrip() + "\n" + translator
 
     if html != original:
         path.write_text(html, encoding="utf-8", newline="")
@@ -70,7 +93,8 @@ def main() -> None:
         files.append(path)
 
     files.sort()
-    changed = sum(1 for path in files if inject(path))
+    translator = translator_tag()
+    changed = sum(1 for path in files if inject(path, translator))
     print(f"Site translation injection: {changed} updated / {len(files)} HTML pages checked")
 
 
