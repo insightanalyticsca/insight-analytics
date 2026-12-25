@@ -632,13 +632,15 @@
     var group = groups[gi];
     if (!group) return null;
 
-    // Use the element's real viewport position for ordering, while using
-    // getVisibleRect only to decide whether it belongs to the expanded
-    // viewport. This keeps the full main viewport in the queue and orders
-    // all eligible text from the upper buffer through the screen to the
-    // lower buffer without collapsing clipped elements onto a buffer edge.
-    var firstTop = Infinity;
+    var bounds = getViewportBounds();
+    var height = bounds.bottom - bounds.bufferY * 2;
+    var upperLimit = -bounds.bufferY;
+    var lowerLimit = height + bounds.bufferY;
+    var bestPriority = Infinity;
 
+    // Strict zone order: actual viewport first, upper 20% buffer second,
+    // lower 20% buffer third. Position within each zone preserves top-to-bottom
+    // reading order. The queue recalculates this value before every request.
     group.keys.forEach(function (key) {
       var selector = '[data-i18n="' + key + '"], [data-i18n-ph="' + key + '"]';
       var elements;
@@ -648,10 +650,27 @@
         if (!getVisibleRect(el)) return;
         var rect = el.getBoundingClientRect();
         if (!rect || rect.bottom <= rect.top) return;
-        firstTop = Math.min(firstTop, rect.top);
+
+        var zone;
+        var position;
+        if (rect.bottom > 0 && rect.top < height) {
+          zone = 0; // main viewport
+          position = Math.max(0, rect.top);
+        } else if (rect.bottom > upperLimit && rect.top < 0) {
+          zone = 1; // 20% above viewport
+          position = Math.max(0, rect.top - upperLimit);
+        } else if (rect.top < lowerLimit && rect.bottom > height) {
+          zone = 2; // 20% below viewport
+          position = Math.max(0, rect.top - height);
+        } else {
+          return;
+        }
+
+        var priority = zone * (height + bounds.bufferY * 2 + 1) + position;
+        if (priority < bestPriority) bestPriority = priority;
       });
     });
-    return isFinite(firstTop) ? firstTop : null;
+    return isFinite(bestPriority) ? bestPriority : null;
   }
 
   function isGroupVisible(gi) {
