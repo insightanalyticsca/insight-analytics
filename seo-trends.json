@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-24T13:12:50.251Z",
+  "collectedAt": "2026-12-25T13:02:08.258Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 436,
+  "totalTerms": 439,
   "trends": [
     {
       "term": "ai dashboard",
@@ -484,6 +484,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "2027",
+      "volume": 90,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ai dashboard examples",
       "volume": 80,
       "source": "google-autocomplete",
@@ -496,7 +502,7 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence analyst jobs",
+      "term": "business intelligence analyst salary",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "business intelligence"
@@ -694,12 +700,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "management",
-      "volume": 80,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "work",
       "volume": 80,
       "source": "industry-rss",
@@ -724,7 +724,7 @@
       "seed": "executive dashboard"
     },
     {
-      "term": "business intelligence analyst salary",
+      "term": "business intelligence analyst jobs",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "business intelligence"
@@ -916,7 +916,7 @@
       "seed": "change management"
     },
     {
-      "term": "2027",
+      "term": "management",
       "volume": 70,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1144,6 +1144,12 @@
       "seed": "change management"
     },
     {
+      "term": "tech",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "europe",
       "volume": 60,
       "source": "industry-rss",
@@ -1151,6 +1157,12 @@
     },
     {
       "term": "leaders",
+      "volume": 60,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "supply",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1378,19 +1390,25 @@
       "seed": "change management"
     },
     {
+      "term": "year",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "leading",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "beyond",
+      "term": "china",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "economics",
+      "term": "beyond",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1408,25 +1426,31 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "tech",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "next",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply",
+      "term": "supply chain",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chain",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "market",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "stocks",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1439,6 +1463,30 @@
     },
     {
       "term": "foundation",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "shake",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "danny",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "danny meyer",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "meyer",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1642,12 +1690,6 @@
       "seed": "change management"
     },
     {
-      "term": "china",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "agentic",
       "volume": 40,
       "source": "industry-rss",
@@ -1661,6 +1703,12 @@
     },
     {
       "term": "companies",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "economics",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1684,13 +1732,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "media",
+      "term": "move",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "move",
+      "term": "trust",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1708,18 +1756,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "supply chain",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chain",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "enterprise",
       "volume": 40,
       "source": "industry-rss",
@@ -1732,19 +1768,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "team",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "digital",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "planning",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1787,30 +1811,6 @@
     },
     {
       "term": "world financial",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "sports",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "pablo",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "pablo torre",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "torre",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2008,12 +2008,6 @@
       "seed": "change management"
     },
     {
-      "term": "year",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "charts",
       "volume": 30,
       "source": "industry-rss",
@@ -2044,18 +2038,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "trust",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "ahead",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "shape",
       "volume": 30,
       "source": "industry-rss",
@@ -2063,6 +2045,12 @@
     },
     {
       "term": "shape future",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "ahead",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2080,19 +2068,31 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "play",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "putting",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
+      "term": "play",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "team",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "talk",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "transformation",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2105,6 +2105,12 @@
     },
     {
       "term": "shopping",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "build",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2123,12 +2129,6 @@
     },
     {
       "term": "challenges",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "energy",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2266,7 +2266,25 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "boardroom",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "warehouse",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "shake shack",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "shack",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
