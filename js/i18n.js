@@ -633,7 +633,7 @@
     if (!group) return null;
 
     var bounds = getViewportBounds();
-    var height = bounds.bottom - bounds.bufferY * 2;
+    var height = bounds.bottom - bounds.bufferY;
     var upperLimit = -bounds.bufferY;
     var lowerLimit = height + bounds.bufferY;
     var bestPriority = Infinity;
