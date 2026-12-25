@@ -1681,21 +1681,24 @@
     // viewports. Left = by device (Browser · OS), right = by IP type
     // (Cloud / VPN-Proxy / Mobile / Residential / Verified Bot / Other).
     // Both pies are 140×130 so the pair fits on a typical desktop viewport
-    // without overflow.
+    // without overflow. Legend tables are paired two-set tables (label | N | %
+    // ×2) using table-layout:fixed; a 6% gutter column separates the two
+    // column-sets so they spread apart across the width right of the pie.
     html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
     // ── Block 1: by device ──
     html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;">';
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By device</div>';
-    html += '<div style="display:flex;gap:6px;align-items:center;">';
+    html += '<div style="display:flex;gap:10px;align-items:center;">';
     html += '<div id="cfgPie" style="width:164px;height:150px;flex-shrink:0;"></div>';
     html += '<div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:31%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:31%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:29%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:6%;padding:0;"></th><th style="width:29%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
     var sumOfDevices = devices.reduce(function(s, d) { return s + d.visits; }, 0);
     // Color palette for the pie slices (matches the existing site palette)
     var pieColors = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#0891b2', '#84cc16', '#ec4899', '#94a3b8'];
     for (var di=0; di<devices.length; di+=2) {
       html += '<tr>';
       for (var dc=0; dc<2; dc++) {
+        if (dc===1) { html += '<td style="padding:0;"></td>'; }  // gutter between the two column-sets
         var d=devices[di+dc]; if (!d) { html += '<td></td><td></td><td></td>'; continue; }
         var pct=sumOfDevices>0?((d.visits/sumOfDevices)*100).toFixed(1):'0.0', color=pieColors[(di+dc)%pieColors.length];
         html += '<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:'+color+';margin-right:3px;vertical-align:middle;"></span>'+(d.device||'Unknown')+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+d.visits+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';
@@ -1767,13 +1770,14 @@
 
     html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;">';
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By type</div>';
-    html += '<div style="display:flex;gap:6px;align-items:center;">';
+    html += '<div style="display:flex;gap:10px;align-items:center;">';
     html += '<div id="cfgPieType" style="width:164px;height:150px;flex-shrink:0;"></div>';
     html += '<div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:31%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:31%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:29%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:6%;padding:0;"></th><th style="width:29%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
     for (var ti=0; ti<typePieData.length; ti+=2) {
       html += '<tr>';
       for (var tc=0; tc<2; tc++) {
+        if (tc===1) { html += '<td style="padding:0;"></td>'; }  // gutter between the two column-sets
         var p=typePieData[ti+tc]; if (!p) { html += '<td></td><td></td><td></td>'; continue; }
         var pct=sumOfType>0?((p.value/sumOfType)*100).toFixed(1):'0.0', color=p.itemStyle.color;
         html += '<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:'+color+';margin-right:3px;vertical-align:middle;"></span>'+p.name+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+p.value+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';
@@ -1789,9 +1793,9 @@
     var languageColors=['#6366f1','#06b6d4','#10b981','#f59e0b','#ef4444','#8b5cf6','#0891b2','#84cc16','#ec4899','#94a3b8'];
     var languagePieData=Object.keys(languageAgg).sort(function(a,b){return languageAgg[b]-languageAgg[a];}).map(function(l,i){return {name:languageNames[l]||l.toUpperCase(),value:languageAgg[l],itemStyle:{color:languageColors[i%languageColors.length]}};});
     var sumOfLanguages=languagePieData.reduce(function(s,p){return s+p.value;},0);
-    html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By language zone</div><div style="display:flex;gap:6px;align-items:center;"><div id="cfgPieLanguage" style="width:164px;height:150px;flex-shrink:0;"></div><div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:31%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:31%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
-    for(var li=0;li<languagePieData.length;li+=2){html+='<tr>';for(var lc=0;lc<2;lc++){var p=languagePieData[li+lc];if(!p){html+='<td></td><td></td><td></td>';continue;}var pct=sumOfLanguages>0?((p.value/sumOfLanguages)*100).toFixed(1):'0.0';html+='<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+p.name+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+p.value+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';}html+='</tr>';}
+    html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By language zone</div><div style="display:flex;gap:10px;align-items:center;"><div id="cfgPieLanguage" style="width:164px;height:150px;flex-shrink:0;"></div><div style="flex:1;min-width:80px;">';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:29%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:6%;padding:0;"></th><th style="width:29%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    for(var li=0;li<languagePieData.length;li+=2){html+='<tr>';for(var lc=0;lc<2;lc++){if(lc===1){html+='<td style="padding:0;"></td>';}var p=languagePieData[li+lc];if(!p){html+='<td></td><td></td><td></td>';continue;}var pct=sumOfLanguages>0?((p.value/sumOfLanguages)*100).toFixed(1):'0.0';html+='<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+p.name+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+p.value+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';}html+='</tr>';}
     html += '</tbody></table></div></div></div>';
     html += '</div>';  // outer flex row (three blocks)
 
