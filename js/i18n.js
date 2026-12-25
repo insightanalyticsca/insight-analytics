@@ -45,7 +45,8 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
-  var MAX_CONCURRENT_API_REQUESTS = 3;
+  // Serialize translation calls so visible text arrives in a steady reading order.
+  var MAX_CONCURRENT_API_REQUESTS = 1;
   var requestQueue = [];
   var activeApiRequests = 0;
   var activeRequestControllers = [];
@@ -498,6 +499,26 @@
     }
   }
 
+  // Apply fresh results in a short, steady sequence instead of replacing
+  // several unrelated lines in one visual burst. Cached text remains instant.
+  var LINE_APPLY_INTERVAL_MS = 55;
+
+  function applyKeysProgressively(lang, keys) {
+    var sequence = Promise.resolve();
+    keys.forEach(function (key, index) {
+      sequence = sequence.then(function () {
+        if (currentLang !== lang) return;
+        applyKeys(lang, [key]);
+        if (index < keys.length - 1) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, LINE_APPLY_INTERVAL_MS);
+          });
+        }
+      });
+    });
+    return sequence;
+  }
+
   function restoreEnglish() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       if (el.hasAttribute('data-i18n-original')) {
@@ -846,8 +867,10 @@
     }
 
     // Keep each section's requests small enough for reliable JSON responses.
-    var BATCH_SIZE = 16;
-    var MAX_BATCH_CHARS = 30000;
+    // Smaller batches make each visible run feel like a steady line-by-line
+    // progression without turning every text element into its own API call.
+    var BATCH_SIZE = 8;
+    var MAX_BATCH_CHARS = 16000;
     var batches = [];
     var batch = {};
     var batchChars = 0;
@@ -899,24 +922,27 @@
           return;
         }
 
+        var newlyTranslatedKeys = [];
         Object.keys(d.translations).forEach(function (key) {
           if (Object.prototype.hasOwnProperty.call(currentBatch, key) &&
               typeof d.translations[key] === 'string' &&
               d.translations[key].trim()) {
             merged[key] = d.translations[key];
+            newlyTranslatedKeys.push(key);
           }
         });
 
-        // Save and display every successful batch immediately. The visitor
-        // sees the section progressively rather than waiting for all its
-        // paragraphs to finish.
+        // Persist the whole successful batch immediately, then reveal each
+        // translated line in a short sequence for a smoother reading flow.
         translationsByLang[lang] = translationsByLang[lang] || {};
-        Object.keys(merged).forEach(function (key) {
+        newlyTranslatedKeys.forEach(function (key) {
           translationsByLang[lang][key] = merged[key];
         });
-        if (Object.keys(merged).length) {
+        if (newlyTranslatedKeys.length) {
           saveTranslationCache(lang);
-          applyKeys(lang, Object.keys(merged));
+          return applyKeysProgressively(lang, newlyTranslatedKeys).then(function () {
+            return processBatch(batchIndex + 1);
+          });
         }
 
         return processBatch(batchIndex + 1);
