@@ -860,7 +860,16 @@
           localStorage.setItem('ia-visitor-uid', visitorUid);
         }
       } catch(e) {}
-      new Image().src = BEACON_EP + '?op=beacon&page=' + encodeURIComponent(window.location.pathname) + '&site=main&uid=' + encodeURIComponent(visitorUid) + '&cb=' + Date.now();
+      // ext_referrer (added 2026-12-25): pass the visitor's real referrer
+      // (document.referrer) so the worker can capture WHERE they came from
+      // (google.com, linkedin.com, a newsletter link, ...). The Referer
+      // header on this image request is always the current site page, which
+      // the worker discards as internal navigation — so without this param
+      // the admin panel's Referrer column stays empty. Same-origin referrers
+      // are dropped server-side; direct visits send nothing.
+      var extRef = '';
+      try { extRef = document.referrer || ''; } catch(e) {}
+      new Image().src = BEACON_EP + '?op=beacon&page=' + encodeURIComponent(window.location.pathname) + '&site=main&uid=' + encodeURIComponent(visitorUid) + (extRef ? '&ext_referrer=' + encodeURIComponent(extRef) : '') + '&cb=' + Date.now();
     }
 
     // ─── Click tracking for internal product/demo links ───────────────

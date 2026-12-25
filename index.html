@@ -1229,7 +1229,7 @@
   </footer>
 
   <!-- Scripts (relative paths for GitHub Pages subdirectory serving) -->
-  <script src="./js/app.js?v=5.62.0-beacon" defer></script>
+  <script src="./js/app.js?v=5.76.0-extref" defer></script>
   <script src="./js/hero-animation.js?v=4.94.0" defer></script>
   <script src="./js/pull-to-refresh.js?v=4.94.0" defer></script>
 
@@ -1337,39 +1337,13 @@
   var ORIGIN = 'https://insight-analytics.ca';
   var REFRESH_MS = 5000;
 
-  // ─── Client-side bot filter — skip the signal ping for automated clients ──
-  // Detects crawlers, scrapers, test scripts, headless browsers via UA.
-  // Same logic as the edge function's isBotUA() (which deploys after
-  // Netlify credits reset on Oct 29). Client-side filter is the primary
-  // defense — prevents unnecessary requests to the edge function.
-  function isAutomated() {
-    var ua = (navigator.userAgent || '').toLowerCase();
-    var patterns = ['bot', 'crawl', 'spider', 'scrape', 'curl', 'wget',
-      'python', 'headless', 'phantom', 'selenium', 'puppeteer', 'playwright',
-      'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider',
-      'yandexbot', 'ahrefsbot', 'semrushbot', 'facebookexternalhit',
-      'twitterbot', 'linkedinbot', 'scrapy', 'httpx', 'node-fetch', 'axios'];
-    for (var i = 0; i < patterns.length; i++) {
-      if (ua.indexOf(patterns[i]) >= 0) return true;
-    }
-    return false;
-  }
-
-  // Page-load signal ping (site=main so the activity panel can filter by site)
-  // Skip for automated clients — don't count bots as real visits.
-  // Also sends a persistent visitor UUID (stored in localStorage) so the same
-  // device is counted as one person regardless of IP changes (WiFi vs cellular).
-  if (!isAutomated()) {
-    var visitorUid = '';
-    try {
-      visitorUid = localStorage.getItem('ia-visitor-uid');
-      if (!visitorUid) {
-        visitorUid = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-        localStorage.setItem('ia-visitor-uid', visitorUid);
-      }
-    } catch(e) {}
-    new Image().src = EP + '?op=beacon&page=' + encodeURIComponent(window.location.pathname) + '&site=main&uid=' + encodeURIComponent(visitorUid) + '&cb=' + Date.now();
-  }
+  // Page-load signal ping — handled by js/app.js (single beacon on every
+  // page, homepage included). The inline duplicate that used to live here
+  // was REMOVED 2026-12-25: together with app.js's beacon it double-fired on
+  // every homepage visit, inflating the visit log and showing "2×" reload
+  // badges in the admin panel for single page-loads. The beacon in app.js
+  // also sends ext_referrer (document.referrer) so the worker can populate
+  // the Referrer column.
 
   // Footer badge fetch
   fetch(EP + '?op=stats&_t=' + Date.now(), { cache: 'no-store', headers: { 'Origin': ORIGIN } })
@@ -1677,21 +1651,25 @@
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:6px;">All-time — ' + devices.length + ' device types · ' + ips.length + ' endpoints · ' + total + ' visits</div>';
 
     // ── Pie chart containers (ECharts initialises into these after render) ─
-    // Two pie+legend blocks side by side, each wraps to its own row on narrow
-    // viewports. Left = by device (Browser · OS), right = by IP type
-    // (Cloud / VPN-Proxy / Mobile / Residential / Verified Bot / Other).
-    // Both pies are 140×130 so the pair fits on a typical desktop viewport
-    // without overflow. Legend tables are paired two-set tables (label | N | %
-    // ×2) using table-layout:fixed; a 6% gutter column separates the two
-    // column-sets so they spread apart across the width right of the pie.
+    // Three pie+legend blocks in one flex row, each wraps to its own row on
+    // narrow viewports. Left = by device (Browser · OS), middle = by IP type
+    // (Cloud / VPN-Proxy / Mobile / Residential / Verified Bot / Other),
+    // right = by language zone.
+    // Pie containers are 148×150 — sized to the drawn circle (radius 74% of
+    // min-dim ≈ 110px) so almost no dead whitespace sits between the pie and
+    // its legend. Legend tables are paired two-set tables (label | N | %
+    // ×2) using table-layout:fixed; a 14% gutter column separates the two
+    // column-sets so they spread apart across the full width right of the
+    // pie instead of clustering together (spread fix, 2026-12-25).
+    // (Column split per set: label 27% + N 7% + % 9% ×2 + gutter 14% = 100%.)
     html += '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
     // ── Block 1: by device ──
     html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;">';
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By device</div>';
-    html += '<div style="display:flex;gap:10px;align-items:center;">';
-    html += '<div id="cfgPie" style="width:164px;height:150px;flex-shrink:0;"></div>';
+    html += '<div style="display:flex;gap:6px;align-items:center;">';
+    html += '<div id="cfgPie" style="width:148px;height:150px;flex-shrink:0;"></div>';
     html += '<div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:29%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:6%;padding:0;"></th><th style="width:29%;padding:2px 2px;text-align:left;">Client</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:27%;padding:2px 2px;text-align:left;">Client</th><th style="width:7%;padding:2px 1px;text-align:right;">N</th><th style="width:9%;padding:2px 1px;text-align:right;">%</th><th style="width:14%;padding:0;"></th><th style="width:27%;padding:2px 2px;text-align:left;">Client</th><th style="width:7%;padding:2px 1px;text-align:right;">N</th><th style="width:9%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
     var sumOfDevices = devices.reduce(function(s, d) { return s + d.visits; }, 0);
     // Color palette for the pie slices (matches the existing site palette)
     var pieColors = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#0891b2', '#84cc16', '#ec4899', '#94a3b8'];
@@ -1770,10 +1748,10 @@
 
     html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;">';
     html += '<div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By type</div>';
-    html += '<div style="display:flex;gap:10px;align-items:center;">';
-    html += '<div id="cfgPieType" style="width:164px;height:150px;flex-shrink:0;"></div>';
+    html += '<div style="display:flex;gap:6px;align-items:center;">';
+    html += '<div id="cfgPieType" style="width:148px;height:150px;flex-shrink:0;"></div>';
     html += '<div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:29%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:6%;padding:0;"></th><th style="width:29%;padding:2px 2px;text-align:left;">Type</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:27%;padding:2px 2px;text-align:left;">Type</th><th style="width:7%;padding:2px 1px;text-align:right;">N</th><th style="width:9%;padding:2px 1px;text-align:right;">%</th><th style="width:14%;padding:0;"></th><th style="width:27%;padding:2px 2px;text-align:left;">Type</th><th style="width:7%;padding:2px 1px;text-align:right;">N</th><th style="width:9%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
     for (var ti=0; ti<typePieData.length; ti+=2) {
       html += '<tr>';
       for (var tc=0; tc<2; tc++) {
@@ -1793,8 +1771,8 @@
     var languageColors=['#6366f1','#06b6d4','#10b981','#f59e0b','#ef4444','#8b5cf6','#0891b2','#84cc16','#ec4899','#94a3b8'];
     var languagePieData=Object.keys(languageAgg).sort(function(a,b){return languageAgg[b]-languageAgg[a];}).map(function(l,i){return {name:languageNames[l]||l.toUpperCase(),value:languageAgg[l],itemStyle:{color:languageColors[i%languageColors.length]}};});
     var sumOfLanguages=languagePieData.reduce(function(s,p){return s+p.value;},0);
-    html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By language zone</div><div style="display:flex;gap:10px;align-items:center;"><div id="cfgPieLanguage" style="width:164px;height:150px;flex-shrink:0;"></div><div style="flex:1;min-width:80px;">';
-    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:29%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th><th style="width:6%;padding:0;"></th><th style="width:29%;padding:2px 2px;text-align:left;">Language</th><th style="width:8%;padding:2px 1px;text-align:right;">N</th><th style="width:10%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
+    html += '<div style="flex:1;min-width:240px;border:1px solid rgba(0,0,0,0.04);border-radius:6px;padding:4px 6px;"><div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted,#94a3b8);margin-bottom:4px;">By language zone</div><div style="display:flex;gap:6px;align-items:center;"><div id="cfgPieLanguage" style="width:148px;height:150px;flex-shrink:0;"></div><div style="flex:1;min-width:80px;">';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:9px;font-family:-apple-system,sans-serif;table-layout:fixed;"><thead><tr style="color:var(--muted,#94a3b8);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;font-size:8px;"><th style="width:27%;padding:2px 2px;text-align:left;">Language</th><th style="width:7%;padding:2px 1px;text-align:right;">N</th><th style="width:9%;padding:2px 1px;text-align:right;">%</th><th style="width:14%;padding:0;"></th><th style="width:27%;padding:2px 2px;text-align:left;">Language</th><th style="width:7%;padding:2px 1px;text-align:right;">N</th><th style="width:9%;padding:2px 1px;text-align:right;">%</th></tr></thead><tbody>';
     for(var li=0;li<languagePieData.length;li+=2){html+='<tr>';for(var lc=0;lc<2;lc++){if(lc===1){html+='<td style="padding:0;"></td>';}var p=languagePieData[li+lc];if(!p){html+='<td></td><td></td><td></td>';continue;}var pct=sumOfLanguages>0?((p.value/sumOfLanguages)*100).toFixed(1):'0.0';html+='<td style="padding:2px 2px;color:var(--text,#0f172a);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+p.name+'</td><td style="padding:2px 1px;text-align:right;font-weight:700;color:#f59e0b;">'+p.value+'</td><td style="padding:2px 1px;text-align:right;color:var(--muted,#94a3b8);">'+pct+'%</td>';}html+='</tr>';}
     html += '</tbody></table></div></div></div>';
     html += '</div>';  // outer flex row (three blocks)
