@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-25T13:02:08.258Z",
+  "collectedAt": "2026-12-26T12:24:21.954Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 439,
+  "totalTerms": 433,
   "trends": [
     {
       "term": "ai dashboard",
@@ -466,7 +466,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture definition",
+      "term": "organizational culture and leadership",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -479,12 +479,6 @@
     },
     {
       "term": "financial",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "2027",
       "volume": 90,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -682,7 +676,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture and leadership",
+      "term": "organizational culture theory",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -701,6 +695,12 @@
     },
     {
       "term": "work",
+      "volume": 80,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "2027",
       "volume": 80,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -904,7 +904,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture theory",
+      "term": "organizational culture examples",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1132,7 +1132,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture examples",
+      "term": "organizational culture meaning",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1142,12 +1142,6 @@
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "change management"
-    },
-    {
-      "term": "tech",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
     },
     {
       "term": "europe",
@@ -1390,19 +1384,7 @@
       "seed": "change management"
     },
     {
-      "term": "year",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "leading",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "china",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1426,6 +1408,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "tech",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "next",
       "volume": 50,
       "source": "industry-rss",
@@ -1444,13 +1432,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "market",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "stocks",
+      "term": "human",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1463,30 +1445,6 @@
     },
     {
       "term": "foundation",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "shake",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "danny",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "danny meyer",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "meyer",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1690,6 +1648,12 @@
       "seed": "change management"
     },
     {
+      "term": "china",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "agentic",
       "volume": 40,
       "source": "industry-rss",
@@ -1781,12 +1745,6 @@
     },
     {
       "term": "four",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "human",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2008,6 +1966,12 @@
       "seed": "change management"
     },
     {
+      "term": "year",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "charts",
       "volume": 30,
       "source": "industry-rss",
@@ -2038,6 +2002,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "ahead",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "shape",
       "volume": 30,
       "source": "industry-rss",
@@ -2045,12 +2015,6 @@
     },
     {
       "term": "shape future",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "ahead",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2068,13 +2032,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "putting",
+      "term": "power",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "play",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "putting",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2087,6 +2057,12 @@
     },
     {
       "term": "talk",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "market",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2110,7 +2086,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "build",
+      "term": "game",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2260,7 +2236,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "bloomberg",
+      "term": "long",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2273,18 +2249,6 @@
     },
     {
       "term": "warehouse",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "shake shack",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "shack",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
