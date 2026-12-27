@@ -45,7 +45,17 @@
  * javascript: URLs are stripped, and literal "\n" (backslash-n) sequences —
  * an LLM artifact that renders as visible "\n" text — are folded to spaces.
  *
- * Exposed API: window.iaI18nSelect('es'|'fr'|'de'|'pt'|'ru'|'en').
+ * Reveal effects (v34): translated lines no longer swap abruptly. Short
+ * plain-text lines SCRAMBLE into place — random characters drawn from the
+ * target translation resolve left-to-right — while longer paragraphs and
+ * marked-up lines CROSS-FADE (old text fades out, translation fades in).
+ * Effects run only for viewport-visible paints; offscreen paints stay
+ * instant. prefers-reduced-motion and hidden tabs disable all effects.
+ * Runtime switch (persisted in localStorage): window.iaI18nSetEffect();
+ * per-element override via data-i18n-effect="scramble|fade|none".
+ *
+ * Exposed API: window.iaI18nSelect(lang), window.iaI18nSetEffect(effect),
+ * window.iaI18nGetEffect().
  */
 (function () {
   'use strict';
@@ -479,6 +489,218 @@
     return result;
   }
 
+  /* ── reveal transition effects (scramble / fade) ─────────────────── */
+
+  // v34: how a translated line appears in place of its English source.
+  // 'scramble' decodes left-to-right (characters are drawn from the target
+  // translation itself, so the effect adapts to any script — Latin, Cyrillic,
+  // CJK, Arabic). 'fade' cross-fades old text out, translation in. Lines
+  // longer than scrambleMaxChars and lines containing markup always fade.
+  var TRANSITION = {
+    effect: 'scramble',        // 'scramble' | 'fade' | 'none'
+    fadeOutMs: 130,            // old text fades out before the swap
+    fadeInMs: 220,             // translation fades in after the swap
+    scrambleBaseMs: 420,       // decode duration floor
+    scramblePerCharMs: 16,     // decode duration grows with line length
+    scrambleMaxMs: 1050,       // decode duration ceiling
+    scrambleMaxChars: 90,      // longer lines fade instead of scrambling
+    maxActiveScrambles: 18     // overflow degrades to fade (CPU guard)
+  };
+  var EFFECT_STORAGE_KEY = 'ia_i18n_effect';
+  var activeTransitions = new Map(); // element -> live animation state
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function transitionsEnabled() {
+    return TRANSITION.effect !== 'none' &&
+      !prefersReducedMotion() &&
+      !(document && document.hidden);
+  }
+
+  function effectForElement(el) {
+    var attr = el.getAttribute && el.getAttribute('data-i18n-effect');
+    if (attr === 'scramble' || attr === 'fade' || attr === 'none') return attr;
+    return TRANSITION.effect;
+  }
+
+  function setTransitionEffect(effect) {
+    if (effect !== 'scramble' && effect !== 'fade' && effect !== 'none') {
+      return TRANSITION.effect;
+    }
+    TRANSITION.effect = effect;
+    try { localStorage.setItem(EFFECT_STORAGE_KEY, effect); } catch (e) {}
+    return effect;
+  }
+
+  function nowMs() {
+    return window.performance && window.performance.now
+      ? window.performance.now() : Date.now();
+  }
+
+  function countActiveScrambles() {
+    var n = 0;
+    activeTransitions.forEach(function (state) {
+      if (state.type === 'scramble') n++;
+    });
+    return n;
+  }
+
+  // The scramble pool is built from the translation's own letters/digits —
+  // no hardcoded per-language alphabets needed.
+  function buildScrambleCharset(text) {
+    var seen = {};
+    var pool = [];
+    for (var i = 0; i < text.length && pool.length < 48; i++) {
+      var ch = text.charAt(i);
+      if (!seen[ch] && /[\p{L}\p{N}]/u.test(ch)) { seen[ch] = true; pool.push(ch); }
+    }
+    if (pool.length < 6) pool.push('a', 'e', 'n', 'o', 'r', 's', 't');
+    return pool.join('');
+  }
+
+  // Frames preserve spaces and punctuation and resolve left-to-right, so
+  // the line keeps its final geometry while the tail churns.
+  function buildScrambleFrame(finalText, reveal, charset) {
+    var out = finalText.slice(0, reveal);
+    for (var i = reveal; i < finalText.length; i++) {
+      var ch = finalText.charAt(i);
+      if (ch !== ' ' && /[\p{L}\p{N}]/u.test(ch)) {
+        ch = charset.charAt(Math.floor(Math.random() * charset.length)) || ch;
+      }
+      out += ch;
+    }
+    return out;
+  }
+
+  var scrambleFrameQueued = false;
+
+  function scheduleScrambleFrame() {
+    if (scrambleFrameQueued || !window.requestAnimationFrame) return;
+    scrambleFrameQueued = true;
+    window.requestAnimationFrame(function () {
+      scrambleFrameQueued = false;
+      runScrambleFrame();
+    });
+  }
+
+  function runScrambleFrame() {
+    if (!activeTransitions.size) return;
+    var now = nowMs();
+    var hasLive = false;
+    activeTransitions.forEach(function (state, el) {
+      if (state.type !== 'scramble') return;
+      // Language changed or the element left the DOM: leave the content
+      // exactly as it is (restoreEnglish owns it now) and stop animating.
+      // A detached element's painted marker is dropped so a later re-attach
+      // re-translates it instead of keeping a half-scrambled line forever.
+      if (currentLang !== state.lang || !el.isConnected) {
+        activeTransitions.delete(el);
+        appliedElements.delete(el);
+        return;
+      }
+      var progress = (now - state.start) / state.duration;
+      if (progress >= 1 || document.hidden) {
+        el.textContent = state.final; // resolve (instantly if tab hidden)
+        activeTransitions.delete(el);
+        return;
+      }
+      el.textContent = buildScrambleFrame(
+        state.final, Math.floor(progress * state.final.length), state.charset);
+      hasLive = true;
+    });
+    if (hasLive) scheduleScrambleFrame();
+  }
+
+  function paintScrambleReveal(el, finalText, lang) {
+    var charset = buildScrambleCharset(finalText);
+    activeTransitions.set(el, {
+      type: 'scramble',
+      lang: lang,
+      final: finalText,
+      charset: charset,
+      start: nowMs(),
+      duration: Math.min(TRANSITION.scrambleMaxMs,
+        TRANSITION.scrambleBaseMs + finalText.length * TRANSITION.scramblePerCharMs)
+    });
+    el.textContent = buildScrambleFrame(finalText, 0, charset);
+    scheduleScrambleFrame();
+  }
+
+  function paintFadeReveal(el, finalHtml, lang) {
+    var hadVisibleText = String(el.textContent || '').trim().length > 0;
+    var timers = [];
+    var done = function () {
+      timers.forEach(function (t) { clearTimeout(t); });
+      el.style.transition = '';
+      el.style.opacity = '';
+      activeTransitions.delete(el);
+    };
+    activeTransitions.set(el, { type: 'fade', lang: lang, cancel: done });
+
+    if (hadVisibleText) {
+      el.style.transition = 'opacity ' + TRANSITION.fadeOutMs + 'ms ease';
+      el.style.opacity = '0';
+      timers.push(setTimeout(function () {
+        if (currentLang !== lang || !el.isConnected) {
+          done();
+          appliedElements.delete(el);
+          return;
+        }
+        el.innerHTML = finalHtml;
+        el.style.transition = 'opacity ' + TRANSITION.fadeInMs + 'ms ease';
+        void el.offsetWidth;
+        el.style.opacity = '1';
+        timers.push(setTimeout(done, TRANSITION.fadeInMs + 80));
+      }, TRANSITION.fadeOutMs + 20));
+    } else {
+      // Nothing to fade out: let the translation emerge from transparent.
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+      el.innerHTML = finalHtml;
+      void el.offsetWidth;
+      el.style.transition = 'opacity ' + TRANSITION.fadeInMs + 'ms ease';
+      el.style.opacity = '1';
+      timers.push(setTimeout(done, TRANSITION.fadeInMs + 80));
+    }
+  }
+
+  // Single paint entry for translated innerHTML. Chooses between an
+  // animated reveal (scramble / fade, viewport-visible only) and an instant
+  // swap (offscreen, reduced motion, hidden tab, effect 'none').
+  function paintTranslatedHtml(el, finalHtml, lang) {
+    var prior = activeTransitions.get(el);
+    if (prior && prior.cancel) prior.cancel();
+    else if (prior) activeTransitions.delete(el);
+
+    if (!transitionsEnabled() || !elementIntersectsViewport(el)) {
+      el.innerHTML = finalHtml;
+      return;
+    }
+    var effect = effectForElement(el);
+    if (effect === 'none') { el.innerHTML = finalHtml; return; }
+
+    // Text-only, entity-free values can scramble safely; anything with
+    // markup or entities must go through the innerHTML fade path.
+    var isPlainText = finalHtml.indexOf('<') === -1 && finalHtml.indexOf('&') === -1;
+    if (effect === 'scramble' && isPlainText &&
+        finalHtml.length <= TRANSITION.scrambleMaxChars &&
+        countActiveScrambles() < TRANSITION.maxActiveScrambles) {
+      paintScrambleReveal(el, finalHtml, lang);
+    } else {
+      paintFadeReveal(el, finalHtml, lang);
+    }
+  }
+
+  function cancelAllTransitions() {
+    activeTransitions.forEach(function (state) {
+      if (state.cancel) state.cancel();
+    });
+    activeTransitions.clear();
+  }
+
   var cloudflareQuotaLimited = false;
   var cloudflareStatusTimer = null;
 
@@ -613,8 +835,11 @@
           return;
         }
       }
-      el.innerHTML = sanitize(cleanValue(stripEmptyPairInjections(val, el.getAttribute('data-i18n-original') || '')));
+      var finalHtml = sanitize(cleanValue(stripEmptyPairInjections(val, el.getAttribute('data-i18n-original') || '')));
+      // Painted marker goes on BEFORE the reveal starts: a re-entrant
+      // schedule (scroll, verify pass) must never restart the animation.
       appliedElements.set(el, val);
+      paintTranslatedHtml(el, finalHtml, lang);
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
       var key = el.getAttribute('data-i18n-ph');
@@ -654,10 +879,20 @@
     return sequence;
   }
 
-  function restoreEnglish() {
+  // `animateReveal` is true only for an explicit switch back to English:
+  // visible sections then get the same scramble/fade reveal as translations.
+  // When a switch lands on another language the restore is instant — the
+  // new language's own reveal follows a frame later.
+  function restoreEnglish(animateReveal) {
+    cancelAllTransitions();
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       if (el.hasAttribute('data-i18n-original')) {
-        el.innerHTML = el.getAttribute('data-i18n-original');
+        var original = el.getAttribute('data-i18n-original');
+        if (animateReveal && appliedElements.get(el)) {
+          paintTranslatedHtml(el, original, 'en');
+        } else {
+          el.innerHTML = original;
+        }
       }
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
@@ -1284,14 +1519,16 @@
       verifyTimer = null;
     }
 
-    restoreEnglish();
+    // currentLang is updated before the restore so the English reveal (when
+    // switching back to English) passes its own language guard.
+    currentLang = target;
+    restoreEnglish(target === 'en');
     inflightKeys = {};
     keySendCounts = {};
     appliedElements = new WeakMap();
     revealSeqCounter = 0;
     revealNextToApply = 0;
     pendingReveals = {};
-    currentLang = target;
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
     updateToggle(target);
     if (target !== 'en') setAiNote(true);
@@ -1378,6 +1615,12 @@
   /* ── boot ────────────────────────────────────────────────────────── */
 
   function init() {
+    try {
+      var storedEffect = localStorage.getItem(EFFECT_STORAGE_KEY);
+      if (storedEffect === 'scramble' || storedEffect === 'fade' || storedEffect === 'none') {
+        TRANSITION.effect = storedEffect;
+      }
+    } catch (e) {}
     autoTagPageContent();
     stampOriginals();
     buildToggle();
@@ -1396,6 +1639,10 @@
     init();
   }
 
-  // Public hook (console / traffic page / tests).
+  // Public hooks (console / traffic page / tests).
   window.iaI18nSelect = function (lang) { selectLang(lang, true); };
+  // Switch the reveal effect at runtime: 'scramble' | 'fade' | 'none'.
+  // The choice is persisted in localStorage and survives reloads.
+  window.iaI18nSetEffect = setTransitionEffect;
+  window.iaI18nGetEffect = function () { return TRANSITION.effect; };
 })();
