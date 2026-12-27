@@ -63,6 +63,11 @@
 (function () {
   'use strict';
 
+  // Guard against double execution: app.js injects this script site-wide,
+  // while some pages also hard-code a <script> tag for it.
+  if (window.__iaI18nLoaded || window.iaI18nSelect) return;
+  window.__iaI18nLoaded = true;
+
   var TRANSLATION_API = 'https://ia-google-translation.insight-analytics.workers.dev';
   var LOCALE_COOKIE = 'ia_locale';
   var LOCALE_COOKIE_DAYS = 365;
@@ -787,18 +792,25 @@
     noticeText.classList.add('ia-translation-note-animate');
   }
 
+  // Quota state is tracked even on pages without the disclosure UI (demos,
+  // articles, dashboards): the cooldown that paces retries must work
+  // site-wide, not only where the status dot is visible.
+  function markProviderQuotaLimited() {
+    cloudflareQuotaLimited = true;
+    lastQuotaLimitAt = Date.now();
+  }
+
   function setAiNoteUnavailable(error) {
-    var note = document.getElementById('ia-ai-note');
-    if (!note || currentLang === 'en') return;
-    noticeOverridden = true;
     var status = error && (error.upstreamStatus || error.status);
     if (status === 429) {
-      cloudflareQuotaLimited = true;
-      lastQuotaLimitAt = Date.now();
+      markProviderQuotaLimited();
       setCloudflareStatus('limited', 'HTTP 429');
     } else if (!status || status >= 500) {
       setCloudflareStatus('down', status ? 'HTTP ' + status : 'Network or provider error');
     }
+    var note = document.getElementById('ia-ai-note');
+    if (!note || currentLang === 'en') return;
+    noticeOverridden = true;
     var reason = error && error.detail ? String(error.detail) : '';
     var noticeText = note.querySelector('[data-i18n="ia.translation.notice"]');
     if (status === 429) {
@@ -1536,8 +1548,15 @@
     var lang = currentLang;
 
     // Cached translations apply instantly (guarded so already-painted text
-    // never churns), then the strict queue collects the remaining English.
+    // never churns) — this happens even while the provider is quota-cooling
+    // down, so cached sections never wait.
     applyKeys(lang, null);
+    // While the provider is rejecting requests (quota cooldown), scroll and
+    // visibility churn must not fire a tight retry loop — a 1.2s-cadence
+    // loop of rejected requests keeps the per-minute quota pinned at zero
+    // and the page would never recover. The paced verify pass owns retries
+    // and guarantees a resend once the quota cools.
+    if (Date.now() - lastQuotaLimitAt < QUOTA_COOLDOWN_MS) return;
     var items = collectViewportWork(lang);
     if (items.length) enqueueViewportBatches(items, lang);
     processApiQueue();

@@ -7,6 +7,24 @@
   "use strict";
 
   /* ------------------------------------------------------------------
+   * Translation chain — every page gets the runtime translator.
+   * Only a few pages hard-code the i18n.js script tag (homepage, faq,
+   * insights articles); inject it everywhere else so a language chosen on
+   * one page carries across the whole site. The i18n script itself is
+   * double-execution guarded and no-ops for English visitors.
+   * ------------------------------------------------------------------ */
+  try {
+    if (!window.iaI18nSelect && !window.__iaI18nLoading &&
+        !document.querySelector('script[src*="i18n.js"]')) {
+      window.__iaI18nLoading = true;
+      var i18nScript = document.createElement("script");
+      i18nScript.src = "/js/i18n.js?v=3.2.0-site-wide-chain";
+      i18nScript.defer = true;
+      (document.head || document.documentElement).appendChild(i18nScript);
+    }
+  } catch (chainError) { /* injection is best-effort */ }
+
+  /* ------------------------------------------------------------------
    * Theme toggle (light/dark) — persists to localStorage
    * ------------------------------------------------------------------ */
   const THEME_KEY = "ia-theme";
