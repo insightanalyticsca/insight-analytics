@@ -218,6 +218,19 @@ function validateTranslation(source, translated) {
     throw new Error('Translation validation failed: model returned the source text unchanged.');
   }
 
+  // Prompt-echo signature: a response that embeds the complete source text
+  // while being far longer than it is a model echoing its own instructions,
+  // not a translation. Short strings are the exposed case — their few words
+  // cannot trip the phrase-level residual-English checks, and the unchanged
+  // gate above only fires when the output EQUALS the source. A legitimate
+  // translation never contains the full normalized source text.
+  const sourceNorm = normalizeForComparison(original);
+  const outputNorm = normalizeForComparison(output);
+  if (sourceNorm && outputNorm.indexOf(sourceNorm) !== -1 &&
+      outputNorm.length > Math.max(sourceNorm.length * 2, sourceNorm.length + 40)) {
+    throw new Error('Translation validation failed: output embeds the full source text (prompt echo).');
+  }
+
   // Long source strings need a proportionate completion budget. Reject outputs
   // that are implausibly short or excessively expanded rather than caching them.
   if (original.length >= 240 && output.length < Math.max(100, original.length * 0.35)) {
