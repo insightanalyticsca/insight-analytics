@@ -124,14 +124,19 @@ function countOccurrences(haystack, needle) {
 
 // Replace every protected term with a numbered marker the model is told to
 // copy verbatim. Non-breaking spaces are folded to regular spaces first so
-// "Power&nbsp;BI" is still recognized as the term.
+// "Power&nbsp;BI" is still recognized as the term. Brand names are often
+// split by inline markup ("Insight <b>Analytics</b>") — the term's words may
+// be separated by whitespace and/or protected tag markers, in which case the
+// whole span (tags included) is guarded as ONE unit and restored verbatim.
 function maskProtectedTerms(text) {
   let masked = String(text || '').replace(/\u00a0/g, ' ');
   const terms = [];
   for (const term of PROTECTED_TERMS) {
-    masked = masked.replace(new RegExp(escapeRegExp(term), 'g'), function () {
+    const words = term.split(' ').map(escapeRegExp);
+    const pattern = new RegExp(words.join('(?:\\s|ZXQIA_TAG_\\d{4}_QXZ)+'), 'g');
+    masked = masked.replace(pattern, function (match) {
       const marker = 'ZXQIA_TERM_' + String(terms.length).padStart(4, '0') + '_QXZ';
-      terms.push({ marker: marker, term: term });
+      terms.push({ marker: marker, term: match });
       return marker;
     });
   }
@@ -1021,8 +1026,11 @@ export default {
     // Bump the set-cache namespace so responses produced by the older
     // per-element pipeline expire at once and every stored value comes from
     // the current prompt and validation stack.
+    // v15: protected terms now match across inline markup ("Insight
+    // <b>Analytics</b>"), so previously cached translations that localized a
+    // markup-split brand must expire at once.
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v14/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v15/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
@@ -1052,7 +1060,7 @@ export default {
       const lookups = await Promise.all(keys.map(async function (key) {
         const stringHash = await sha256Hex(lang + '\u0000' + stableStrings[key]);
         const stringCacheKey = new Request(
-          new URL('/__ia_translation_string/v1/' + stringHash, url.origin).toString(),
+          new URL('/__ia_translation_string/v2/' + stringHash, url.origin).toString(),
           { method: 'GET' }
         );
         try {
@@ -1132,7 +1140,7 @@ export default {
           return sha256Hex(lang + '\u0000' + stableStrings[key]).then(function (hash) {
             return edgeCache.put(
               new Request(
-                new URL('/__ia_translation_string/v1/' + hash, url.origin).toString(),
+                new URL('/__ia_translation_string/v2/' + hash, url.origin).toString(),
                 { method: 'GET' }
               ),
               new Response(JSON.stringify({ t: freshTranslations[key] }), {

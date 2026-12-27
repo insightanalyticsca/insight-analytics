@@ -55,11 +55,10 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  // v32: worker now merges empty element pairs into a single protected marker
-  // and guards the site brand. Re-fetch stored translations so values produced
-  // by the previous pipeline (double-label markup, localized brand names,
-  // unchanged-English entries) are replaced.
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v32_';
+  // v33: worker now guards protected terms that are split by inline markup
+  // ("Insight <b>Analytics</b>"). Re-fetch stored translations so values
+  // produced by the previous pipeline (localized brand names) are replaced.
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v33_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -161,7 +160,7 @@
   // structure — the same key always means the same English source, so their
   // translations are safely reusable across pages. Static keys (nav.cta,
   // ia.translation.notice, ...) stay page-scoped.
-  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v1_';
+  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v2_';
   var GLOBAL_CACHE_MAX_KEYS = 600;
   var translationsGlobalByLang = {};
 
