@@ -468,6 +468,66 @@
       "descBefore": "The convergence of political gridlock and sustained AI capital expenditure creates a bifurcated risk environment where corporate resilience is determined l",
       "descAfter": "Navigate AI implementation risks amid policy shifts. Our analyst-grade briefings reveal how to secure ROI and build resilient corporate strategies.",
       "reason": "trend match 58%, vol 100 (source: google-autocomplete)"
+    },
+    {
+      "date": "2026-12-27T12:38:27.941Z",
+      "relPath": "insights/ai-changed-the-revenue-game-in-2026-in-2027-its-time-to-change-how-we-play.html",
+      "action": "rewrite-seo",
+      "targetTerm": "ai implementation",
+      "termVolume": 100,
+      "titleBefore": "AI Changed The Revenue Game In 2026 — In 2027, It’s Time To Change How We Play | Insight Analytics",
+      "titleAfter": "AI Implementation: 2027 Strategy Guide | Insight Analytics",
+      "descBefore": "The primary driver of revenue growth in 2027 is shifting from raw AI capability to the organizational capacity for decision velocity and cross-functional c",
+      "descAfter": "Optimize your AI implementation for 2027. Discover how to shift from raw capability to decision velocity and secure measurable revenue growth.",
+      "reason": "trend match 67%, vol 100 (source: google-autocomplete)"
+    },
+    {
+      "date": "2026-12-27T12:38:27.941Z",
+      "relPath": "insights/all-i-want-for-christmas-is-an-erp-and-supply-chain-transformation-that-works.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 60,
+      "titleBefore": "ERP &amp; Supply Chain Transformation: A Christmas Wish",
+      "titleAfter": "Supply Chain Resilience: 2026 Strategy Guide | Insight Analytics",
+      "descBefore": "Discover how a robust ERP and supply chain transformation can deliver holiday-season efficiency, reduce costs, and drive growth—insights from Insight Analytics.",
+      "descAfter": "Optimize your supply chain with data-driven strategies that cut costs and boost resilience. Explore actionable frameworks for 2026 operational excellence.",
+      "reason": "trend match 100%, vol 60 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-27T12:38:27.941Z",
+      "relPath": "insights/beyond-the-chip-ai-compute-is-becoming-a-strategic-supply-chain-resource.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 60,
+      "titleBefore": "Beyond the Chip: AI Compute Is Becoming a Strategic Supply Chain Resource | Insight Analytics",
+      "titleAfter": "Supply Chain: AI Compute as Strategic Asset | Insight Analytics",
+      "descBefore": "The strategic imperative for supply chain leaders is no longer merely securing physical inventory, but managing AI compute as a critical, finite supply cha",
+      "descAfter": "Manage AI compute as a finite supply chain resource. This briefing details how leaders secure capacity and mitigate risk in the new digital logistics era.",
+      "reason": "trend match 100%, vol 60 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-27T12:38:27.941Z",
+      "relPath": "insights/dhl-supply-chain-and-gxo-two-paths-to-the-adaptive-warehouse.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 60,
+      "titleBefore": "DHL Supply Chain and GXO: Two Paths to the Adaptive Warehouse | Insight Analytics",
+      "titleAfter": "Supply Chain: DHL vs GXO Warehouse Strategy | Insight Analytics",
+      "descBefore": "The divergence in operational strategy between DHL Supply Chain and GXO signals a critical bifurcation in the contract logistics sector, where the definiti",
+      "descAfter": "Analyze the supply chain divergence between DHL and GXO. Discover how adaptive warehouse models define the next era of contract logistics.",
+      "reason": "trend match 100%, vol 60 (source: industry-rss)"
+    },
+    {
+      "date": "2026-12-27T12:38:27.941Z",
+      "relPath": "insights/nvidia-anthropic-and-the-battle-for-ai-supply-chain-control.html",
+      "action": "rewrite-seo",
+      "targetTerm": "supply chain",
+      "termVolume": 60,
+      "titleBefore": "Nvidia, Anthropic and the Battle for AI Supply Chain Control | Insight Analytics",
+      "titleAfter": "Supply Chain Risks: Nvidia and Anthropic AI Data | Insight Analytics",
+      "descBefore": "The escalating geopolitical friction surrounding Nvidia and Anthropic signals that AI infrastructure is no longer a purely commercial procurement decision,",
+      "descAfter": "Analyze how Nvidia and Anthropic reshape AI supply chain dynamics. Uncover geopolitical risks and infrastructure shifts to secure your strategic advantage.",
+      "reason": "trend match 100%, vol 60 (source: industry-rss)"
     }
   ]
 }
