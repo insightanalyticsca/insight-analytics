@@ -715,6 +715,28 @@
   var noticeOverridden = false;  // error path overwrote the notice line in place
   var lastQuotaLimitAt = 0;      // last confirmed provider quota rejection
   var QUOTA_COOLDOWN_MS = 45000; // rescan pause while the quota cools down
+  var lastServerErrorAt = 0;     // last 5xx / network failure
+  var SERVER_ERROR_COOLDOWN_MS = 8000; // short pause after a 5xx episode
+
+  // Remaining milliseconds the provider should be left alone before the
+  // next viewport scan fires. A quota-limited provider needs the full
+  // Retry-After window; a 5xx-ing provider gets a short pause so a failing
+  // upstream is not hammered on the 1.2s verify cadence, which previously
+  // kept it failing longer than the outage itself.
+  function providerCooldownRemaining() {
+    var now = Date.now();
+    if (cloudflareQuotaLimited) {
+      var sinceQuota = now - lastQuotaLimitAt;
+      if (sinceQuota >= 0 && sinceQuota < QUOTA_COOLDOWN_MS) {
+        return QUOTA_COOLDOWN_MS - sinceQuota;
+      }
+    }
+    var sinceServerErr = now - lastServerErrorAt;
+    if (sinceServerErr >= 0 && sinceServerErr < SERVER_ERROR_COOLDOWN_MS) {
+      return SERVER_ERROR_COOLDOWN_MS - sinceServerErr;
+    }
+    return 0;
+  }
 
   function setCloudflareStatus(state, detail) {
     var dot = document.getElementById('ia-cf-status');
@@ -1361,6 +1383,11 @@
         if (shouldRun && !shouldRun()) return { __iaSkipped: true };
 
         var status = lastError && lastError.status;
+        if (!status || status >= 500) {
+          // 5xx / network failure: arm the short server-error cooldown so
+          // scan and verify loops pause instead of retrying immediately.
+          lastServerErrorAt = Date.now();
+        }
         var retryable = !status || (status !== 429 && status >= 500);
         if (retryable && attempt < BATCH_RETRIES) {
           var retryMs = 2500 * Math.pow(2, attempt);
@@ -1531,13 +1558,10 @@
       if (!items.length) return; // viewport fully translated — pass complete
       enqueueViewportBatches(items, lang);
     }, (function () {
-      // While the provider is quota-cooling down, delay the rescan instead
-      // of firing straight into another 429 cycle.
-      var sinceQuota = Date.now() - lastQuotaLimitAt;
-      if (sinceQuota >= 0 && sinceQuota < QUOTA_COOLDOWN_MS) {
-        return Math.max(VERIFY_QUIET_MS, QUOTA_COOLDOWN_MS - sinceQuota);
-      }
-      return VERIFY_QUIET_MS;
+      // While the provider is quota-cooling down or returning 5xx errors,
+      // delay the rescan instead of firing straight into another failure
+      // cycle.
+      return Math.max(VERIFY_QUIET_MS, providerCooldownRemaining());
     })());
   }
 
@@ -1551,12 +1575,12 @@
     // never churns) — this happens even while the provider is quota-cooling
     // down, so cached sections never wait.
     applyKeys(lang, null);
-    // While the provider is rejecting requests (quota cooldown), scroll and
-    // visibility churn must not fire a tight retry loop — a 1.2s-cadence
-    // loop of rejected requests keeps the per-minute quota pinned at zero
-    // and the page would never recover. The paced verify pass owns retries
-    // and guarantees a resend once the quota cools.
-    if (Date.now() - lastQuotaLimitAt < QUOTA_COOLDOWN_MS) return;
+    // While the provider is rejecting requests (quota cooldown or a 5xx
+    // episode), scroll and visibility churn must not fire a tight retry
+    // loop — a 1.2s-cadence loop of rejected requests keeps the provider
+    // pinned at zero and the page would never recover. The paced verify
+    // pass owns retries and guarantees a resend once the cooldown passes.
+    if (providerCooldownRemaining() > 0) return;
     var items = collectViewportWork(lang);
     if (items.length) enqueueViewportBatches(items, lang);
     processApiQueue();

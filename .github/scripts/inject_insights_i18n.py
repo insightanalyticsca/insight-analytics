@@ -13,7 +13,19 @@ SITE_ROOT = Path(os.environ.get("SITE_ROOT", Path(__file__).resolve().parents[2]
 EXCLUDED_DIRS = {".git", ".github", "node_modules", "dashboards-preview", "translation-worker"}
 NOTE = """  <div id="ia-ai-note" class="top-ai-translation-note" role="note" aria-live="polite" hidden><span id="ia-cf-status" class="ia-cf-status ia-cf-checking" role="img" aria-label="Checking Cloudflare AI status" title="Checking Cloudflare AI status"></span><span data-i18n="ia.translation.notice">AI translation is available by region or from the language menu. Wording may differ slightly from the English original.</span></div>
 """
-TRANSLATOR_FALLBACK = '  <script src="/js/i18n.js?v=3.0.1-double-label-fix" defer></script>\n'
+TRANSLATOR_FALLBACK = '  <script src="/js/i18n.js?v=3.2.1-nested-pages-fix" defer></script>\n'
+
+# Make the script URL site-absolute. The same tag is injected into nested
+# pages (insights/, faq/, demos/, solutions-showcase/, …) where a relative
+# "./js/i18n.js" resolves to "/<dir>/js/i18n.js" — a 404 that silently
+# disabled translation on every page except the homepage.
+def absolutize_script_src(tag: str) -> str:
+    return re.sub(
+        r'(src=["\'])[^"\']*/js/i18n\.js',
+        r'\1/js/i18n.js',
+        tag,
+        flags=re.IGNORECASE,
+    )
 
 
 def translator_tag() -> str:
@@ -33,7 +45,7 @@ def translator_tag() -> str:
             flags=re.IGNORECASE,
         )
         if match:
-            return '  ' + match.group(0).strip() + '\n'
+            return '  ' + absolutize_script_src(match.group(0).strip()) + '\n'
     except OSError:
         pass
     return TRANSLATOR_FALLBACK
@@ -70,7 +82,7 @@ def inject(path: Path, translator: str) -> bool:
     # Put the runtime after page-owned scripts, immediately before </body>.
     # Replacing in place also refreshes an older runtime URL without duplicates.
     if script_pattern.search(html):
-        html = script_pattern.sub(translator.strip(), html)
+        html = script_pattern.sub(absolutize_script_src(translator.strip()), html)
     else:
         close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
         if close:
