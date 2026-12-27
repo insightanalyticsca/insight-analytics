@@ -29,9 +29,12 @@
  *   viewport is re-scanned after a short quiet period. Any element still
  *   showing English (a model skipped it, a partial response dropped it, a
  *   batch was discarded by a scroll, or validation rejected it) is sent
- *   again, still in strict top-down order. Up to five sends per element
- *   per language are allowed; protected product terms ("Power BI" etc.)
- *   are guarded verbatim by the translation worker.
+ *   again, still in strict top-down order. Up to five productive provider
+ *   responses per element per language are allowed — failed quota/network
+ *   attempts do not consume the budget, so one outage can never freeze the
+ *   rescan. Protected product terms ("Power BI" etc.) are guarded verbatim
+ *   by the translation worker, and degenerate model output (repeated-phrase
+ *   loops) is rejected before it can touch the DOM or any cache.
  *
  * Scrolling reprioritizes queued requests so the current viewport stays
  * top-first. Results are cached for later visits — page-scoped for static
@@ -65,10 +68,11 @@
   var LOCALE_COOKIE_DAYS = 365;
   var GEO_KEY = 'ia_geo';
   var GEO_TTL_MS = 60 * 60 * 1000; // 1 hour
-  // v33: worker now guards protected terms that are split by inline markup
-  // ("Insight <b>Analytics</b>"). Re-fetch stored translations so values
-  // produced by the previous pipeline (localized brand names) are replaced.
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v33_';
+  // v34: the worker's repeated-phrase loop detector was fixed (its word
+  // regex never matched, so degenerate output like "Mga Konektado" repeated
+  // fifty times passed validation and was cached). Re-fetch stored
+  // translations so previously cached garbage expires at once.
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v34_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -170,7 +174,7 @@
   // structure — the same key always means the same English source, so their
   // translations are safely reusable across pages. Static keys (nav.cta,
   // ia.translation.notice, ...) stay page-scoped.
-  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v2_';
+  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v3_';
   var GLOBAL_CACHE_MAX_KEYS = 600;
   var translationsGlobalByLang = {};
 
@@ -703,6 +707,9 @@
 
   var cloudflareQuotaLimited = false;
   var cloudflareStatusTimer = null;
+  var noticeOverridden = false;  // error path overwrote the notice line in place
+  var lastQuotaLimitAt = 0;      // last confirmed provider quota rejection
+  var QUOTA_COOLDOWN_MS = 45000; // rescan pause while the quota cools down
 
   function setCloudflareStatus(state, detail) {
     var dot = document.getElementById('ia-cf-status');
@@ -732,7 +739,10 @@
         if (!health || !health.ok || !health.aiBindingConfigured) {
           throw new Error('Worker or AI binding is not configured.');
         }
-        if (!cloudflareQuotaLimited) setCloudflareStatus('live');
+        if (!cloudflareQuotaLimited) {
+          setCloudflareStatus('live');
+          restoreTranslationNotice();
+        }
       })
       .catch(function (error) {
         setCloudflareStatus('down', error && error.message ? error.message : '');
@@ -780,9 +790,11 @@
   function setAiNoteUnavailable(error) {
     var note = document.getElementById('ia-ai-note');
     if (!note || currentLang === 'en') return;
+    noticeOverridden = true;
     var status = error && (error.upstreamStatus || error.status);
     if (status === 429) {
       cloudflareQuotaLimited = true;
+      lastQuotaLimitAt = Date.now();
       setCloudflareStatus('limited', 'HTTP 429');
     } else if (!status || status >= 500) {
       setCloudflareStatus('down', status ? 'HTTP ' + status : 'Network or provider error');
@@ -801,6 +813,86 @@
     setAiNote(true);
   }
 
+  // Put the normal disclosure wording back after an error episode. The
+  // error path overwrites the notice line in place (plain textContent), so
+  // without this restore the page kept showing "temporarily unavailable"
+  // wording even after the status dot had returned to green.
+  function restoreTranslationNotice() {
+    if (!noticeOverridden) return;
+    noticeOverridden = false;
+    var note = document.getElementById('ia-ai-note');
+    if (!note) return;
+    note.removeAttribute('title');
+    var noticeText = note.querySelector('[data-i18n="ia.translation.notice"]');
+    if (!noticeText) return;
+    lastAnimatedNoticeText = null;
+    if (currentLang !== 'en' && hasTranslation(currentLang, 'ia.translation.notice')) {
+      applyKeys(currentLang, ['ia.translation.notice']);
+      return;
+    }
+    if (noticeText.hasAttribute('data-i18n-original')) {
+      noticeText.innerHTML = noticeText.getAttribute('data-i18n-original');
+    }
+  }
+
+  // A successful translation is direct proof the provider is serving again:
+  // clear the sticky quota flag, flip the dot back to green and restore the
+  // notice line.
+  function notifyTranslationRecovery() {
+    if (cloudflareQuotaLimited) {
+      cloudflareQuotaLimited = false;
+      lastQuotaLimitAt = 0;
+      setCloudflareStatus('live');
+    }
+    restoreTranslationNotice();
+  }
+
+  // Degenerate-output gate: a model that derails sometimes emits one short
+  // phrase over and over ("Mga Konektado Mga Konektado …" x50). Such a value
+  // must never reach the DOM or any cache. Only repetitions that are NOT
+  // present in the English source count, so legitimate repeated wording in
+  // the original is preserved. Returns the offending phrase sample or null.
+  function degenerateRepetitionReason(sourceHtml, value) {
+    var stripTags = function (s) { return String(s || '').replace(/<[^>]*>/g, ' '); };
+    var wordsOf = function (s) {
+      return stripTags(s).toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
+    };
+    var src = wordsOf(sourceHtml);
+    var out = wordsOf(value);
+    if (out.length < 10) return null;
+    var srcCounts = {};
+    var sizes = [2, 3, 4, 5, 6, 7];
+    sizes.forEach(function (size) {
+      for (var i = 0; i + size <= src.length; i++) {
+        var phrase = src.slice(i, i + size).join(' ');
+        if (size === 2 && phrase.length < 8) continue;
+        if (size >= 3 && phrase.length < 12) continue;
+        srcCounts[phrase] = (srcCounts[phrase] || 0) + 1;
+      }
+    });
+    for (var s = 0; s < sizes.length; s++) {
+      var size = sizes[s];
+      var counts = {};
+      for (var i = 0; i + size <= out.length; i++) {
+        var phrase = out.slice(i, i + size).join(' ');
+        if (size === 2 && phrase.length < 8) continue;
+        if (size >= 3 && phrase.length < 12) continue;
+        counts[phrase] = (counts[phrase] || 0) + 1;
+      }
+      for (var phrase in counts) {
+        var count = counts[phrase];
+        var sourceCount = srcCounts[phrase] || 0;
+        var minCount = size === 2 ? 8 : 6;
+        var extra = size === 2 ? 6 : 5;
+        if (count >= minCount && count - sourceCount >= extra &&
+            count >= Math.max(minCount, sourceCount * 3)) {
+          return phrase + ' x' + count;
+        }
+      }
+    }
+    return null;
+  }
+
   function applyKeys(lang, keys) {
     var t = loadTranslationCache(lang);
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
@@ -816,6 +908,19 @@
       // Layout integrity gate: reject any translation whose tag structure
       // differs from the English source before it can touch the DOM.
       if (!ensureTagIntegrity(lang, key, el, val, t)) return;
+      // Degenerate-repetition gate (paint + cache hygiene): cached values
+      // from before the worker fix are deleted here so the verify pass
+      // re-requests them from the repaired pipeline.
+      var degenerate = degenerateRepetitionReason(
+        el.getAttribute('data-i18n-original') || '', val);
+      if (degenerate) {
+        delete t[key];
+        deleteGlobalTranslation(lang, key);
+        saveTranslationCache(lang);
+        console.warn('[IA i18n] Rejected degenerate translation for ' + key +
+          ' (repeated phrase: ' + degenerate + ').');
+        return;
+      }
       // Navigation labels must remain labels. A malformed or hallucinated
       // model response for a short nav key (notably nav.faq) must never turn
       // the link into a page-sized block of FAQ copy.
@@ -1177,12 +1282,11 @@
     var lastError = null;
     function tryOnce() {
       return enqueueApiRequest(function () {
-        // Count one real API send per key per attempt so the stubborn-key
-        // cap bounds total attempts across pass 1, pass 2 and retries.
-        var counts = keySendCounts[lang] = keySendCounts[lang] || {};
-        Object.keys(payload).forEach(function (payloadKey) {
-          counts[payloadKey] = (counts[payloadKey] || 0) + 1;
-        });
+        // The per-key stubborn cap counts PRODUCTIVE provider responses
+        // only (counted after a valid response below). 429/5xx/network
+        // failures must not burn the budget — one quota storm previously
+        // consumed all five sends within a single batch lifecycle and the
+        // pass-2 viewport rescan never ran again.
         var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         if (controller && activeRequestControllers.indexOf(controller) === -1) {
           activeRequestControllers.push(controller);
@@ -1215,6 +1319,14 @@
           if (!d || !d.translations || typeof d.translations !== 'object') {
             throw new Error('Worker response did not contain a translations object');
           }
+          // Productive response: count every payload key once, then let a
+          // success clear any sticky quota state (dot back to green, notice
+          // line restored).
+          var counts = keySendCounts[lang] = keySendCounts[lang] || {};
+          Object.keys(payload).forEach(function (payloadKey) {
+            counts[payloadKey] = (counts[payloadKey] || 0) + 1;
+          });
+          notifyTranslationRecovery();
           return d;
         }).catch(function (e) {
           lastError = e;
@@ -1348,9 +1460,18 @@
 
       if (d && d.translations) {
         // Reveal strictly in the batch's top-down key order, line by line.
+        // Degenerate values are discarded BEFORE the cache write so a
+        // derailed model response can never poison page or global caches.
         var orderedKeys = batch.keys.filter(function (key) {
           var val = d.translations[key];
-          return typeof val === 'string' && val.trim();
+          if (typeof val !== 'string' || !val.trim()) return false;
+          var degenerate = degenerateRepetitionReason(batch.sources[key] || '', val);
+          if (degenerate) {
+            console.warn('[IA i18n] Discarded degenerate translation for ' + key +
+              ' before caching (repeated phrase: ' + degenerate + ').');
+            return false;
+          }
+          return true;
         });
         if (orderedKeys.length) {
           translationsByLang[lang] = translationsByLang[lang] || {};
@@ -1397,7 +1518,15 @@
       var items = collectViewportWork(lang);
       if (!items.length) return; // viewport fully translated — pass complete
       enqueueViewportBatches(items, lang);
-    }, VERIFY_QUIET_MS);
+    }, (function () {
+      // While the provider is quota-cooling down, delay the rescan instead
+      // of firing straight into another 429 cycle.
+      var sinceQuota = Date.now() - lastQuotaLimitAt;
+      if (sinceQuota >= 0 && sinceQuota < QUOTA_COOLDOWN_MS) {
+        return Math.max(VERIFY_QUIET_MS, QUOTA_COOLDOWN_MS - sinceQuota);
+      }
+      return VERIFY_QUIET_MS;
+    })());
   }
 
   /* ── viewport-prioritized translation ────────────────────────────── */

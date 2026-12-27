@@ -245,31 +245,42 @@ function validateTranslation(source, translated) {
     throw new Error('Translation validation failed: output is implausibly long.');
   }
 
-  // Detect model loops such as repeating "Azure Test Plans" many times.
-  // Only flag repeated 3–7 word phrases when the repetition is absent from
-  // the source, so legitimate repeated wording in the original is preserved.
+  // Detect model loops such as repeating "Azure Test Plans" many times, or
+  // short-phrase loops like "Mga Konektado" x50 from a derailed batch call.
+  // Only flag repeated phrases when the repetition is absent from the
+  // source, so legitimate repeated wording in the original is preserved.
+  // NOTE: the word regex previously read [\\p{L}\\p{N}] — inside a regex
+  // literal that matches a literal backslash, not a Unicode letter, so
+  // words() returned [] for every text and this detector never fired.
   const words = function (value) {
-    return value.toLocaleLowerCase().match(/[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*/gu) || [];
+    return value.toLocaleLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
   };
   const sourceWords = words(original);
   const outputWords = words(output);
   const sourceCounts = new Map();
-  for (let size = 3; size <= 7; size++) {
+  for (let size = 2; size <= 7; size++) {
     for (let i = 0; i <= sourceWords.length - size; i++) {
       const phrase = sourceWords.slice(i, i + size).join(' ');
+      if (size === 2 && phrase.length < 8) continue;
+      if (size >= 3 && phrase.length < 12) continue;
       sourceCounts.set(phrase, (sourceCounts.get(phrase) || 0) + 1);
     }
   }
-  for (let size = 3; size <= 7; size++) {
+  for (let size = 2; size <= 7; size++) {
     const counts = new Map();
     for (let i = 0; i <= outputWords.length - size; i++) {
       const phrase = outputWords.slice(i, i + size).join(' ');
-      if (phrase.length < 18) continue;
+      if (size === 2 && phrase.length < 8) continue;
+      if (size >= 3 && phrase.length < 12) continue;
       const count = (counts.get(phrase) || 0) + 1;
       counts.set(phrase, count);
       const sourceCount = sourceCounts.get(phrase) || 0;
-      if (count >= 6 && count - sourceCount >= 5 && count >= Math.max(6, sourceCount * 3)) {
-        throw new Error('Translation validation failed: repeated phrase loop detected.');
+      const minCount = size === 2 ? 8 : 6;
+      const extra = size === 2 ? 6 : 5;
+      if (count >= minCount && count - sourceCount >= extra &&
+          count >= Math.max(minCount, sourceCount * 3)) {
+        throw new Error('Translation validation failed: repeated phrase loop detected ("' +
+          phrase + '" x' + count + ').');
       }
     }
   }
@@ -1029,8 +1040,12 @@ export default {
     // v15: protected terms now match across inline markup ("Insight
     // <b>Analytics</b>"), so previously cached translations that localized a
     // markup-split brand must expire at once.
+    // v16: the repeated-phrase loop detector was fixed (its word regex never
+    // matched, so degenerate model output was validated as clean and cached
+    // here). Bump the namespace so every poisoned response-cache entry
+    // expires at once.
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v15/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v16/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
@@ -1060,7 +1075,7 @@ export default {
       const lookups = await Promise.all(keys.map(async function (key) {
         const stringHash = await sha256Hex(lang + '\u0000' + stableStrings[key]);
         const stringCacheKey = new Request(
-          new URL('/__ia_translation_string/v2/' + stringHash, url.origin).toString(),
+          new URL('/__ia_translation_string/v3/' + stringHash, url.origin).toString(),
           { method: 'GET' }
         );
         try {
