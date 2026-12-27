@@ -6,6 +6,15 @@ const MAX_TOTAL_CHARS = 30000;
 const TRANSLATION_CACHE_TTL = 60 * 60 * 24 * 30;
 const inFlightTranslations = new Map();
 
+// Short-tagless UI strings are translated several at a time in ONE model
+// call. Each segment keeps its own validation and its own individual-call
+// fallback, so a weak or skipped segment is retried exactly like before —
+// batching only removes the per-call prompt overhead (8 calls → 1) and the
+// concurrency queue waves (8 ÷ AI_CONCURRENCY round trips → 1).
+const BATCH_SEGMENTS = 8;
+// Same size class the per-element retry logic already treats as "short".
+const SHORT_ELEMENT_MAX_CHARS = 180;
+
 // Designated definitions that must survive translation verbatim — product
 // names, formats, and standard acronyms the site treats as protected terms
 // ("Power BI" etc.). Matching is case-sensitive so only the canonical brand
@@ -59,6 +68,16 @@ function json(data, status, headers, extra) {
       'Cache-Control': 'no-store'
     }, headers || {}, extra || {})
   });
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(String(value))
+  );
+  return Array.from(new Uint8Array(digest)).map(function (b) {
+    return b.toString(16).padStart(2, '0');
+  }).join('');
 }
 
 function countryLanguage(country) {
@@ -385,7 +404,17 @@ async function runWithConcurrency(items, concurrency, mapper) {
 async function translate(env, lang, strings) {
   const prepared = {};
   const jobs = [];
+  // Short, tag-free strings go through one multi-segment model call instead
+  // of one call per string. Strings with any HTML placeholder stay on the
+  // proven per-element path so tag markers are never split across segments.
+  const batchCandidates = [];
   const failedKeys = new Set();
+  // Last error observed on a per-element or batch attempt. Surfaced only
+  // when the whole response would be empty, so the browser can distinguish
+  // "provider down/quota exhausted" (HTTP 429/5xx, client shows a notice
+  // and backs off) from a partial success (HTTP 200, browser applies what
+  // succeeded and re-tries the rest).
+  let lastJobError = null;
 
   // Translate a whole HTML text element in one model call whenever it fits
   // the safe input budget. The former implementation called the model once
@@ -447,7 +476,9 @@ async function translate(env, lang, strings) {
         tags: tagMap,
         translated: ''
       };
-      jobs.push({
+      const eligibleForBatch = tagMap.length === 0 &&
+        wholeMask.masked.length <= SHORT_ELEMENT_MAX_CHARS;
+      (eligibleForBatch ? batchCandidates : jobs).push({
         mode: 'protected',
         key: key,
         text: wholeMask.masked,
@@ -487,11 +518,24 @@ async function translate(env, lang, strings) {
     prepared[key] = { mode: 'legacy', parts: parts };
   }
 
-  if (jobs.length && (!env.AI || typeof env.AI.run !== 'function')) {
+  const modelCallCount = batchCandidates.length + jobs.length;
+  if (modelCallCount && (!env.AI || typeof env.AI.run !== 'function')) {
     throw new Error('Cloudflare Workers AI binding is not configured.');
   }
 
-  await runWithConcurrency(jobs, AI_CONCURRENCY, async function (job) {
+  // Short, tag-free strings are translated several at a time in ONE model
+  // call; every other element keeps the proven per-element path. Segments
+  // are numbered in the prompt, split back out of the response, and each is
+  // validated with the exact same gates as an individual element. Any
+  // segment the model skipped, merged, or failed validation for falls back
+  // to the per-element path, so batching changes speed — never the gates.
+  const individualJobs = jobs.slice();
+  const batchGroups = [];
+  for (let i = 0; i < batchCandidates.length; i += BATCH_SEGMENTS) {
+    batchGroups.push({ mode: 'batch', segments: batchCandidates.slice(i, i + BATCH_SEGMENTS) });
+  }
+
+  const runIndividualJob = async function (job) {
     try {
       // Keep exact leading/trailing whitespace in the legacy fragment path.
     const leading = job.mode === 'fragment' ? (job.text.match(/^\s+/u) || [''])[0] : '';
@@ -602,6 +646,7 @@ async function translate(env, lang, strings) {
       // One troublesome paragraph must not discard every other successful
       // string in the same visible-section request. Return successful keys;
       // the browser will retry only the missing visible keys on its next pass.
+      lastJobError = lastJobError || error;
       if (job.key) failedKeys.add(job.key);
       console.warn('[IA Translation] Individual text element failed:', {
         language: lang,
@@ -609,7 +654,104 @@ async function translate(env, lang, strings) {
         message: String(error && error.message ? error.message : error)
       });
     }
-  });
+  };
+
+  const runBatchCall = async function (group) {
+    const segments = group.segments.map(function (job) {
+      return { job: job, core: String(job.text).trim() };
+    });
+    let failedSegmentIndex = -1;
+    let wholeCallFailed = false;
+    try {
+      const numberedSource = segments.map(function (segment, index) {
+        return '@@IA' + (index + 1) + '@@\n' + segment.core;
+      }).join('\n');
+
+      const hasTermMarkers = segments.some(function (segment) {
+        return segment.job.terms && segment.job.terms.length;
+      });
+      const batchMarkupInstruction = hasTermMarkers
+        ? ' The source contains protected term markers such as ZXQIA_TERM_0000_QXZ. Copy every marker exactly once and in the same position within its segment. They represent protected product names; do not translate, edit, duplicate, remove, or move them.'
+        : '';
+
+      const batchSystemPrompt =
+        'Translate into natural, idiomatic professional ' + LANGUAGES[lang] +
+        ' for a business intelligence and data engineering consultancy. Translate EVERY human-readable phrase, including short labels, headings, and button text. Do not leave English interface labels or sentence fragments in the output. Preserve meaning and all details. Keep only proper names, product names such as Power BI and Excel, and standard acronyms unchanged. Do not summarize, add explanations, or omit content.' +
+        ' The source contains several numbered segments. Each segment begins with a marker like @@IA1@@. Translate each segment independently and output every translated segment prefixed with the SAME marker, in the SAME order, one segment per block. Never merge, split, reorder, add, or drop segments. Output nothing except the marked segments.' +
+        batchMarkupInstruction;
+
+      const segmentBudget = segments.reduce(function (sum, segment) {
+        return sum + Math.ceil(segment.core.length * 1.2);
+      }, 0);
+      const completionBudget = Math.max(800, Math.min(8000, segmentBudget + 120 * segments.length));
+
+      const response = await runAiWithRetry(env, {
+        messages: [
+          { role: 'system', content: batchSystemPrompt },
+          { role: 'user', content: numberedSource }
+        ],
+        temperature: 0.2,
+        max_completion_tokens: completionBudget
+      });
+
+      const rawOutput = extractTranslatedText(response);
+      if (!rawOutput) {
+        throw new Error('Cloudflare Workers AI returned an empty batch response.');
+      }
+
+      const segmentOutputs = {};
+      const segmentPattern = /@@IA(\d+)@@\s*([\s\S]*?)(?=@@IA\d+@@|$)/g;
+      let segmentMatch;
+      while ((segmentMatch = segmentPattern.exec(rawOutput)) !== null) {
+        const segmentNumber = Number(segmentMatch[1]);
+        if (segmentNumber >= 1 && segmentNumber <= segments.length &&
+            !segmentOutputs[segmentNumber]) {
+          segmentOutputs[segmentNumber] = segmentMatch[2].trim();
+        }
+      }
+
+      segments.forEach(function (segment, index) {
+        const raw = segmentOutputs[index + 1];
+        if (!raw) {
+          throw Object.assign(
+            new Error('Translation validation failed: segment ' + (index + 1) + ' missing from batch response.'),
+            { segmentIndex: index });
+        }
+        let translatedSegment;
+        try {
+          translatedSegment = validateNoResidualEnglish(
+            segment.core, validateTranslation(segment.core, raw));
+        } catch (validationFailure) {
+          throw Object.assign(validationFailure, { segmentIndex: index });
+        }
+        if (segment.job.terms && segment.job.terms.length) {
+          translatedSegment = restoreProtectedTerms(translatedSegment, segment.job.terms);
+        }
+        prepared[segment.job.key].translated = escapeHtmlText(translatedSegment);
+      });
+    } catch (error) {
+      // The whole call failed, or at least one segment was unacceptable.
+      // Segments already validated keep their result; every other segment
+      // re-runs through the per-element path below.
+      wholeCallFailed = true;
+      failedSegmentIndex = typeof error.segmentIndex === 'number' ? error.segmentIndex : -1;
+      lastJobError = lastJobError || error;
+      console.warn('[IA Translation] Batch call fell back to the per-element path:', {
+        language: lang,
+        segments: group.segments.length,
+        keys: group.segments.map(function (job) { return job.key; }),
+        message: String(error && error.message ? error.message : error)
+      });
+    }
+    if (wholeCallFailed) {
+      group.segments.forEach(function (job, index) {
+        if (failedSegmentIndex < 0 || index >= failedSegmentIndex) individualJobs.push(job);
+      });
+    }
+  };
+
+  await runWithConcurrency(batchGroups, AI_CONCURRENCY, runBatchCall);
+  await runWithConcurrency(individualJobs, AI_CONCURRENCY, runIndividualJob);
 
   const result = {};
   for (const key of Object.keys(prepared)) {
@@ -625,6 +767,13 @@ async function translate(env, lang, strings) {
         return escapeHtmlText(part.chunks.join(''));
       }).join('');
     }
+  }
+
+  // Nothing succeeded at all — surface the provider failure instead of an
+  // empty 200 response. A genuinely empty request cannot reach this point
+  // (the handler rejects empty string objects earlier).
+  if (!Object.keys(result).length && modelCallCount > 0) {
+    throw lastJobError || new Error('Translation provider failed.');
   }
 
   return {
@@ -854,11 +1003,13 @@ export default {
     const cacheHash = Array.from(new Uint8Array(digest)).map(function (b) {
       return b.toString(16).padStart(2, '0');
     }).join('');
-    // v13: empty element pairs are now single markers, and the brand term
-    // list grew — bump the cache namespace so responses produced by the old
-    // pipeline (double-label markup, localized brand names) expire at once.
+    // v14: short strings now translate through one multi-segment model call
+    // with per-string validation, and per-string cache entries were added.
+    // Bump the set-cache namespace so responses produced by the older
+    // per-element pipeline expire at once and every stored value comes from
+    // the current prompt and validation stack.
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v13/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v14/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
@@ -877,50 +1028,138 @@ export default {
       console.warn('[IA Translation] Edge cache lookup failed:', cacheError && cacheError.message);
     }
 
-    try {
-      let result;
-      if (inFlightTranslations.has(cacheHash)) {
-        result = await inFlightTranslations.get(cacheHash);
-      } else {
-        const translationPromise = translate(env, lang, stableStrings);
-        inFlightTranslations.set(cacheHash, translationPromise);
+    // Per-string cache: nav labels, footer copy, CTAs and other shared
+    // strings repeat across pages, visitors and batch compositions. A
+    // validated translation of an identical source string is reusable, so
+    // only strings that have never been translated reach the model. The
+    // cache key is language + exact source text.
+    const stringCacheHits = {};
+    const missingStrings = {};
+    if (edgeCache) {
+      const lookups = await Promise.all(keys.map(async function (key) {
+        const stringHash = await sha256Hex(lang + '\u0000' + stableStrings[key]);
+        const stringCacheKey = new Request(
+          new URL('/__ia_translation_string/v1/' + stringHash, url.origin).toString(),
+          { method: 'GET' }
+        );
         try {
-          result = await translationPromise;
+          const cachedString = await edgeCache.match(stringCacheKey);
+          if (!cachedString) return null;
+          const entry = await cachedString.json();
+          if (entry && typeof entry.t === 'string' && entry.t.length) {
+            return [key, entry.t];
+          }
+        } catch (stringCacheError) { /* treat as a miss */ }
+        return null;
+      }));
+      lookups.forEach(function (entry) {
+        if (entry) stringCacheHits[entry[0]] = entry[1];
+      });
+    }
+    keys.forEach(function (key) {
+      if (!(key in stringCacheHits)) missingStrings[key] = stableStrings[key];
+    });
+
+    if (!Object.keys(missingStrings).length) {
+      // Every requested string already has a validated translation at this
+      // edge — served without a single inference call.
+      return json({
+        translations: stringCacheHits,
+        provider: 'Cloudflare Workers AI',
+        model: AI_MODEL
+      }, 200, headers, { 'X-IA-Translation-Cache': 'STRING-HIT' });
+    }
+
+    try {
+      // In-flight dedupe is keyed by the subset actually sent to the model,
+      // so concurrent requests sharing cached strings still coalesce.
+      const sortedMissing = {};
+      Object.keys(missingStrings).sort().forEach(function (key) {
+        sortedMissing[key] = missingStrings[key];
+      });
+      const subsetHash = await sha256Hex(lang + '\\n' + JSON.stringify(sortedMissing));
+
+      let translated;
+      if (inFlightTranslations.has(subsetHash)) {
+        translated = await inFlightTranslations.get(subsetHash);
+      } else {
+        const translationPromise = translate(env, lang, sortedMissing);
+        inFlightTranslations.set(subsetHash, translationPromise);
+        try {
+          translated = await translationPromise;
         } finally {
-          inFlightTranslations.delete(cacheHash);
+          inFlightTranslations.delete(subsetHash);
         }
       }
 
-      // A translation response may contain successful keys while one or
-      // more individual elements failed validation. Never persist that partial
-      // response: a cache HIT would otherwise make the missing elements fail
-      // forever without another inference attempt.
-      const completeTranslation = result && result.translations &&
-        keys.every(function (key) {
-          return typeof result.translations[key] === 'string' &&
-            result.translations[key].trim().length > 0;
-        });
+      const resultTranslations = Object.assign({}, stringCacheHits,
+        (translated && translated.translations) || {});
 
-      if (edgeCache && completeTranslation) {
-        try {
-          await edgeCache.put(cacheKey, new Response(JSON.stringify(result), {
+      // A translation response may contain successful keys while one or
+      // more individual elements failed validation. The SET response is only
+      // persisted when complete — a partial cache HIT would otherwise make
+      // missing elements fail forever without another inference attempt.
+      // Successfully translated individual strings are safe to persist
+      // regardless: each passed every validation gate on its own.
+      const completeTranslation = keys.every(function (key) {
+        return typeof resultTranslations[key] === 'string' &&
+          resultTranslations[key].trim().length > 0;
+      });
+
+      if (edgeCache) {
+        const freshTranslations = {};
+        keys.forEach(function (key) {
+          if (!(key in stringCacheHits) &&
+              typeof resultTranslations[key] === 'string' &&
+              resultTranslations[key].trim().length > 0) {
+            freshTranslations[key] = resultTranslations[key];
+          }
+        });
+        const cacheWrites = Object.keys(freshTranslations).map(function (key) {
+          return sha256Hex(lang + '\u0000' + stableStrings[key]).then(function (hash) {
+            return edgeCache.put(
+              new Request(
+                new URL('/__ia_translation_string/v1/' + hash, url.origin).toString(),
+                { method: 'GET' }
+              ),
+              new Response(JSON.stringify({ t: freshTranslations[key] }), {
+                headers: {
+                  'Content-Type': 'application/json; charset=utf-8',
+                  'Cache-Control': 'public, max-age=' + TRANSLATION_CACHE_TTL
+                }
+              })
+            );
+          });
+        });
+        if (completeTranslation) {
+          cacheWrites.push(edgeCache.put(cacheKey, new Response(JSON.stringify({
+            translations: resultTranslations,
+            provider: 'Cloudflare Workers AI',
+            model: AI_MODEL
+          }), {
             headers: {
               'Content-Type': 'application/json; charset=utf-8',
               'Cache-Control': 'public, max-age=' + TRANSLATION_CACHE_TTL
             }
-          }));
-        } catch (cacheError) {
+          })));
+        }
+        try { await Promise.all(cacheWrites); }
+        catch (cacheError) {
           console.warn('[IA Translation] Edge cache write failed:', cacheError && cacheError.message);
         }
       }
 
-      return json(result, 200, headers, { 'X-IA-Translation-Cache': 'MISS' });
+      return json({
+        translations: resultTranslations,
+        provider: 'Cloudflare Workers AI',
+        model: AI_MODEL
+      }, 200, headers, { 'X-IA-Translation-Cache': 'MISS' });
     } catch (error) {
       const message = String(error && error.message ? error.message : error || 'Translation provider failed.');
       const rawStatus = Number(error && (error.status || error.upstreamStatus)) || null;
       const rawCode = String(error && (error.code || error.errorCode) || '');
-      const match = message.match(/(?:code|error)\\s*[:=]?\\s*(3006|3007|3008|3036|3040|3042|5028|5035)/i);
-      const code = Number(rawCode.match(/\\d{4}/)?.[0] || (match && match[1])) || null;
+      const match = message.match(/(?:code|error)\s*[:=]?\s*(3006|3007|3008|3036|3040|3042|5028|5035)/i);
+      const code = Number(rawCode.match(/\d{4}/)?.[0] || (match && match[1])) || null;
       const mapped = {3006:413,3007:408,3008:408,3036:429,3040:429,3042:404,5028:410,5035:403};
       const upstreamStatus = rawStatus || mapped[code] || null;
       const status = upstreamStatus && upstreamStatus >= 400 && upstreamStatus < 500 ? upstreamStatus : 502;

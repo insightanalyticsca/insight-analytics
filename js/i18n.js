@@ -20,20 +20,24 @@
  *   strict top-to-bottom order (viewport zone first, then the 20% buffer
  *   above, then the 20% buffer below; visual top inside each zone; DOM
  *   order as the tiebreak). Consecutive elements are batched without ever
- *   reordering them, one API request runs at a time, and each batch's
- *   results are revealed line by line in that same order.
+ *   reordering them; a few batches may be FETCHED in parallel, but each
+ *   carries a reading-order sequence number and its results are revealed
+ *   line by line only after every earlier batch has revealed — the visible
+ *   order is identical to a fully serial pipeline, just faster.
  *
  *   PASS 2 — once every in-flight viewport request has settled, the
  *   viewport is re-scanned after a short quiet period. Any element still
  *   showing English (a model skipped it, a partial response dropped it, a
  *   batch was discarded by a scroll, or validation rejected it) is sent
- *   again, still in strict top-down order. Up to three sends per element
+ *   again, still in strict top-down order. Up to five sends per element
  *   per language are allowed; protected product terms ("Power BI" etc.)
  *   are guarded verbatim by the translation worker.
  *
  * Scrolling reprioritizes queued requests so the current viewport stays
- * top-first. Results are cached for later visits, applied to every
- * element sharing the key (desktop nav and mobile menu update together),
+ * top-first. Results are cached for later visits — page-scoped for static
+ * keys, and globally for content-addressed auto keys whose hash already
+ * encodes the exact English source (same key = same text = same
+ * translation) so shared nav/footer/CTA strings are instant on every page —
  * and re-applying a language later is instant for already-translated
  * sections. Every failure path falls back silently to English.
  *
@@ -64,8 +68,12 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
-  // Serialize translation calls so visible text arrives in a steady reading order.
-  var MAX_CONCURRENT_API_REQUESTS = 1;
+  // Several batches may be IN FLIGHT at once, but reveals stay strictly
+  // ordered: viewport first (top to bottom, line by line), then the 20%
+  // buffer above, then the 20% buffer below. Batch sequence numbers gate
+  // the reveal chain, so a faster later batch never paints before an
+  // earlier one — parallel fetching changes speed, never reading order.
+  var MAX_CONCURRENT_API_REQUESTS = 3;
   var requestQueue = [];
   var activeApiRequests = 0;
   var activeRequestControllers = [];
@@ -74,8 +82,12 @@
   // Strict top-down pipeline bookkeeping (per language, in memory only).
   var inflightKeys = {};    // lang -> { key: true }  queued or fetching
   var keySendCounts = {};   // lang -> { key: n }    real API sends per key
-  var MAX_SENDS_PER_KEY = 3; // bounds pass-2/pass-3 retries for stubborn elements
+  var MAX_SENDS_PER_KEY = 5; // bounds pass-2/pass-3 retries for stubborn elements
   var appliedElements = new WeakMap(); // element -> html currently painted (no churn)
+  // Reveal ordering across parallel batches (per language session).
+  var revealSeqCounter = 0;   // last assigned batch sequence number
+  var revealNextToApply = 0;  // next sequence allowed to paint
+  var pendingReveals = {};    // seq -> ordered keys (null = nothing to paint)
   var verifyTimer = null;
   var VERIFY_QUIET_MS = 1200; // settle time before the second viewport scan
 
@@ -144,9 +156,102 @@
     try { localStorage.setItem(TRANSLATION_CACHE_PREFIX + encodeURIComponent(PAGE_CACHE_SCOPE) + '_' + lang, JSON.stringify(translationsByLang[lang] || {})); } catch (e) {}
   }
 
+  // Content-addressed keys ("auto.page.<tag>.<hash>", "nav.page.<tag>.<hash>",
+  // "auto.page.ph.<hash>") hash the element's tag name, full text and tag
+  // structure — the same key always means the same English source, so their
+  // translations are safely reusable across pages. Static keys (nav.cta,
+  // ia.translation.notice, ...) stay page-scoped.
+  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v1_';
+  var GLOBAL_CACHE_MAX_KEYS = 600;
+  var translationsGlobalByLang = {};
+
+  function isGlobalCacheKey(key) {
+    return key.indexOf('auto.') === 0 || key.indexOf('nav.page.') === 0;
+  }
+
+  function loadGlobalTranslationCache(lang) {
+    if (translationsGlobalByLang[lang]) return translationsGlobalByLang[lang];
+    try {
+      var raw = localStorage.getItem(GLOBAL_CACHE_PREFIX + lang);
+      var cached = raw ? JSON.parse(raw) : null;
+      translationsGlobalByLang[lang] = cached && typeof cached === 'object' && !Array.isArray(cached) ? cached : {};
+    } catch (e) { translationsGlobalByLang[lang] = {}; }
+    return translationsGlobalByLang[lang];
+  }
+
+  function saveGlobalTranslationCache(lang) {
+    try {
+      var store = translationsGlobalByLang[lang];
+      if (!store) return;
+      var storedKeys = Object.keys(store);
+      if (storedKeys.length > GLOBAL_CACHE_MAX_KEYS) {
+        // FIFO eviction: drop the oldest stored entries (insertion order).
+        var excess = storedKeys.length - GLOBAL_CACHE_MAX_KEYS;
+        for (var i = 0; i < excess; i++) delete store[storedKeys[i]];
+      }
+      localStorage.setItem(GLOBAL_CACHE_PREFIX + lang, JSON.stringify(store));
+    } catch (e) { /* private mode / quota — the page cache still works */ }
+  }
+
+  function putGlobalTranslation(lang, key, val) {
+    if (!isGlobalCacheKey(key)) return;
+    loadGlobalTranslationCache(lang)[key] = val;
+    saveGlobalTranslationCache(lang);
+  }
+
+  function deleteGlobalTranslation(lang, key) {
+    var store = translationsGlobalByLang[lang];
+    if (store && (key in store)) {
+      delete store[key];
+      saveGlobalTranslationCache(lang);
+    }
+  }
+
   function hasTranslation(lang, key) {
     var t = loadTranslationCache(lang);
-    return typeof t[key] === 'string' && t[key].length > 0;
+    if (typeof t[key] === 'string' && t[key].length > 0) return true;
+    if (isGlobalCacheKey(key)) {
+      var g = loadGlobalTranslationCache(lang);
+      if (typeof g[key] === 'string' && g[key].length > 0) return true;
+    }
+    return false;
+  }
+
+  function lookupTranslation(lang, key) {
+    var t = loadTranslationCache(lang);
+    if (typeof t[key] === 'string' && t[key].length) return t[key];
+    if (isGlobalCacheKey(key)) {
+      var g = loadGlobalTranslationCache(lang);
+      if (typeof g[key] === 'string' && g[key].length) return g[key];
+    }
+    return null;
+  }
+
+  // Tag-structure fingerprint: lowercase tag names in document order.
+  function tagSequence(html) {
+    var tags = String(html || '').match(/<\/?[a-zA-Z][^>]*>/g) || [];
+    var names = [];
+    for (var i = 0; i < tags.length; i++) {
+      var name = tags[i].match(/^<\/?\s*([a-zA-Z0-9]+)/);
+      names.push(name ? name[1].toLowerCase() : '?');
+    }
+    return names.join(',');
+  }
+
+  // Layout integrity gate at the DOM boundary: a translation whose tag
+  // sequence differs from the English source (dropped, duplicated, injected
+  // or reordered markup) must never touch the page. The element keeps its
+  // English copy and the verify pass re-tries the key.
+  function ensureTagIntegrity(lang, key, el, val, t) {
+    var originalHtml = el.getAttribute('data-i18n-original') || '';
+    if (originalHtml.indexOf('<') === -1) return true;   // plain text source
+    if (val === originalHtml) return true;               // literal passthrough
+    if (tagSequence(originalHtml) === tagSequence(val)) return true;
+    delete t[key];
+    deleteGlobalTranslation(lang, key);
+    saveTranslationCache(lang);
+    console.warn('[IA i18n] Rejected translation for ' + key + ': tag structure differs from the English source.');
+    return false;
   }
 
   function normalize(lang) {
@@ -476,18 +581,20 @@
   }
 
   function applyKeys(lang, keys) {
-    var t = translationsByLang[lang];
-    if (!t) return;
+    var t = loadTranslationCache(lang);
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
       var key = el.getAttribute('data-i18n');
       if (keys && keys.indexOf(key) === -1) return;
-      var val = t[key];
+      var val = lookupTranslation(lang, key);
       if (typeof val !== 'string' || !val.length) return;
       // Churn guard is per ELEMENT, never per key: desktop nav and the
       // mobile menu share one key ("nav.cta"), and the former per-key guard
       // painted only the first element in DOM order and left the twin in
       // English.
       if (appliedElements.get(el) === val) return;
+      // Layout integrity gate: reject any translation whose tag structure
+      // differs from the English source before it can touch the DOM.
+      if (!ensureTagIntegrity(lang, key, el, val, t)) return;
       // Navigation labels must remain labels. A malformed or hallucinated
       // model response for a short nav key (notably nav.faq) must never turn
       // the link into a page-sized block of FAQ copy.
@@ -498,6 +605,7 @@
             (originalLabel.trim().length <= 24 &&
              plainLabel.length > Math.max(40, originalLabel.trim().length * 8))) {
           delete t[key];
+          deleteGlobalTranslation(lang, key);
           saveTranslationCache(lang);
           if (el.hasAttribute('data-i18n-original')) {
             el.innerHTML = el.getAttribute('data-i18n-original');
@@ -835,6 +943,12 @@
     var lastError = null;
     function tryOnce() {
       return enqueueApiRequest(function () {
+        // Count one real API send per key per attempt so the stubborn-key
+        // cap bounds total attempts across pass 1, pass 2 and retries.
+        var counts = keySendCounts[lang] = keySendCounts[lang] || {};
+        Object.keys(payload).forEach(function (payloadKey) {
+          counts[payloadKey] = (counts[payloadKey] || 0) + 1;
+        });
         var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         if (controller && activeRequestControllers.indexOf(controller) === -1) {
           activeRequestControllers.push(controller);
@@ -934,11 +1048,35 @@
     keys.forEach(function (key) { delete inflight[key]; });
   }
 
-  // All translated lines are revealed through ONE serialized chain. Requests
-  // run one at a time, but a batch's fetch can still resolve while the
-  // previous batch's line-by-line reveal is animating; chaining applications
-  // keeps the visible sequence strictly consecutive top-to-bottom.
+  // All translated lines are revealed through ONE serialized chain. Batches
+  // may be fetched in parallel, but each batch carries a sequence number
+  // assigned in strict reading order (viewport top-to-bottom, then the 20%
+  // buffer above, then the 20% buffer below). A batch's keys are revealed
+  // line by line only when every earlier batch has finished revealing —
+  // so parallel fetching never changes the visible reading order.
   var applyChain = Promise.resolve();
+
+  function completeBatchReveal(seq, lang, orderedKeys) {
+    if (lang !== currentLang) return; // stale language — nothing to reveal
+    pendingReveals[seq] = orderedKeys;
+    drainReveals(lang);
+  }
+
+  function drainReveals(lang) {
+    if (lang !== currentLang) return;
+    while (pendingReveals[revealNextToApply] !== undefined) {
+      var nextKeys = pendingReveals[revealNextToApply];
+      delete pendingReveals[revealNextToApply];
+      revealNextToApply++;
+      if (nextKeys && nextKeys.length) {
+        (function (keysToReveal, revealLang) {
+          applyChain = applyChain.then(function () {
+            return applyKeysProgressively(revealLang, keysToReveal);
+          }).catch(function () {});
+        })(nextKeys, lang);
+      }
+    }
+  }
 
   function enqueueViewportBatch(batch, lang) {
     var counts = keySendCounts[lang] = keySendCounts[lang] || {};
@@ -946,6 +1084,10 @@
       inflightKeys[lang] = inflightKeys[lang] || {};
       inflightKeys[lang][key] = true;
     });
+    // Sequence number for the order-gated reveal (viewport batches are
+    // enqueued top-to-bottom first, then the 20% buffers). 0-based so the
+    // drain gate can start waiting at 0 immediately.
+    batch.seq = revealSeqCounter++;
 
     var batchIsVisible = function () {
       return currentLang === lang && batch.keys.some(keyIntersectsViewport);
@@ -959,11 +1101,13 @@
       if (currentLang !== lang) return;
       if (d && d.__iaSkipped) {
         // Discarded because the viewport moved on; the next scan re-collects.
+        completeBatchReveal(batch.seq, lang, null);
         scheduleViewportVerify(lang);
         return;
       }
       if (d && d.__iaError) {
         setAiNoteUnavailable(d.__iaError);
+        completeBatchReveal(batch.seq, lang, null);
         scheduleViewportVerify(lang);
         return;
       }
@@ -978,16 +1122,18 @@
           translationsByLang[lang] = translationsByLang[lang] || {};
           orderedKeys.forEach(function (key) {
             translationsByLang[lang][key] = d.translations[key];
+            putGlobalTranslation(lang, key, d.translations[key]);
           });
           saveTranslationCache(lang);
-          applyChain = applyChain.then(function () {
-            return applyKeysProgressively(lang, orderedKeys);
-          }).catch(function () {});
         }
+        completeBatchReveal(batch.seq, lang, orderedKeys.length ? orderedKeys : null);
+      } else {
+        completeBatchReveal(batch.seq, lang, null);
       }
       scheduleViewportVerify(lang);
     }).catch(function () {
       releaseBatchKeys(lang, batch.keys);
+      completeBatchReveal(batch.seq, lang, null);
       scheduleViewportVerify(lang);
     });
   }
@@ -1140,6 +1286,12 @@
     }
 
     restoreEnglish();
+    inflightKeys = {};
+    keySendCounts = {};
+    appliedElements = new WeakMap();
+    revealSeqCounter = 0;
+    revealNextToApply = 0;
+    pendingReveals = {};
     currentLang = target;
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
     updateToggle(target);
