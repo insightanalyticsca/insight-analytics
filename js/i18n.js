@@ -107,6 +107,23 @@
   var abortedStaleBatches = 0;
   var lastScrollRescanAt = 0;
   var viewportSchedulePending = false;
+  // v40: scroll-position-change leftover rescans. Two consecutive batch
+  // failures arm a CAP_RETRY_MS (12s) window per key, and the collector
+  // skips windowed keys on EVERY scan — scroll included. A visitor who
+  // scrolls back to a section that failed once therefore watched its text
+  // sit English for the rest of the window even though rescans ran on
+  // every scroll event and every watchdog tick. When the scroll position
+  // has moved meaningfully, release the retry windows of the keys that
+  // are NOW visible and rescan: the visitor scrolled to it again, so it
+  // must translate now, not when the window expires. Provider cooldowns
+  // still pace the actual requests (quota/5xx storms never get hammered);
+  // releasing early means the keys retry the moment the cooldown ends
+  // instead of waiting cooldown + 12s stacked.
+  var SCROLL_LEFTOVER_DELTA = 64;
+  var SCROLL_LEFTOVER_RELEASE_MIN_MS = 1500;
+  var lastLeftoverReleaseY = -1;
+  var lastLeftoverReleaseAt = 0;
+  var scrollLeftoverReleases = 0;
 
   // Strict top-down pipeline bookkeeping (per language, in memory only).
   var inflightKeys = {};    // lang -> { key: true }  queued or fetching
@@ -1881,6 +1898,41 @@
     }
   }
 
+  // v40: release the retry windows (batch-error streaks, per-key cap
+  // pacing) of every key that intersects the CURRENT viewport, when the
+  // scroll position has moved at least SCROLL_LEFTOVER_DELTA since the
+  // last release. Rate-limited to one release per
+  // SCROLL_LEFTOVER_RELEASE_MIN_MS so a fast scroll session cannot
+  // hot-loop stubborn keys against a healthy provider — the windows keep
+  // doing their job while the visitor sits still.
+  function maybeReleaseVisibleRetryWindows(lang) {
+    if (lang === 'en') return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (lastLeftoverReleaseY >= 0 &&
+        Math.abs(y - lastLeftoverReleaseY) < SCROLL_LEFTOVER_DELTA) return;
+    var now = Date.now();
+    if (now - lastLeftoverReleaseAt < SCROLL_LEFTOVER_RELEASE_MIN_MS) return;
+    lastLeftoverReleaseY = y;
+    lastLeftoverReleaseAt = now;
+    var released = 0;
+    function sweep(map) {
+      if (!map) return;
+      Object.keys(map).forEach(function (key) {
+        if (keyIntersectsViewport(key)) { delete map[key]; released++; }
+      });
+    }
+    sweep(capRetryAt[lang]);
+    sweep(batchErrorRetryAt[lang]);
+    if (released) {
+      scrollLeftoverReleases++;
+      // Free pipeline slots still holding batches for the section the
+      // visitor scrolled away from, then rescan — the released keys are
+      // collected by the very next schedule pass.
+      abortStaleViewportRequests();
+      requestVisibleTranslationSchedule();
+    }
+  }
+
   function scheduleVisibleTranslations() {
     if (currentLang === 'en' || document.visibilityState === 'hidden') return;
     var lang = currentLang;
@@ -2153,6 +2205,10 @@
     var onScrollActivity = function () {
       requestVisibleTranslationSchedule();
       if (currentLang === 'en') return;
+      // v40: the viewport position changed by scroll — release the retry
+      // windows of leftovers now visible so the next schedule pass retries
+      // them immediately (rate-limited, cooldown pacing unaffected).
+      maybeReleaseVisibleRetryWindows(currentLang);
       // Scroll settled (200ms without another scroll event): rescan the
       // resting viewport immediately, then a short burst so momentum
       // shifts and late settles are all captured.
@@ -2382,7 +2438,9 @@
       lang: currentLang,
       abortedStaleBatches: abortedStaleBatches,
       inflightBatches: activeViewportRequests.length,
-      lastScrollRescanAt: lastScrollRescanAt
+      lastScrollRescanAt: lastScrollRescanAt,
+      scrollLeftoverReleases: scrollLeftoverReleases,
+      lastLeftoverReleaseAt: lastLeftoverReleaseAt
     };
   };
   // Diagnostics (tests / console): pipeline state for one key — failure
@@ -2391,13 +2449,22 @@
     var lang = currentLang;
     var counts = keySendCounts[lang] || {};
     var next = capRetryAt[lang] || {};
+    var errNext = batchErrorRetryAt[lang] || {};
     return {
       lang: lang,
       streak: counts[key] || 0,
       capped: (counts[key] || 0) >= MAX_SENDS_PER_KEY,
       retryInMs: Math.max(0, (next[key] || 0) - Date.now()),
+      batchErrorRetryInMs: Math.max(0, (errNext[key] || 0) - Date.now()),
       cached: !!(translationsByLang[lang] &&
         typeof translationsByLang[lang][key] === 'string')
     };
+  };
+  // Diagnostics (tests / console): keys currently holding a retry window
+  // (batch-error streaks / per-key cap pacing) for the active language.
+  window.iaI18nDebugWindowedKeys = function () {
+    var lang = currentLang;
+    function keys(map) { return map ? Object.keys(map) : []; }
+    return { lang: lang, cap: keys(capRetryAt[lang]), err: keys(batchErrorRetryAt[lang]) };
   };
 })();
