@@ -129,6 +129,16 @@
   var RESCAN_BURST_DELAYS = [450, 1100]; // extra passes after the settle scan
   var menuObserver = null;
   var menuObserverDebounce = null;
+  // v37: the rescan pipeline must never depend on user activity. Scroll,
+  // menu and DOM triggers only fire when something happens; text revealed
+  // by a class/style toggle (entrance animations, collapsible panels, tab
+  // panes) fires none of them, so without an independent timer such chunks
+  // stayed English until the visitor scrolled. An always-on watchdog keeps
+  // scanning the current viewport on a fixed cadence instead.
+  var rescanWatchdogTimer = null;
+  var RESCAN_WATCHDOG_MS = 1100;
+  var rescanWatchdogTicks = 0;
+  var attrRevealTimer = null;
 
   var SUPPORTED = [
     'en', 'es', 'fr', 'de', 'pt', 'ru', 'zh', 'vi', 'ja', 'ko',
@@ -1390,6 +1400,39 @@
     return false;
   }
 
+  /* ── request stall guard ─────────────────────────────────────────── */
+
+  // A request that never settles (hung connection, stalled worker) would
+  // keep its keys marked in-flight forever — every viewport scan skips
+  // in-flight keys, so the affected text would stay English until a
+  // language switch. Race each attempt against a stall timer that aborts
+  // the request; the abort surfaces as a network failure and the existing
+  // retry/backoff path takes over.
+  var REQUEST_STALL_TIMEOUT_MS = 20000;
+
+  function raceRequestStall(promise, controller) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var stallTimer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        if (controller) { try { controller.abort(); } catch (e) {} }
+        reject(new Error('Translation request stalled'));
+      }, REQUEST_STALL_TIMEOUT_MS);
+      promise.then(function (value) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(stallTimer);
+        resolve(value);
+      }, function (error) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(stallTimer);
+        reject(error);
+      });
+    });
+  }
+
   function fetchSection(lang, payload, shouldRun, priorityFn) {
     // English is the canonical source language; never send it to the AI.
     if (lang === 'en') return Promise.resolve(null);
@@ -1406,7 +1449,7 @@
         if (controller && activeRequestControllers.indexOf(controller) === -1) {
           activeRequestControllers.push(controller);
         }
-        return fetch(TRANSLATION_API + '/translate', {
+        var chain = fetch(TRANSLATION_API + '/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ lang: lang, strings: payload }),
@@ -1453,6 +1496,10 @@
           }
           return value;
         });
+        // v37 stall guard: a hung request must not pin its keys as
+        // in-flight forever (scans skip in-flight keys, so the text would
+        // otherwise stay English until the next language switch).
+        return controller ? raceRequestStall(chain, controller) : chain;
       }, shouldRun, priorityFn);
     }
 
@@ -1772,8 +1819,20 @@
     try {
       dynamicContentObserver = new MutationObserver(function (records) {
         var hasNewPageContent = false;
+        var hasAttrReveal = false;
         for (var i = 0; i < records.length; i++) {
           var record = records[i];
+          if (record.type === 'attributes') {
+            // A class/style/hidden toggle (collapsible panel, entrance
+            // animation, tab pane) changes what is VISIBLE without adding
+            // or rewriting text: the tagged units already exist, so no
+            // re-tag is needed — only a fresh viewport scan. This path is
+            // deliberately weightless (no autoTag, no stamping), and our
+            // own attribute writes (data-i18n*) sit outside the filter,
+            // which keeps it loop-free.
+            hasAttrReveal = true;
+            continue;
+          }
           var host = record.target;
           if (host && host.nodeType === 3) host = host.parentElement;
           if (!host || !host.closest) continue;
@@ -1799,7 +1858,17 @@
             pendingRetagRoots.push(root);
           }
         }
-        if (!hasNewPageContent || dynamicTagTimer) return;
+        if (!hasNewPageContent) {
+          if (hasAttrReveal && !attrRevealTimer && currentLang !== 'en') {
+            attrRevealTimer = setTimeout(function () {
+              attrRevealTimer = null;
+              if (currentLang === 'en' || document.visibilityState === 'hidden') return;
+              requestVisibleTranslationSchedule();
+            }, 160);
+          }
+          return;
+        }
+        if (dynamicTagTimer) return;
         dynamicTagTimer = setTimeout(function () {
           dynamicTagTimer = null;
           autoTagPageContent();
@@ -1814,7 +1883,11 @@
         }, 120);
       });
       dynamicContentObserver.observe(document.body, {
-        childList: true, subtree: true, characterData: true
+        childList: true, subtree: true, characterData: true,
+        // Visibility-state attributes only — never our own data-i18n*
+        // writes, so tagging cannot re-trigger this observer.
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden', 'aria-expanded']
       });
     } catch (e) {
       dynamicContentObserver = null;
@@ -1970,6 +2043,29 @@
     bindMenuOpenHooks();
   }
 
+  /* ── always-on viewport watchdog (v37) ───────────────────────────── */
+
+  // Scans must never depend on user activity. Every event trigger above
+  // (scroll settle, resize, menu open, DOM mutation, visibility change)
+  // only fires when something happens. Text revealed without any of them
+  // — an entrance animation finishing, a collapsible panel expanding, a
+  // script toggling a class a second after load — previously stayed
+  // English until the visitor scrolled. This watchdog re-scans the
+  // CURRENT viewport on a fixed cadence, scroll or no scroll. Steady
+  // state is nearly free: with the viewport fully translated,
+  // collectViewportWork returns nothing and no provider traffic is
+  // generated, and while the provider is cooling down the tick defers to
+  // the paced verify pass instead of hammering it.
+  function startRescanWatchdog() {
+    if (rescanWatchdogTimer) return;
+    rescanWatchdogTimer = setInterval(function () {
+      if (document.visibilityState === 'hidden') return;
+      rescanWatchdogTicks++;
+      if (currentLang === 'en') return;
+      requestVisibleTranslationSchedule();
+    }, RESCAN_WATCHDOG_MS);
+  }
+
   function selectLang(lang, viaUser) {
     var target = normalize(lang) || 'en';
     if (viaUser) setCookie(LOCALE_COOKIE, target, LOCALE_COOKIE_DAYS);
@@ -2099,6 +2195,7 @@
     bindElementVisibilityObserver();
     bindDynamicContentObserver();
     bindViewportTranslationEvents();
+    startRescanWatchdog();
     startCloudflareStatusMonitor();
     detectLocale().then(function (lang) {
       if (lang && lang !== 'en') selectLang(lang, false);
@@ -2123,4 +2220,13 @@
   // The choice is persisted in localStorage and survives reloads.
   window.iaI18nSetEffect = setTransitionEffect;
   window.iaI18nGetEffect = function () { return TRANSITION.effect; };
+  // Diagnostics for scan health (tests / console): watchdog ticks advancing
+  // with zero user activity prove the always-on rescan is running.
+  window.iaI18nGetRescanStats = function () {
+    return {
+      watchdogTicks: rescanWatchdogTicks,
+      watchdogActive: !!rescanWatchdogTimer,
+      lang: currentLang
+    };
+  };
 })();

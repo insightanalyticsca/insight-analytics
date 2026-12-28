@@ -9,7 +9,7 @@
  *    assets in the background and update the cache for next time.
  */
 
-const VERSION = 'v5.112.0-viewport-rescan';
+const VERSION = 'v5.113.0-always-on-rescan';
 const STATIC_CACHE = `ia-static-${VERSION}`;
 const RUNTIME_CACHE = `ia-runtime-${VERSION}`;
 
@@ -25,7 +25,7 @@ const APP_SHELL = [
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.94.0',
   './js/sw-register.js?v=5.0.0',
-  './js/i18n.js?v=3.4.0-viewport-rescan',
+  './js/i18n.js?v=3.5.0-always-on-rescan',
   './js/ai-search.js?v=3.1.0-fix-links',
   './data/groq-config.json',
   './manifest.json',
