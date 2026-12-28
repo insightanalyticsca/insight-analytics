@@ -671,13 +671,14 @@ async function translate(env, lang, strings) {
       // 3000+ char element needs ~2000+ output tokens for CJK scripts), and
       // a truncated draft always fails residual-English validation — every
       // attempt failed, the key was silently omitted from the response, and
-      // the client then capped it out of all future scans. Give long
-      // elements a real budget (1.6x covers CJK expansion plus HTML markup,
-      // capped at the same 8000 the batch path already uses).
+      // the client then capped it out of all future scans. v39: 2.2x — CJK
+      // output runs ~1.0-1.3 tokens per source character, so 1.6x left
+      // borderline paragraphs (470+ chars) with a budget the full Chinese
+      // translation could exceed, and the draft came back truncated.
       const response = await runAiWithRetry(env, {
         messages: messages,
         temperature: translationAttempt === 0 ? 0.2 : 0.1,
-        max_completion_tokens: Math.max(400, Math.min(8000, Math.ceil(coreText.length * 1.6)))
+        max_completion_tokens: Math.max(400, Math.min(8000, Math.ceil(coreText.length * 2.2)))
       });
 
       const rawDraft = extractTranslatedText(response);
