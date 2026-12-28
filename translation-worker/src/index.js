@@ -588,7 +588,14 @@ async function translate(env, lang, strings) {
       ' for a business intelligence and data engineering consultancy. Translate EVERY human-readable phrase, including short labels, headings, button text, and text enclosed by HTML markers. Do not leave English interface labels or sentence fragments in the output. Preserve meaning and all details. Keep only proper names, product names such as Power BI and Excel, and standard acronyms unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' +
       markupInstruction;
 
-    const completionBudget = Math.max(400, Math.min(1800, Math.ceil(core.length * 1.2)));
+    // v38: the old 1800-token cap truncated long article paragraphs (a
+    // 3000+ char element needs ~2000+ output tokens for CJK scripts), and
+    // a truncated draft always fails residual-English validation — every
+    // attempt failed, the key was silently omitted from the response, and
+    // the client then capped it out of all future scans. Give long
+    // elements a real budget (1.6x covers CJK expansion plus HTML markup,
+    // capped at the same 8000 the batch path already uses).
+    const completionBudget = Math.max(400, Math.min(8000, Math.ceil(core.length * 1.6)));
     let rawTranslatedText = '';
     let translatedText = '';
     let validationError = null;

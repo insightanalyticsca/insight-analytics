@@ -102,8 +102,23 @@
 
   // Strict top-down pipeline bookkeeping (per language, in memory only).
   var inflightKeys = {};    // lang -> { key: true }  queued or fetching
-  var keySendCounts = {};   // lang -> { key: n }    real API sends per key
-  var MAX_SENDS_PER_KEY = 5; // bounds pass-2/pass-3 retries for stubborn elements
+  // lang -> { key: consecutive failures }. A FAILURE is a productive
+  // response that silently omitted the key (the worker drops elements it
+  // could not translate — output truncation, residual-English validation)
+  // or a client-side rejection (tag integrity, degenerate repetition,
+  // nav-label shape). The streak resets only when a translation is
+  // actually PAINTED. v38: the old semantics counted every key of a 200
+  // response as a "send", so long article paragraphs the worker kept
+  // omitting burned the five-send budget during buffer prefetch and were
+  // then excluded from every scan forever — the permanent untranslated
+  // centre chunks in blog articles.
+  var keySendCounts = {};
+  var MAX_SENDS_PER_KEY = 8;
+  // A capped key is never invisible forever: it becomes retry-eligible
+  // again after this window (one attempt per window, so a truly hopeless
+  // element cannot hammer the provider every watchdog tick).
+  var CAP_RETRY_MS = 30000;
+  var capRetryAt = {};      // lang -> { key: epochMs when retry allowed }
   var appliedElements = new WeakMap(); // element -> html currently painted (no churn)
   // Elements whose CURRENT display content we wrote ourselves (read back
   // through the browser so entity/whitespace normalization matches what a
@@ -984,15 +999,19 @@
     return null;
   }
 
-  function refundSendCount(lang, key) {
-    // A productive provider response was rejected CLIENT-side (tag
-    // integrity, degenerate repetition, malformed nav label). Refund the
-    // per-key send budget so the verify pass can retry instead of the
-    // element freezing in English after five rejections.
+  function noteKeyFailure(lang, key) {
+    // The provider returned a value for this key but a client gate rejected
+    // it, or a productive response omitted it. Advances the failure streak;
+    // the streak only clears when a translation is actually painted.
+    var counts = keySendCounts[lang] = keySendCounts[lang] || {};
+    counts[key] = (counts[key] || 0) + 1;
+  }
+
+  function resetKeyStreak(lang, key) {
     var counts = keySendCounts[lang];
-    if (counts && typeof counts[key] === 'number' && counts[key] > 0) {
-      counts[key]--;
-    }
+    if (counts && counts[key]) delete counts[key];
+    var next = capRetryAt[lang];
+    if (next && next[key]) delete next[key];
   }
 
   function applyKeys(lang, keys) {
@@ -1010,7 +1029,7 @@
       // Layout integrity gate: reject any translation whose tag structure
       // differs from the English source before it can touch the DOM.
       if (!ensureTagIntegrity(lang, key, el, val, t)) {
-        refundSendCount(lang, key);
+        noteKeyFailure(lang, key);
         return;
       }
       // Degenerate-repetition gate (paint + cache hygiene): cached values
@@ -1022,7 +1041,7 @@
         delete t[key];
         deleteGlobalTranslation(lang, key);
         saveTranslationCache(lang);
-        refundSendCount(lang, key);
+        noteKeyFailure(lang, key);
         console.warn('[IA i18n] Rejected degenerate translation for ' + key +
           ' (repeated phrase: ' + degenerate + ').');
         return;
@@ -1039,7 +1058,7 @@
           delete t[key];
           deleteGlobalTranslation(lang, key);
           saveTranslationCache(lang);
-          refundSendCount(lang, key);
+          noteKeyFailure(lang, key);
           if (el.hasAttribute('data-i18n-original')) {
             writeOwnHtml(el, el.getAttribute('data-i18n-original'));
             appliedElements.set(el, el.getAttribute('data-i18n-original'));
@@ -1070,6 +1089,10 @@
       // schedule (scroll, verify pass) must never restart the animation.
       appliedElements.set(el, val);
       paintTranslatedHtml(el, finalHtml, lang);
+      // True success: only a painted translation clears the failure streak,
+      // so a key that keeps coming back but keeps failing a client gate
+      // stays bounded by the cap instead of retrying every watchdog tick.
+      resetKeyStreak(lang, key);
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
       var key = el.getAttribute('data-i18n-ph');
@@ -1079,6 +1102,7 @@
       if (appliedElements.get(el) === val) return;
       el.setAttribute('placeholder', cleanValue(val));
       appliedElements.set(el, val);
+      resetKeyStreak(lang, key);
     });
     // Reveal the disclosure only after its own translation has been applied.
     // A faster unrelated section must not expose an English disclosure line.
@@ -1133,6 +1157,7 @@
     setAiNote(false);
     inflightKeys = {};
     keySendCounts = {};
+    capRetryAt = {};
     appliedElements = new WeakMap();
     // Returning to English allows the same target language to animate again.
     lastAnimatedNoticeText = null;
@@ -1269,7 +1294,15 @@
         if (!key || seen[key]) return;
         if (hasTranslation(lang, key)) return;   // done — cache applies instantly
         if (inflight[key]) return;               // already queued or fetching
-        if ((counts[key] || 0) >= MAX_SENDS_PER_KEY) return; // stubborn element, capped
+        if ((counts[key] || 0) >= MAX_SENDS_PER_KEY) {
+          // Stubborn element (repeated omissions/rejections). v38: never
+          // invisible forever — allow one attempt per CAP_RETRY_MS window
+          // so rescans eventually cover every element in the viewport.
+          var capNow = Date.now();
+          var capNext = capRetryAt[lang] = capRetryAt[lang] || {};
+          if (capNow < (capNext[key] || 0)) return;
+          capNext[key] = capNow + CAP_RETRY_MS;
+        }
         var pos = elementZonePosition(el);
         if (!pos) return;                        // not in the expanded viewport
         seen[key] = true;
@@ -1291,22 +1324,37 @@
 
   /* ── batch construction (strict order preserved) ─────────────────── */
 
-  var BATCH_SIZE = 8;
-  var MAX_BATCH_CHARS = 16000;
+  var BATCH_SIZE = 6;
+  var MAX_BATCH_CHARS = 4000;
+  // An element longer than this gets its own batch: one huge paragraph
+  // must not drag the other segments of its group into the worker's
+  // per-element fallback (a failed batch re-runs every tail segment
+  // individually, where long text previously hit the output-token cap
+  // and came back omitted — the stuck centre chunks in articles).
+  var SINGLETON_ELEMENT_CHARS = 1500;
 
   function buildStrictBatches(items) {
     var batches = [];
     var current = null;
     var chars = 0;
+    var flush = function () {
+      if (current) { batches.push(current); current = null; chars = 0; }
+    };
     items.forEach(function (item) {
       var source = elementSource(item.el);
       if (!source) return;
       var len = String(source).length;
+      if (len > SINGLETON_ELEMENT_CHARS) {
+        flush();
+        var solo = { keys: [], sources: {}, anchor: item.el };
+        solo.keys.push(item.key);
+        solo.sources[item.key] = source;
+        batches.push(solo);
+        return;
+      }
       if (current &&
           (current.keys.length >= BATCH_SIZE || chars + len > MAX_BATCH_CHARS)) {
-        batches.push(current);
-        current = null;
-        chars = 0;
+        flush();
       }
       if (!current) {
         current = { keys: [], sources: {}, anchor: item.el };
@@ -1315,7 +1363,7 @@
       current.sources[item.key] = source;
       chars += len;
     });
-    if (current) batches.push(current);
+    flush();
     return batches;
   }
 
@@ -1477,12 +1525,18 @@
           if (!d || !d.translations || typeof d.translations !== 'object') {
             throw new Error('Worker response did not contain a translations object');
           }
-          // Productive response: count every payload key once, then let a
-          // success clear any sticky quota state (dot back to green, notice
-          // line restored).
+          // Productive response. v38: only keys the provider FAILED to
+          // return advance the failure streak — the worker silently omits
+          // elements it could not translate (previously every payload key
+          // was counted as a productive send, so long paragraphs omitted
+          // on every attempt burned the cap and vanished from all scans).
+          // Returned keys are credited here; a client-side rejection re-marks
+          // the failure, and only a painted translation clears it.
           var counts = keySendCounts[lang] = keySendCounts[lang] || {};
           Object.keys(payload).forEach(function (payloadKey) {
-            counts[payloadKey] = (counts[payloadKey] || 0) + 1;
+            if (d.translations[payloadKey] === undefined) {
+              counts[payloadKey] = (counts[payloadKey] || 0) + 1;
+            }
           });
           notifyTranslationRecovery();
           return d;
@@ -1660,7 +1714,7 @@
           if (typeof val !== 'string' || !val.trim()) return false;
           var degenerate = degenerateRepetitionReason(batch.sources[key] || '', val);
           if (degenerate) {
-            refundSendCount(lang, key);
+            noteKeyFailure(lang, key);
             console.warn('[IA i18n] Discarded degenerate translation for ' + key +
               ' before caching (repeated phrase: ' + degenerate + ').');
             return false;
@@ -2089,6 +2143,7 @@
     restoreEnglish(target === 'en');
     inflightKeys = {};
     keySendCounts = {};
+    capRetryAt = {};
     appliedElements = new WeakMap();
     revealSeqCounter = 0;
     revealNextToApply = 0;
@@ -2227,6 +2282,21 @@
       watchdogTicks: rescanWatchdogTicks,
       watchdogActive: !!rescanWatchdogTimer,
       lang: currentLang
+    };
+  };
+  // Diagnostics (tests / console): pipeline state for one key — failure
+  // streak, cap status and retry window, cached-ness.
+  window.iaI18nDebugKeyInfo = function (key) {
+    var lang = currentLang;
+    var counts = keySendCounts[lang] || {};
+    var next = capRetryAt[lang] || {};
+    return {
+      lang: lang,
+      streak: counts[key] || 0,
+      capped: (counts[key] || 0) >= MAX_SENDS_PER_KEY,
+      retryInMs: Math.max(0, (next[key] || 0) - Date.now()),
+      cached: !!(translationsByLang[lang] &&
+        typeof translationsByLang[lang][key] === 'string')
     };
   };
 })();

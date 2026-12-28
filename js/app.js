@@ -18,7 +18,7 @@
         !document.querySelector('script[src*="i18n.js"]')) {
       window.__iaI18nLoading = true;
       var i18nScript = document.createElement("script");
-      i18nScript.src = "/js/i18n.js?v=3.5.0-always-on-rescan";
+      i18nScript.src = "/js/i18n.js?v=3.6.0-full-coverage";
       i18nScript.defer = true;
       (document.head || document.documentElement).appendChild(i18nScript);
     }
