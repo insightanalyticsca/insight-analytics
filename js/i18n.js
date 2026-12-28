@@ -115,7 +115,20 @@
   var revealNextToApply = 0;  // next sequence allowed to paint
   var pendingReveals = {};    // seq -> ordered keys (null = nothing to paint)
   var verifyTimer = null;
-  var VERIFY_QUIET_MS = 1200; // settle time before the second viewport scan
+  var VERIFY_QUIET_MS = 700; // settle time before the second viewport scan
+  // v36: scroll-stop and menu-open rescans. Overlays closed with
+  // visibility:hidden (the mobile hamburger menu) KEEP their layout boxes,
+  // so opening them fires no scroll, resize or IntersectionObserver event —
+  // the pipeline must catch the open gesture itself. Scrolling also needs a
+  // settle rescan: the last mid-scroll collection can miss content that
+  // only comes to rest after momentum scrolling ends, and a provider
+  // cooldown previously swallowed the rescan with no retry.
+  var scrollStopTimer = null;
+  var SCROLL_STOP_SETTLE_MS = 200;
+  var rescanBurstTimers = [];
+  var RESCAN_BURST_DELAYS = [450, 1100]; // extra passes after the settle scan
+  var menuObserver = null;
+  var menuObserverDebounce = null;
 
   var SUPPORTED = [
     'en', 'es', 'fr', 'de', 'pt', 'ru', 'zh', 'vi', 'ja', 'ko',
@@ -755,8 +768,8 @@
   // Remaining milliseconds the provider should be left alone before the
   // next viewport scan fires. A quota-limited provider needs the full
   // Retry-After window; a 5xx-ing provider gets a short pause so a failing
-  // upstream is not hammered on the 1.2s verify cadence, which previously
-  // kept it failing longer than the outage itself.
+  // upstream is not hammered on the sub-second verify cadence, which
+  // previously kept it failing longer than the outage itself.
   function providerCooldownRemaining() {
     var now = Date.now();
     if (cloudflareQuotaLimited) {
@@ -1662,6 +1675,26 @@
 
   /* ── viewport-prioritized translation ────────────────────────────── */
 
+  // A few fast follow-up scans of the CURRENT viewport. Each pass is cheap:
+  // collectViewportWork returns nothing once every visible element has been
+  // translated, so over-scanning never produces provider traffic.
+  function runRescanBurst(lang, delays) {
+    (delays || RESCAN_BURST_DELAYS).forEach(function (delay) {
+      var t = setTimeout(function () {
+        rescanBurstTimers = rescanBurstTimers.filter(function (x) { return x !== t; });
+        if (currentLang !== lang || document.visibilityState === 'hidden') return;
+        scheduleVisibleTranslations();
+      }, delay);
+      rescanBurstTimers.push(t);
+      if (rescanBurstTimers.length > 24) clearTimeout(rescanBurstTimers.shift());
+    });
+  }
+
+  function clearRescanBurst() {
+    rescanBurstTimers.forEach(function (t) { clearTimeout(t); });
+    rescanBurstTimers.length = 0;
+  }
+
   function scheduleVisibleTranslations() {
     if (currentLang === 'en' || document.visibilityState === 'hidden') return;
     var lang = currentLang;
@@ -1672,10 +1705,17 @@
     applyKeys(lang, null);
     // While the provider is rejecting requests (quota cooldown or a 5xx
     // episode), scroll and visibility churn must not fire a tight retry
-    // loop — a 1.2s-cadence loop of rejected requests keeps the provider
-    // pinned at zero and the page would never recover. The paced verify
-    // pass owns retries and guarantees a resend once the cooldown passes.
-    if (providerCooldownRemaining() > 0) return;
+    // loop — a sub-second-cadence loop of rejected requests keeps the
+    // provider pinned at zero and the page would never recover. But do not
+    // drop the rescan silently: schedule the paced verify pass, which owns
+    // retries and guarantees a resend (and therefore a full translated
+    // viewport) once the cooldown passes — previously a scroll stop or a
+    // menu open during an outage left content in English until the next
+    // user gesture.
+    if (providerCooldownRemaining() > 0) {
+      scheduleViewportVerify(lang);
+      return;
+    }
     var items = collectViewportWork(lang);
     if (items.length) enqueueViewportBatches(items, lang);
     processApiQueue();
@@ -1847,16 +1887,87 @@
     requestVisibleTranslationSchedule();
   }
 
+  function bindMenuOpenHooks() {
+    // Menus closed with visibility:hidden keep their layout boxes, so
+    // opening them fires no scroll, resize or IntersectionObserver event —
+    // nothing in the default pipeline rescans, and the freshly revealed
+    // links stay English. Listen for the open gesture and the state change
+    // directly (v36 fix for the mobile hamburger menu).
+    try {
+      document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (!t.closest('.menu-toggle, [aria-controls]')) return;
+        var lang = currentLang;
+        if (lang === 'en') return;
+        // One scan now (the menu may already be visible on click) plus a
+        // short burst that covers the 0.3s CSS open transition.
+        requestVisibleTranslationSchedule();
+        runRescanBurst(lang, [120, 400, 900, 1600]);
+      }, true);
+    } catch (e) {}
+
+    try {
+      if (typeof MutationObserver !== 'undefined' && !menuObserver) {
+        var targets = [];
+        Array.prototype.forEach.call(
+          document.querySelectorAll('.mobile-menu, [role="menu"], [aria-controls], .menu-toggle'),
+          function (el) { if (el && targets.indexOf(el) === -1) targets.push(el); }
+        );
+        if (targets.length) {
+          menuObserver = new MutationObserver(function () {
+            if (currentLang === 'en') return;
+            if (menuObserverDebounce) return;
+            menuObserverDebounce = setTimeout(function () {
+              menuObserverDebounce = null;
+              requestVisibleTranslationSchedule();
+              runRescanBurst(currentLang, [350, 1000]);
+            }, 80);
+          });
+          targets.forEach(function (el) {
+            try {
+              menuObserver.observe(el, {
+                attributes: true,
+                attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'aria-expanded']
+              });
+            } catch (e2) {}
+          });
+        }
+      }
+    } catch (e) {}
+  }
+
   function bindViewportTranslationEvents() {
-    window.addEventListener('scroll', requestVisibleTranslationSchedule, { passive: true });
+    var onScrollActivity = function () {
+      requestVisibleTranslationSchedule();
+      if (currentLang === 'en') return;
+      // Scroll settled (200ms without another scroll event): rescan the
+      // resting viewport immediately, then a short burst so momentum
+      // shifts and late settles are all captured.
+      clearRescanBurst();
+      if (scrollStopTimer) clearTimeout(scrollStopTimer);
+      scrollStopTimer = setTimeout(function () {
+        scrollStopTimer = null;
+        if (currentLang === 'en' || document.visibilityState === 'hidden') return;
+        scheduleVisibleTranslations();
+        runRescanBurst(currentLang, RESCAN_BURST_DELAYS);
+      }, SCROLL_STOP_SETTLE_MS);
+    };
+    window.addEventListener('scroll', onScrollActivity, { passive: true });
     // Scroll events from nested overflow containers do not bubble to window.
     // Capture them at document level so independently scrolling panels also
     // trigger a fresh visible-text pass.
-    document.addEventListener('scroll', requestVisibleTranslationSchedule, { passive: true, capture: true });
-    window.addEventListener('resize', requestVisibleTranslationSchedule);
+    document.addEventListener('scroll', onScrollActivity, { passive: true, capture: true });
+    window.addEventListener('resize', onScrollActivity);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState !== 'hidden') requestVisibleTranslationSchedule();
+      if (document.visibilityState !== 'hidden') {
+        requestVisibleTranslationSchedule();
+        runRescanBurst(currentLang, [400, 1200]);
+      } else {
+        clearRescanBurst();
+      }
     });
+    bindMenuOpenHooks();
   }
 
   function selectLang(lang, viaUser) {
@@ -2002,6 +2113,12 @@
 
   // Public hooks (console / traffic page / tests).
   window.iaI18nSelect = function (lang) { selectLang(lang, true); };
+  // Immediate viewport rescan + burst — for scripts that inject visible
+  // content outside a MutationObserver-visible subtree (embedded panels).
+  window.iaI18nRescanViewport = function () {
+    requestVisibleTranslationSchedule();
+    if (currentLang !== 'en') runRescanBurst(currentLang, RESCAN_BURST_DELAYS);
+  };
   // Switch the reveal effect at runtime: 'scramble' | 'fade' | 'none'.
   // The choice is persisted in localStorage and survives reloads.
   window.iaI18nSetEffect = setTransitionEffect;
