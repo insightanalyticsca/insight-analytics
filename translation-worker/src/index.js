@@ -782,7 +782,20 @@ async function translate(env, lang, strings) {
       try {
         const result = await attemptCoreTranslation(core, translationAttempt, rawTranslatedText);
         rawTranslatedText = result.raw;
-        translatedText = result.text;
+        // v39: the HTML placeholder order check MUST run inside the retry
+        // loop. It previously ran only after the loop, so a draft that
+        // passed residual-English validation with wrong markers "succeeded"
+        // and then blew the post-loop check — the chunked fallback never
+        // ran and tag-heavy paragraphs failed deterministically.
+        let candidate = result.text;
+        if (job.mode === 'protected' && job.tags && job.tags.length) {
+          const wantMarkers = job.tags.map(function (tag) { return tag.marker; });
+          const gotMarkers = candidate.match(/ZXQIA_TAG_\d{4}_QXZ/g) || [];
+          if (JSON.stringify(gotMarkers) !== JSON.stringify(wantMarkers)) {
+            throw new Error('Translation validation failed: HTML placeholders were changed, omitted, duplicated, or reordered.');
+          }
+        }
+        translatedText = candidate;
         validationError = null;
         break;
       } catch (error) {
