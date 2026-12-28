@@ -98,6 +98,14 @@
   var requestQueue = [];
   var activeApiRequests = 0;
   var activeRequestControllers = [];
+  // v39: in-flight batches paired with their keys, so a viewport move can
+  // abort requests whose text the visitor has already scrolled past (they
+  // hold one of only MAX_CONCURRENT_API_REQUESTS pipeline slots through
+  // up to ~40s of retry backoff — freshly settled viewports queued behind
+  // them and their leftovers sat untranslated).
+  var activeViewportRequests = [];
+  var abortedStaleBatches = 0;
+  var lastScrollRescanAt = 0;
   var viewportSchedulePending = false;
 
   // Strict top-down pipeline bookkeeping (per language, in memory only).
@@ -116,9 +124,19 @@
   var MAX_SENDS_PER_KEY = 8;
   // A capped key is never invisible forever: it becomes retry-eligible
   // again after this window (one attempt per window, so a truly hopeless
-  // element cannot hammer the provider every watchdog tick).
-  var CAP_RETRY_MS = 30000;
+  // element cannot hammer the provider every watchdog tick). v39: the
+  // window was 30s — with the v38 worker fix the dominant cause of
+  // stubborn omissions (output truncation) is gone, so leftovers retry
+  // twice as fast now.
+  var CAP_RETRY_MS = 12000;
   var capRetryAt = {};      // lang -> { key: epochMs when retry allowed }
+  // v39: consecutive BATCH-level failures (5xx after all in-batch retries).
+  // A batch whose element the provider cannot handle re-enqueued itself on
+  // every verify pass (~700ms) and hot-looped all three pipeline slots;
+  // after two failed batch cycles its keys wait one CAP_RETRY_MS window
+  // per attempt (the watchdog still retries them, just not hot).
+  var batchErrorStreaks = {};   // lang -> { key: consecutive batch failures }
+  var batchErrorRetryAt = {};   // lang -> { key: epochMs when retry allowed }
   var appliedElements = new WeakMap(); // element -> html currently painted (no churn)
   // Elements whose CURRENT display content we wrote ourselves (read back
   // through the browser so entity/whitespace normalization matches what a
@@ -139,9 +157,9 @@
   // only comes to rest after momentum scrolling ends, and a provider
   // cooldown previously swallowed the rescan with no retry.
   var scrollStopTimer = null;
-  var SCROLL_STOP_SETTLE_MS = 200;
+  var SCROLL_STOP_SETTLE_MS = 150;
   var rescanBurstTimers = [];
-  var RESCAN_BURST_DELAYS = [450, 1100]; // extra passes after the settle scan
+  var RESCAN_BURST_DELAYS = [300, 800, 1500]; // extra passes after the settle scan
   var menuObserver = null;
   var menuObserverDebounce = null;
   // v37: the rescan pipeline must never depend on user activity. Scroll,
@@ -1303,6 +1321,8 @@
           if (capNow < (capNext[key] || 0)) return;
           capNext[key] = capNow + CAP_RETRY_MS;
         }
+        var batchErrNext = batchErrorRetryAt[lang] = batchErrorRetryAt[lang] || {};
+        if (Date.now() < (batchErrNext[key] || 0)) return;
         var pos = elementZonePosition(el);
         if (!pos) return;                        // not in the expanded viewport
         seen[key] = true;
@@ -1486,6 +1506,10 @@
     if (lang === 'en') return Promise.resolve(null);
 
     var lastError = null;
+    // v39: set when the viewport moved on and this batch was aborted on
+    // purpose (abortStaleViewportRequests) — the skip is not an error, so
+    // no retry, no server-error cooldown.
+    var abortIntent = false;
     function tryOnce() {
       return enqueueApiRequest(function () {
         // The per-key stubborn cap counts PRODUCTIVE provider responses
@@ -1494,8 +1518,11 @@
         // consumed all five sends within a single batch lifecycle and the
         // pass-2 viewport rescan never ran again.
         var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        if (controller && activeRequestControllers.indexOf(controller) === -1) {
-          activeRequestControllers.push(controller);
+        if (controller) {
+          if (activeRequestControllers.indexOf(controller) === -1) {
+            activeRequestControllers.push(controller);
+          }
+          activeViewportRequests.push({ controller: controller, keys: Object.keys(payload) });
         }
         var chain = fetch(TRANSLATION_API + '/translate', {
           method: 'POST',
@@ -1541,12 +1568,19 @@
           notifyTranslationRecovery();
           return d;
         }).catch(function (e) {
+          // v39: an intentional viewport-move abort is not an error — it
+          // frees the pipeline slot for the viewport the visitor is
+          // actually looking at. No retry, no cooldown arming.
+          if (controller && controller.__iaViewportAbort) abortIntent = true;
           lastError = e;
           return null;
         }).then(function (value) {
           if (controller) {
             var controllerIndex = activeRequestControllers.indexOf(controller);
             if (controllerIndex >= 0) activeRequestControllers.splice(controllerIndex, 1);
+            activeViewportRequests = activeViewportRequests.filter(function (entry) {
+              return entry.controller !== controller;
+            });
           }
           return value;
         });
@@ -1562,10 +1596,11 @@
       return tryOnce().then(function (d) {
         if (d && d.__iaSkipped) return d;
         if (d) return d;
+        if (abortIntent) return { __iaSkipped: true };
         if (shouldRun && !shouldRun()) return { __iaSkipped: true };
 
         var status = lastError && lastError.status;
-        if (!status || status >= 500) {
+        if (!abortIntent && (!status || status >= 500)) {
           // 5xx / network failure: arm the short server-error cooldown so
           // scan and verify loops pause instead of retrying immediately.
           lastServerErrorAt = Date.now();
@@ -1700,6 +1735,16 @@
       }
       if (d && d.__iaError) {
         setAiNoteUnavailable(d.__iaError);
+        // v39: a batch the provider keeps failing must not re-enqueue
+        // itself on every verify pass (~700ms) — that hot-looped the
+        // pipeline slots and starved every other viewport batch. Two
+        // consecutive batch failures arm a CAP_RETRY_MS window per key.
+        var streaks = batchErrorStreaks[lang] = batchErrorStreaks[lang] || {};
+        var errAt = batchErrorRetryAt[lang] = batchErrorRetryAt[lang] || {};
+        batch.keys.forEach(function (key) {
+          streaks[key] = (streaks[key] || 0) + 1;
+          if (streaks[key] >= 2) errAt[key] = Date.now() + CAP_RETRY_MS;
+        });
         completeBatchReveal(batch.seq, lang, null);
         scheduleViewportVerify(lang);
         return;
@@ -1728,6 +1773,12 @@
             putGlobalTranslation(lang, key, d.translations[key]);
           });
           saveTranslationCache(lang);
+          // v39: a productive response ends the batch-failure streak for
+          // the keys it returned.
+          var streakMap = batchErrorStreaks[lang];
+          if (streakMap) {
+            orderedKeys.forEach(function (key) { delete streakMap[key]; });
+          }
         }
         completeBatchReveal(batch.seq, lang, orderedKeys.length ? orderedKeys : null);
       } else {
@@ -1794,6 +1845,35 @@
   function clearRescanBurst() {
     rescanBurstTimers.forEach(function (t) { clearTimeout(t); });
     rescanBurstTimers.length = 0;
+  }
+
+  /* ── v39: viewport-moved abort ───────────────────────────────────── */
+
+  // The pipeline runs at most MAX_CONCURRENT_API_REQUESTS batches at once,
+  // and each slot is held through BATCH_RETRIES exponential-backoff
+  // attempts (~40s worst case). When the visitor scrolls to a new section,
+  // batches for the section they LEFT keep retrying and the freshly
+  // settled viewport's batches queue behind them — its leftovers sat
+  // untranslated for the whole backoff window. When the viewport settles
+  // (or on a watchdog tick), abort every in-flight batch whose keys ALL
+  // sit outside the current viewport. The abort is a controlled skip:
+  // keys are released immediately and the next scan re-collects the text
+  // if it ever becomes visible again.
+  function abortStaleViewportRequests() {
+    if (currentLang === 'en' || !activeViewportRequests.length) return;
+    var entries = activeViewportRequests.slice();
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+      try {
+        if (entry.keys.some(keyIntersectsViewport)) continue; // still wanted
+      } catch (e) { continue; }
+      entry.controller.__iaViewportAbort = true;
+      try { entry.controller.abort(); } catch (e) {}
+      activeViewportRequests = activeViewportRequests.filter(function (other) {
+        return other !== entry;
+      });
+      abortedStaleBatches++;
+    }
   }
 
   function scheduleVisibleTranslations() {
@@ -2076,6 +2156,11 @@
       scrollStopTimer = setTimeout(function () {
         scrollStopTimer = null;
         if (currentLang === 'en' || document.visibilityState === 'hidden') return;
+        // v39: the viewport came to rest in a NEW position — free the
+        // pipeline of batches for the position it left, then rescan so the
+        // resting viewport's leftovers translate immediately.
+        abortStaleViewportRequests();
+        lastScrollRescanAt = Date.now();
         scheduleVisibleTranslations();
         runRescanBurst(currentLang, RESCAN_BURST_DELAYS);
       }, SCROLL_STOP_SETTLE_MS);
@@ -2088,6 +2173,7 @@
     window.addEventListener('resize', onScrollActivity);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'hidden') {
+        abortStaleViewportRequests();
         requestVisibleTranslationSchedule();
         runRescanBurst(currentLang, [400, 1200]);
       } else {
@@ -2116,6 +2202,10 @@
       if (document.visibilityState === 'hidden') return;
       rescanWatchdogTicks++;
       if (currentLang === 'en') return;
+      // v39: every watchdog tick is also a chance to drop batches for a
+      // viewport the visitor has already left (covers rapid scroll chains
+      // where the settle timer keeps resetting).
+      abortStaleViewportRequests();
       requestVisibleTranslationSchedule();
     }, RESCAN_WATCHDOG_MS);
   }
@@ -2131,6 +2221,7 @@
         try { controller.abort(); } catch (e) {}
       });
       activeRequestControllers = [];
+      activeViewportRequests = [];
     }
     if (verifyTimer) {
       clearTimeout(verifyTimer);
@@ -2144,6 +2235,8 @@
     inflightKeys = {};
     keySendCounts = {};
     capRetryAt = {};
+    batchErrorStreaks = {};
+    batchErrorRetryAt = {};
     appliedElements = new WeakMap();
     revealSeqCounter = 0;
     revealNextToApply = 0;
@@ -2281,7 +2374,10 @@
     return {
       watchdogTicks: rescanWatchdogTicks,
       watchdogActive: !!rescanWatchdogTimer,
-      lang: currentLang
+      lang: currentLang,
+      abortedStaleBatches: abortedStaleBatches,
+      inflightBatches: activeViewportRequests.length,
+      lastScrollRescanAt: lastScrollRescanAt
     };
   };
   // Diagnostics (tests / console): pipeline state for one key — failure

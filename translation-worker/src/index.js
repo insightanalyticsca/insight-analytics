@@ -178,6 +178,49 @@ function escapeHtmlText(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// v39: split a markerized element (ZXQIA_TAG_/ZXQIA_TERM_ placeholders still
+// inline) into sentence chunks small enough that the model reliably preserves
+// the one or two markers each chunk carries. Markers are atomic: a chunk
+// boundary never falls inside a placeholder. Used only as the last-resort
+// fallback after whole-element translation attempts fail validation.
+function splitProtectedChunks(text) {
+  const MAX_CHUNK = 340;
+  const MIN_CHUNK = 140;
+  const MARKER_RE = /^ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/;
+  const chunks = [];
+  let current = '';
+  let i = 0;
+  while (i < text.length) {
+    if (MARKER_RE.test(text.slice(i))) {
+      current += text.slice(i, i + 18); // 'ZXQIA_TAG_0000_QXZ'.length
+      i += 18;
+      continue;
+    }
+    const ch = text[i];
+    current += ch;
+    i++;
+    if (current.length >= MAX_CHUNK) {
+      chunks.push(current.trim());
+      current = '';
+      continue;
+    }
+    if (current.length >= MIN_CHUNK && /[.!?。！？；;]/.test(ch)) {
+      while (i < text.length && /\s/.test(text[i])) { current += text[i]; i++; }
+      chunks.push(current.trim());
+      current = '';
+    }
+  }
+  const tail = current.trim();
+  if (tail) {
+    if (chunks.length && tail.length < MIN_CHUNK / 2) {
+      chunks[chunks.length - 1] += ' ' + tail;
+    } else {
+      chunks.push(tail);
+    }
+  }
+  return chunks.filter(Boolean);
+}
+
 function splitUtf8Text(value, maxBytes) {
   const chunks = [];
   let remaining = value;
@@ -588,25 +631,15 @@ async function translate(env, lang, strings) {
       ' for a business intelligence and data engineering consultancy. Translate EVERY human-readable phrase, including short labels, headings, button text, and text enclosed by HTML markers. Do not leave English interface labels or sentence fragments in the output. Preserve meaning and all details. Keep only proper names, product names such as Power BI and Excel, and standard acronyms unchanged. Do not summarize, add explanations, or omit content. Return only the translation.' +
       markupInstruction;
 
-    // v38: the old 1800-token cap truncated long article paragraphs (a
-    // 3000+ char element needs ~2000+ output tokens for CJK scripts), and
-    // a truncated draft always fails residual-English validation — every
-    // attempt failed, the key was silently omitted from the response, and
-    // the client then capped it out of all future scans. Give long
-    // elements a real budget (1.6x covers CJK expansion plus HTML markup,
-    // capped at the same 8000 the batch path already uses).
-    const completionBudget = Math.max(400, Math.min(8000, Math.ceil(core.length * 1.6)));
-    let rawTranslatedText = '';
-    let translatedText = '';
-    let validationError = null;
-
-    // Short headings and labels are disproportionately likely to be left in
-    // English by the model. Retry rejected elements independently so one
-    // stubborn heading cannot remain untranslated while its surrounding copy
-    // succeeds. Keep the extra inference cost limited to failed elements.
-    const isShortElement = core.length <= 180;
-    const maxTranslationAttempts = 4;
-    for (let translationAttempt = 0; translationAttempt < maxTranslationAttempts; translationAttempt++) {
+    // One model attempt over a given (markerized) core, with validation.
+    // Shared by the whole-element loop below and the v39 chunked fallback.
+    // Returns { raw, text } so the correction loop can feed the rejected
+    // draft back to the model; throws an error carrying .rawDraft when
+    // validation rejects the draft.
+    const attemptCoreTranslation = async function (coreText, translationAttempt, previousDraft) {
+      // Short headings and labels are disproportionately likely to be left
+      // in English by the model; long texts get the correction-pass wording.
+      const isShortElement = coreText.length <= 180;
       const correctionInstruction = isShortElement
         ? ' This is a short heading, title, or interface label. Translate the entire wording naturally into ' +
           LANGUAGES[lang] + '. Do not leave any English descriptive words or phrases in the result. Keep only genuine proper names, product names, and standard acronyms unchanged.'
@@ -622,30 +655,103 @@ async function translate(env, lang, strings) {
         {
           role: 'user',
           content: translationAttempt === 0
-            ? core
+            ? coreText
             : 'Translate this complete source text. The previous draft was rejected for leaving source-language wording untranslated. Return a complete, corrected translation only.\\n\\nSOURCE:\\n' +
-              core + '\\n\\nREJECTED DRAFT:\\n' + rawTranslatedText
+              coreText + '\\n\\nREJECTED DRAFT:\\n' + (previousDraft || '')
         }
       ];
 
+      // v38: the old 1800-token cap truncated long article paragraphs (a
+      // 3000+ char element needs ~2000+ output tokens for CJK scripts), and
+      // a truncated draft always fails residual-English validation — every
+      // attempt failed, the key was silently omitted from the response, and
+      // the client then capped it out of all future scans. Give long
+      // elements a real budget (1.6x covers CJK expansion plus HTML markup,
+      // capped at the same 8000 the batch path already uses).
       const response = await runAiWithRetry(env, {
         messages: messages,
         temperature: translationAttempt === 0 ? 0.2 : 0.1,
-        max_completion_tokens: completionBudget
+        max_completion_tokens: Math.max(400, Math.min(8000, Math.ceil(coreText.length * 1.6)))
       });
 
-      rawTranslatedText = extractTranslatedText(response);
-      if (!rawTranslatedText) {
+      const rawDraft = extractTranslatedText(response);
+      if (!rawDraft) {
         throw new Error('Cloudflare Workers AI returned an empty or unrecognized translation response.');
       }
-
       try {
-        translatedText = validateNoResidualEnglish(core, validateTranslation(core, rawTranslatedText));
+        return {
+          raw: rawDraft,
+          text: validateNoResidualEnglish(coreText, validateTranslation(coreText, rawDraft))
+        };
+      } catch (validationFailure) {
+        validationFailure.rawDraft = rawDraft;
+        throw validationFailure;
+      }
+    };
+
+    // v39 last-resort chunked pass for long protected elements. When every
+    // whole-element attempt failed validation (typically HTML placeholder
+    // order on tag-heavy article paragraphs — the model reorders or drops
+    // markers when a single prompt carries many of them), retranslate the
+    // markerized core in sentence-sized chunks: each chunk carries so few
+    // markers that the exact-order check succeeds where the whole text
+    // failed. All-or-nothing — if any chunk still fails, the fallback
+    // returns null and the original error stands, so the fallback can never
+    // return worse content than the whole-element path.
+    const translateProtectedByChunks = async function () {
+      if (job.mode !== 'protected' || !job.tags || !job.tags.length) return null;
+      if (core.length <= 320) return null;
+      const pieces = splitProtectedChunks(core);
+      if (pieces.length < 2 || pieces.length > 12) return null;
+      const translatedPieces = [];
+      for (let ci = 0; ci < pieces.length; ci++) {
+        const piece = pieces[ci];
+        const wantMarkers = piece.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
+        let pieceText = null;
+        for (let attempt = 0; attempt < 2 && !pieceText; attempt++) {
+          try {
+            const candidate = await attemptCoreTranslation(piece, attempt, '');
+            const gotMarkers = candidate.text.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
+            if (JSON.stringify(gotMarkers) !== JSON.stringify(wantMarkers)) {
+              throw new Error('Chunked fallback: HTML placeholders changed or reordered.');
+            }
+            pieceText = candidate.text;
+          } catch (chunkError) { /* one retry, then abort the fallback */ }
+        }
+        if (!pieceText) return null;
+        translatedPieces.push(pieceText);
+      }
+      return translatedPieces.join(' ');
+    };
+
+    let rawTranslatedText = '';
+    let translatedText = '';
+    let validationError = null;
+    const maxTranslationAttempts = 4;
+    for (let translationAttempt = 0; translationAttempt < maxTranslationAttempts; translationAttempt++) {
+      try {
+        const result = await attemptCoreTranslation(core, translationAttempt, rawTranslatedText);
+        rawTranslatedText = result.raw;
+        translatedText = result.text;
         validationError = null;
         break;
       } catch (error) {
+        rawTranslatedText = error.rawDraft || rawTranslatedText;
         validationError = error;
-        if (translationAttempt === maxTranslationAttempts - 1) throw error;
+        if (translationAttempt === maxTranslationAttempts - 1) {
+          const chunkedFallback = await translateProtectedByChunks();
+          if (chunkedFallback) {
+            translatedText = chunkedFallback;
+            validationError = null;
+            console.warn('[IA Translation] Chunked fallback rescued a long element:', {
+              language: lang,
+              key: job.key || null,
+              coreLength: core.length
+            });
+            break;
+          }
+          throw error;
+        }
       }
     }
 
