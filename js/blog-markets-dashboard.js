@@ -2409,7 +2409,10 @@
   // so we won't hammer upstream APIs. AI brief re-streams every 5 min (it's
   // expensive + the underlying data only changes every few min).
   var POLL_INTERVAL_MS = 30 * 1000;          // 30s for KPIs + charts
-  var AI_BRIF_INTERVAL_MS = 5 * 60 * 1000;   // 5 min for AI brief
+  var AI_BRIEF_INTERVAL_MS = 5 * 60 * 1000;   // 5 min for AI brief
+  // (was misspelled AI_BRIF_INTERVAL_MS — pollLiveData referenced the correct
+  // name and threw a ReferenceError on every 30s tick, so the 5-minute AI
+  // brief re-stream never fired and the post-poll chart resize was skipped)
   var pollTimer = null;
   var aiBriefTimer = null;
   var lastAIBriefTime = 0;

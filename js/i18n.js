@@ -86,6 +86,9 @@
     PAGE_CACHE_SCOPE = PAGE_CACHE_SCOPE.slice(0, -1);
   }
   var BATCH_RETRIES = 4;            // retries per batch on 429/5xx/network
+  // v35: dynamically rewritten content (streamed AI briefs, refreshed source
+  // labels, retry fallbacks) is re-tagged and re-translated once its text
+  // settles — see retagExternalChange() and the freshness gate in applyKeys().
   // Several batches may be IN FLIGHT at once, but reveals stay strictly
   // ordered: viewport first (top to bottom, line by line), then the 20%
   // buffer above, then the 20% buffer below. Batch sequence numbers gate
@@ -102,6 +105,11 @@
   var keySendCounts = {};   // lang -> { key: n }    real API sends per key
   var MAX_SENDS_PER_KEY = 5; // bounds pass-2/pass-3 retries for stubborn elements
   var appliedElements = new WeakMap(); // element -> html currently painted (no churn)
+  // Elements whose CURRENT display content we wrote ourselves (read back
+  // through the browser so entity/whitespace normalization matches what a
+  // later comparison sees). The dynamic observer uses this to tell our own
+  // paints apart from external rewrites, which must be re-tagged.
+  var lastPaintedByUs = new WeakMap();
   // Reveal ordering across parallel batches (per language session).
   var revealSeqCounter = 0;   // last assigned batch sequence number
   var revealNextToApply = 0;  // next sequence allowed to paint
@@ -329,6 +337,21 @@
   var elementVisibilityObserver = null;
   var dynamicContentObserver = null;
   var dynamicTagTimer = null;
+  // Tagged roots whose content was rewritten by the page (streamed AI brief
+  // cells, refreshed source labels, retry fallbacks). Collected by the
+  // mutation observer, drained on the debounce tick below.
+  var pendingRetagRoots = [];
+
+  // Bare hostnames, URLs or host/path strings must never be sent to the
+  // model: it translated visible link text into French slugs
+  // ("insight-analytics.ca/dashboards/..." -> ".../tableaux-de-bord/...").
+  function isUrlLikeText(text) {
+    var t = String(text || '').trim();
+    if (!t) return false;
+    if (/^(https?:\/\/|www\.)/i.test(t)) return true;
+    if (!/\s/.test(t) && /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(\/\S*)?$/i.test(t)) return true;
+    return false;
+  }
 
   function autoTagPageContent() {
     // Classify readable text across the entire document, not only inside
@@ -407,6 +430,7 @@
 
       var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
       if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
+      if (isUrlLikeText(text)) return; // bare URLs/paths must not become link-text translations
       if (el.tagName === 'SPAN' && /^[A-Z0-9]{1,3}$/.test(text)) return;
 
       var structure = (String(el.innerHTML || '').match(/<\/?[a-z][^>]*>/gi) || [])
@@ -496,6 +520,16 @@
       });
     }
     return result;
+  }
+
+  function writeOwnHtml(el, html) {
+    el.innerHTML = html;
+    try { lastPaintedByUs.set(el, el.innerHTML); } catch (e) {}
+  }
+
+  function writeOwnText(el, text) {
+    el.textContent = text;
+    try { lastPaintedByUs.set(el, el.innerHTML); } catch (e) {}
   }
 
   /* ── reveal transition effects (scramble / fade) ─────────────────── */
@@ -612,12 +646,12 @@
       }
       var progress = (now - state.start) / state.duration;
       if (progress >= 1 || document.hidden) {
-        el.textContent = state.final; // resolve (instantly if tab hidden)
+        writeOwnText(el, state.final); // resolve (instantly if tab hidden)
         activeTransitions.delete(el);
         return;
       }
-      el.textContent = buildScrambleFrame(
-        state.final, Math.floor(progress * state.final.length), state.charset);
+      writeOwnText(el, buildScrambleFrame(
+        state.final, Math.floor(progress * state.final.length), state.charset));
       hasLive = true;
     });
     if (hasLive) scheduleScrambleFrame();
@@ -634,7 +668,7 @@
       duration: Math.min(TRANSITION.scrambleMaxMs,
         TRANSITION.scrambleBaseMs + finalText.length * TRANSITION.scramblePerCharMs)
     });
-    el.textContent = buildScrambleFrame(finalText, 0, charset);
+    writeOwnText(el, buildScrambleFrame(finalText, 0, charset));
     scheduleScrambleFrame();
   }
 
@@ -658,7 +692,7 @@
           appliedElements.delete(el);
           return;
         }
-        el.innerHTML = finalHtml;
+        writeOwnHtml(el, finalHtml);
         el.style.transition = 'opacity ' + TRANSITION.fadeInMs + 'ms ease';
         void el.offsetWidth;
         el.style.opacity = '1';
@@ -668,7 +702,7 @@
       // Nothing to fade out: let the translation emerge from transparent.
       el.style.transition = 'none';
       el.style.opacity = '0';
-      el.innerHTML = finalHtml;
+      writeOwnHtml(el, finalHtml);
       void el.offsetWidth;
       el.style.transition = 'opacity ' + TRANSITION.fadeInMs + 'ms ease';
       el.style.opacity = '1';
@@ -685,11 +719,11 @@
     else if (prior) activeTransitions.delete(el);
 
     if (!transitionsEnabled() || !elementIntersectsViewport(el)) {
-      el.innerHTML = finalHtml;
+      writeOwnHtml(el, finalHtml);
       return;
     }
     var effect = effectForElement(el);
-    if (effect === 'none') { el.innerHTML = finalHtml; return; }
+    if (effect === 'none') { writeOwnHtml(el, finalHtml); return; }
 
     // Text-only, entity-free values can scramble safely; anything with
     // markup or entities must go through the innerHTML fade path.
@@ -836,11 +870,11 @@
     var reason = error && error.detail ? String(error.detail) : '';
     var noticeText = note.querySelector('[data-i18n="ia.translation.notice"]');
     if (status === 429) {
-      if (noticeText) noticeText.textContent = 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.';
+      if (noticeText) writeOwnText(noticeText, 'Automatic translation is temporarily unavailable because the translation service quota has been reached. English is available.');
     } else {
-      if (noticeText) noticeText.textContent = 'Automatic translation is unavailable' +
+      if (noticeText) writeOwnText(noticeText, 'Automatic translation is unavailable' +
         (status ? ' (translation provider HTTP ' + status + ')' : '') +
-        '. English remains available; please try again later.';
+        '. English remains available; please try again later.');
     }
     var details = error && error.upstreamDetails ? JSON.stringify(error.upstreamDetails) : '';
     if (reason || details) note.title = (reason + (details ? ' | ' + details : '')).slice(0, 1200);
@@ -865,7 +899,7 @@
       return;
     }
     if (noticeText.hasAttribute('data-i18n-original')) {
-      noticeText.innerHTML = noticeText.getAttribute('data-i18n-original');
+      writeOwnHtml(noticeText, noticeText.getAttribute('data-i18n-original'));
     }
   }
 
@@ -927,6 +961,17 @@
     return null;
   }
 
+  function refundSendCount(lang, key) {
+    // A productive provider response was rejected CLIENT-side (tag
+    // integrity, degenerate repetition, malformed nav label). Refund the
+    // per-key send budget so the verify pass can retry instead of the
+    // element freezing in English after five rejections.
+    var counts = keySendCounts[lang];
+    if (counts && typeof counts[key] === 'number' && counts[key] > 0) {
+      counts[key]--;
+    }
+  }
+
   function applyKeys(lang, keys) {
     var t = loadTranslationCache(lang);
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) {
@@ -941,7 +986,10 @@
       if (appliedElements.get(el) === val) return;
       // Layout integrity gate: reject any translation whose tag structure
       // differs from the English source before it can touch the DOM.
-      if (!ensureTagIntegrity(lang, key, el, val, t)) return;
+      if (!ensureTagIntegrity(lang, key, el, val, t)) {
+        refundSendCount(lang, key);
+        return;
+      }
       // Degenerate-repetition gate (paint + cache hygiene): cached values
       // from before the worker fix are deleted here so the verify pass
       // re-requests them from the repaired pipeline.
@@ -951,6 +999,7 @@
         delete t[key];
         deleteGlobalTranslation(lang, key);
         saveTranslationCache(lang);
+        refundSendCount(lang, key);
         console.warn('[IA i18n] Rejected degenerate translation for ' + key +
           ' (repeated phrase: ' + degenerate + ').');
         return;
@@ -967,14 +1016,33 @@
           delete t[key];
           deleteGlobalTranslation(lang, key);
           saveTranslationCache(lang);
+          refundSendCount(lang, key);
           if (el.hasAttribute('data-i18n-original')) {
-            el.innerHTML = el.getAttribute('data-i18n-original');
+            writeOwnHtml(el, el.getAttribute('data-i18n-original'));
             appliedElements.set(el, el.getAttribute('data-i18n-original'));
           }
           return;
         }
       }
       var finalHtml = sanitize(cleanValue(stripEmptyPairInjections(val, el.getAttribute('data-i18n-original') || '')));
+      // Freshness gate: the page may have rewritten this element while a
+      // request was in flight (streamed AI brief, refreshed source label).
+      // Painting a stale value would clobber the new content — the exact
+      // bug that left AI summaries stuck on their "loading" wording. Skip
+      // and let the dynamic re-tag path translate the new content instead.
+      // Fresh means the element currently shows EITHER our own latest paint
+      // OR its current English source. A stale paint marker (an earlier
+      // reveal that was since overwritten by the page) must NOT block a
+      // paint when the element has settled back on its English source —
+      // otherwise a once-clobbered line could never be painted again.
+      var currentHtml = el.innerHTML;
+      var paintedByUs = lastPaintedByUs.get(el);
+      var isFresh = (paintedByUs !== undefined && paintedByUs === currentHtml) ||
+        currentHtml === (el.getAttribute('data-i18n-original') || '');
+      if (!isFresh) {
+        scheduleExternalRetag(el);
+        return;
+      }
       // Painted marker goes on BEFORE the reveal starts: a re-entrant
       // schedule (scroll, verify pass) must never restart the animation.
       appliedElements.set(el, val);
@@ -1030,7 +1098,7 @@
         if (animateReveal && appliedElements.get(el)) {
           paintTranslatedHtml(el, original, 'en');
         } else {
-          el.innerHTML = original;
+          writeOwnHtml(el, original);
         }
       }
     });
@@ -1440,10 +1508,36 @@
   // line by line only when every earlier batch has finished revealing —
   // so parallel fetching never changes the visible reading order.
   var applyChain = Promise.resolve();
+  // Reveal-chain watchdog: batches may sit unfinished for a long time while
+  // the provider works through 5xx retry backoff (up to ~40s per batch).
+  // Strict reading order must never let ONE stuck sequence number freeze
+  // every later line — after the watchdog delay, completed later batches
+  // are allowed to paint; the stuck batch paints late via the next scan.
+  var REVEAL_WATCHDOG_MS = 15000;
+  var revealWatchdogTimer = null;
+
+  function scheduleRevealWatchdog(lang) {
+    if (revealWatchdogTimer) return;
+    revealWatchdogTimer = setTimeout(function () {
+      revealWatchdogTimer = null;
+      if (lang !== currentLang) return;
+      if (pendingReveals[revealNextToApply] !== undefined) return; // normal flow
+      var next = null;
+      for (var seq in pendingReveals) {
+        var n = Number(seq);
+        if (pendingReveals[n] !== undefined && n > revealNextToApply &&
+            (next === null || n < next)) next = n;
+      }
+      if (next === null) return;
+      revealNextToApply = next; // skip the stuck sequence
+      drainReveals(lang);
+    }, REVEAL_WATCHDOG_MS);
+  }
 
   function completeBatchReveal(seq, lang, orderedKeys) {
     if (lang !== currentLang) return; // stale language — nothing to reveal
     pendingReveals[seq] = orderedKeys;
+    if (seq > revealNextToApply) scheduleRevealWatchdog(lang);
     drainReveals(lang);
   }
 
@@ -1506,6 +1600,7 @@
           if (typeof val !== 'string' || !val.trim()) return false;
           var degenerate = degenerateRepetitionReason(batch.sources[key] || '', val);
           if (degenerate) {
+            refundSendCount(lang, key);
             console.warn('[IA i18n] Discarded degenerate translation for ' + key +
               ' before caching (repeated phrase: ' + degenerate + ').');
             return false;
@@ -1636,30 +1731,120 @@
     if (typeof MutationObserver === 'undefined' || !document.body) return;
     try {
       dynamicContentObserver = new MutationObserver(function (records) {
-        var hasNewPageContent = records.some(function (record) {
-          if (!record.addedNodes || !record.addedNodes.length) return false;
-          // Translation itself replaces children inside a tagged unit. Ignore
-          // those mutations to avoid observing our own DOM updates.
-          if (record.target && record.target.closest &&
-              record.target.closest('[data-i18n],[data-i18n-ph]')) return false;
-          for (var i = 0; i < record.addedNodes.length; i++) {
-            if (record.addedNodes[i].nodeType === 1) return true;
+        var hasNewPageContent = false;
+        for (var i = 0; i < records.length; i++) {
+          var record = records[i];
+          var host = record.target;
+          if (host && host.nodeType === 3) host = host.parentElement;
+          if (!host || !host.closest) continue;
+          if (record.type === 'characterData') {
+            hasNewPageContent = true;
+          } else if (record.addedNodes && record.addedNodes.length) {
+            for (var j = 0; j < record.addedNodes.length; j++) {
+              var node = record.addedNodes[j];
+              if (node.nodeType === 1 ||
+                  (node.nodeType === 3 && /[\p{L}\p{N}]/u.test(node.nodeValue || ''))) {
+                hasNewPageContent = true;
+                break;
+              }
+            }
           }
-          return false;
-        });
+          if (!hasNewPageContent) continue;
+          // Text that lives inside an already-tagged unit is owned by that
+          // root: a rewrite (a streamed brief cell, a source label) is
+          // repaired by re-tagging the ROOT, never the child, so keys keep
+          // matching what translation applies to.
+          var root = host.closest('[data-i18n]');
+          if (root && pendingRetagRoots.indexOf(root) === -1) {
+            pendingRetagRoots.push(root);
+          }
+        }
         if (!hasNewPageContent || dynamicTagTimer) return;
         dynamicTagTimer = setTimeout(function () {
           dynamicTagTimer = null;
           autoTagPageContent();
           stampOriginals();
           observeTaggedElements();
+          if (pendingRetagRoots.length) {
+            var roots = pendingRetagRoots.slice();
+            pendingRetagRoots.length = 0;
+            roots.forEach(function (root) { scheduleExternalRetag(root); });
+          }
           requestVisibleTranslationSchedule();
         }, 120);
       });
-      dynamicContentObserver.observe(document.body, { childList: true, subtree: true });
+      dynamicContentObserver.observe(document.body, {
+        childList: true, subtree: true, characterData: true
+      });
     } catch (e) {
       dynamicContentObserver = null;
     }
+  }
+
+  /* ── re-tagging externally rewritten content (v35) ───────────────── */
+
+  // Per-element settle timers: rapid writers (a streaming AI brief updates
+  // its cells many times per second) keep resetting the timer, so the
+  // re-tag runs once against the FINAL text instead of every chunk.
+  var externalRetagTimers = new WeakMap();
+  var EXTERNAL_RETAG_SETTLE_MS = 700;
+
+  function scheduleExternalRetag(el) {
+    if (!el || el.nodeType !== 1) return;
+    try { clearTimeout(externalRetagTimers.get(el)); } catch (e) {}
+    externalRetagTimers.set(el, setTimeout(function () {
+      externalRetagTimers.delete(el);
+      retagExternalChange(el);
+    }, EXTERNAL_RETAG_SETTLE_MS));
+  }
+
+  function retagExternalChange(el) {
+    if (!el || !el.isConnected) return;
+    // The nearest tagged ancestor owns the text (a bmd-src span inside a
+    // tagged chart title, or the tagged cell itself).
+    var root = el.closest ? el.closest('[data-i18n]') : null;
+    if (!root || !root.isConnected) return;
+    if (activeTransitions.has(root)) return;        // our own reveal is mid-flight
+    var currentHtml = root.innerHTML;
+    var paintedByUs = lastPaintedByUs.get(root);
+    if (paintedByUs !== undefined && paintedByUs === currentHtml) return; // our own write
+    var originalHtml = root.getAttribute('data-i18n-original') || '';
+    if (currentHtml === originalHtml) return;       // unchanged English — nothing to do
+
+    // Recompute the auto-tag identity exactly like autoTagPageContent does.
+    var text = String(root.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text || !/[\p{L}\p{N}]/u.test(text) || /^[\d\s.,:/%+$€£¥-]+$/.test(text)) return;
+    if (isUrlLikeText(text)) return;
+    if (root.querySelector && root.querySelector(
+      'pre, code, script, style, template, noscript, [data-no-translate], .no-translate'
+    )) return;
+    if (root.closest && root.closest('[data-no-translate], .no-translate, .ia-lang-toggle')) return;
+
+    var structure = (String(currentHtml).match(/<\/?[a-z][^>]*>/gi) || [])
+      .map(function (tag) { return tag.match(/^<\/?([a-z]+)/i)[1].toLowerCase(); })
+      .join(',');
+    var source = root.tagName.toLowerCase() + '|' + text.toLowerCase() + '|' + structure;
+    var hash = 2166136261;
+    for (var i = 0; i < source.length; i++) {
+      hash ^= source.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    var newKey = 'auto.page.' + root.tagName.toLowerCase() + '.' + (hash >>> 0).toString(36);
+
+    if (root.getAttribute('data-i18n') === newKey) {
+      // Same identity, different markup bytes: refresh the English baseline
+      // so restore-English and the freshness gate stay correct.
+      root.setAttribute('data-i18n-original', currentHtml);
+      appliedElements.delete(root);
+      return;
+    }
+    root.setAttribute('data-i18n', newKey);
+    root.setAttribute('data-i18n-original', currentHtml);
+    appliedElements.delete(root);
+    if (elementVisibilityObserver) {
+      try { elementVisibilityObserver.observe(root); } catch (e) {}
+    }
+    requestVisibleTranslationSchedule();
   }
 
   function bindViewportTranslationEvents() {
@@ -1704,6 +1889,10 @@
     try { document.documentElement.setAttribute('lang', target); } catch (e) {}
     updateToggle(target);
     if (target !== 'en') setAiNote(true);
+    if (revealWatchdogTimer) {
+      clearTimeout(revealWatchdogTimer);
+      revealWatchdogTimer = null;
+    }
     if (target === 'en') {
       // Keep the disclosure visible in English too, so visitors know that
       // automatic IP-region detection and AI translation are available.

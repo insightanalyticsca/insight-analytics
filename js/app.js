@@ -18,7 +18,7 @@
         !document.querySelector('script[src*="i18n.js"]')) {
       window.__iaI18nLoading = true;
       var i18nScript = document.createElement("script");
-      i18nScript.src = "/js/i18n.js?v=3.2.1-nested-pages-fix";
+      i18nScript.src = "/js/i18n.js?v=3.3.0-dynamic-retag";
       i18nScript.defer = true;
       (document.head || document.documentElement).appendChild(i18nScript);
     }
