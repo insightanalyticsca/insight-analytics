@@ -183,9 +183,9 @@ function escapeHtmlText(value) {
 // the one or two markers each chunk carries. Markers are atomic: a chunk
 // boundary never falls inside a placeholder. Used only as the last-resort
 // fallback after whole-element translation attempts fail validation.
-function splitProtectedChunks(text) {
-  const MAX_CHUNK = 340;
-  const MIN_CHUNK = 140;
+function splitProtectedChunks(text, maxChunk) {
+  const MAX_CHUNK = maxChunk || 340;
+  const MIN_CHUNK = Math.min(140, Math.floor(MAX_CHUNK / 2.4));
   const MARKER_RE = /^ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/;
   const chunks = [];
   let current = '';
@@ -640,6 +640,12 @@ async function translate(env, lang, strings) {
       // Short headings and labels are disproportionately likely to be left
       // in English by the model; long texts get the correction-pass wording.
       const isShortElement = coreText.length <= 180;
+      // v39: the model sometimes replaces placeholder tokens with REAL HTML
+      // tags (<strong>…) in its draft, which trips the exact marker check.
+      // Spell the rule out whenever the core carries markers.
+      const markerEcho = /ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/.test(coreText)
+        ? ' The source contains placeholder tokens such as ZXQIA_TAG_0000_QXZ. Output each placeholder token exactly as it appears in the source — never replace a placeholder token with real HTML tags, and never invent, reorder, merge, or drop one.'
+        : '';
       const correctionInstruction = isShortElement
         ? ' This is a short heading, title, or interface label. Translate the entire wording naturally into ' +
           LANGUAGES[lang] + '. Do not leave any English descriptive words or phrases in the result. Keep only genuine proper names, product names, and standard acronyms unchanged.'
@@ -648,9 +654,9 @@ async function translate(env, lang, strings) {
       const messages = [
         {
           role: 'system',
-          content: translationAttempt === 0
+          content: (translationAttempt === 0
             ? baseSystemPrompt
-            : baseSystemPrompt + correctionInstruction
+            : baseSystemPrompt + correctionInstruction) + markerEcho
         },
         {
           role: 'user',
@@ -701,27 +707,34 @@ async function translate(env, lang, strings) {
     const translateProtectedByChunks = async function () {
       if (job.mode !== 'protected' || !job.tags || !job.tags.length) return null;
       if (core.length <= 320) return null;
-      const pieces = splitProtectedChunks(core);
-      if (pieces.length < 2 || pieces.length > 12) return null;
-      const translatedPieces = [];
-      for (let ci = 0; ci < pieces.length; ci++) {
-        const piece = pieces[ci];
-        const wantMarkers = piece.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
-        let pieceText = null;
-        for (let attempt = 0; attempt < 2 && !pieceText; attempt++) {
-          try {
-            const candidate = await attemptCoreTranslation(piece, attempt, '');
-            const gotMarkers = candidate.text.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
-            if (JSON.stringify(gotMarkers) !== JSON.stringify(wantMarkers)) {
-              throw new Error('Chunked fallback: HTML placeholders changed or reordered.');
-            }
-            pieceText = candidate.text;
-          } catch (chunkError) { /* one retry, then abort the fallback */ }
+      // Two passes: normal sentence chunks first; if any chunk still fails,
+      // one more pass with smaller chunks (more attempts per chunk too).
+      for (const chunkTarget of [340, 220]) {
+        const pieces = splitProtectedChunks(core, chunkTarget);
+        if (pieces.length < 2 || pieces.length > 16) continue;
+        const translatedPieces = [];
+        let allOk = true;
+        for (let ci = 0; ci < pieces.length; ci++) {
+          const piece = pieces[ci];
+          const wantMarkers = piece.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
+          let pieceText = null;
+          const maxPieceAttempts = chunkTarget === 340 ? 2 : 3;
+          for (let attempt = 0; attempt < maxPieceAttempts && !pieceText; attempt++) {
+            try {
+              const candidate = await attemptCoreTranslation(piece, attempt, '');
+              const gotMarkers = candidate.text.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
+              if (JSON.stringify(gotMarkers) !== JSON.stringify(wantMarkers)) {
+                throw new Error('Chunked fallback: HTML placeholders changed or reordered.');
+              }
+              pieceText = candidate.text;
+            } catch (chunkError) { /* retry, then abort this pass */ }
+          }
+          if (!pieceText) { allOk = false; break; }
+          translatedPieces.push(pieceText);
         }
-        if (!pieceText) return null;
-        translatedPieces.push(pieceText);
+        if (allOk) return translatedPieces.join(' ');
       }
-      return translatedPieces.join(' ');
+      return null;
     };
 
     let rawTranslatedText = '';
