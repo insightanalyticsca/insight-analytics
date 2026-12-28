@@ -704,6 +704,39 @@ async function translate(env, lang, strings) {
     // failed. All-or-nothing — if any chunk still fails, the fallback
     // returns null and the original error stands, so the fallback can never
     // return worse content than the whole-element path.
+    // Bulletproof last resort for one stubborn chunk: peel its markers off,
+    // translate the plain text between them, and stitch the markers back in
+    // at their source-relative positions. The markers never reach the model,
+    // so the exact-order marker check cannot fail. Bold/link boundaries may
+    // sit slightly wider than in the source — acceptable versus a paragraph
+    // that never translated at all.
+    const translatePieceWithoutMarkers = async function (piece) {
+      const seq = [];
+      const re = /ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g;
+      let m, cursor = 0;
+      while ((m = re.exec(piece)) !== null) {
+        if (m.index > cursor) seq.push({ type: 'text', value: piece.slice(cursor, m.index) });
+        seq.push({ type: 'marker', value: m[0] });
+        cursor = m.index + m[0].length;
+      }
+      if (cursor < piece.length) seq.push({ type: 'text', value: piece.slice(cursor) });
+      const out = [];
+      for (const item of seq) {
+        if (item.type === 'marker') { out.push(item.value); continue; }
+        const plain = String(item.value || '').trim();
+        if (!plain) { continue; }
+        let done = null;
+        for (let attempt = 0; attempt < 2 && !done; attempt++) {
+          try {
+            done = (await attemptCoreTranslation(plain, attempt, '')).text;
+          } catch (plainError) { /* retry once, then abort the ladder */ }
+        }
+        if (!done) return null;
+        out.push(done);
+      }
+      return out.join(' ');
+    };
+
     const translateProtectedByChunks = async function () {
       if (job.mode !== 'protected' || !job.tags || !job.tags.length) return null;
       if (core.length <= 320) return null;
@@ -727,9 +760,12 @@ async function translate(env, lang, strings) {
                 throw new Error('Chunked fallback: HTML placeholders changed or reordered.');
               }
               pieceText = candidate.text;
-            } catch (chunkError) { /* retry, then abort this pass */ }
+            } catch (chunkError) { /* retry, then fall down the ladder */ }
           }
-          if (!pieceText) { allOk = false; break; }
+          if (!pieceText) {
+            pieceText = await translatePieceWithoutMarkers(piece);
+            if (!pieceText) { allOk = false; break; }
+          }
           translatedPieces.push(pieceText);
         }
         if (allOk) return translatedPieces.join(' ');
