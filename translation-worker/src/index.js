@@ -696,80 +696,77 @@ async function translate(env, lang, strings) {
       }
     };
 
-    // v39 last-resort chunked pass for long protected elements. When every
-    // whole-element attempt failed validation (typically HTML placeholder
-    // order on tag-heavy article paragraphs — the model reorders or drops
-    // markers when a single prompt carries many of them), retranslate the
-    // markerized core in sentence-sized chunks: each chunk carries so few
-    // markers that the exact-order check succeeds where the whole text
-    // failed. All-or-nothing — if any chunk still fails, the fallback
-    // returns null and the original error stands, so the fallback can never
-    // return worse content than the whole-element path.
-    // Bulletproof last resort for one stubborn chunk: peel its markers off,
-    // translate the plain text between them, and stitch the markers back in
-    // at their source-relative positions. The markers never reach the model,
-    // so the exact-order marker check cannot fail. Bold/link boundaries may
-    // sit slightly wider than in the source — acceptable versus a paragraph
-    // that never translated at all.
-    const translatePieceWithoutMarkers = async function (piece) {
-      const seq = [];
-      const re = /ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g;
-      let m, cursor = 0;
-      while ((m = re.exec(piece)) !== null) {
-        if (m.index > cursor) seq.push({ type: 'text', value: piece.slice(cursor, m.index) });
-        seq.push({ type: 'marker', value: m[0] });
-        cursor = m.index + m[0].length;
-      }
-      if (cursor < piece.length) seq.push({ type: 'text', value: piece.slice(cursor) });
-      const out = [];
-      for (const item of seq) {
-        if (item.type === 'marker') { out.push(item.value); continue; }
-        const plain = String(item.value || '').trim();
-        if (!plain) { continue; }
-        let done = null;
-        for (let attempt = 0; attempt < 2 && !done; attempt++) {
-          try {
-            done = (await attemptCoreTranslation(plain, attempt, '')).text;
-          } catch (plainError) { /* retry once, then abort the ladder */ }
-        }
-        if (!done) return null;
-        out.push(done);
-      }
-      return out.join(' ');
-    };
 
     const translateProtectedByChunks = async function () {
       if (job.mode !== 'protected' || !job.tags || !job.tags.length) return null;
       if (core.length <= 320) return null;
       // Two passes: normal sentence chunks first; if any chunk still fails,
       // one more pass with smaller chunks (more attempts per chunk too).
+      // Pieces within a pass run with small internal concurrency (2) so a
+      // five-chunk paragraph finishes in roughly two chunk latencies, not
+      // five — the client's request stall guard aborts at 40s, and the
+      // strict-order queue holds a pipeline slot meanwhile.
       for (const chunkTarget of [340, 220]) {
         const pieces = splitProtectedChunks(core, chunkTarget);
         if (pieces.length < 2 || pieces.length > 16) continue;
-        const translatedPieces = [];
-        let allOk = true;
-        for (let ci = 0; ci < pieces.length; ci++) {
-          const piece = pieces[ci];
+        const results = new Array(pieces.length).fill(null);
+        let nextIndex = 0;
+        let poisoned = false;
+        const translatePiece = async function (piece, maxPieceAttempts) {
           const wantMarkers = piece.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
-          let pieceText = null;
-          const maxPieceAttempts = chunkTarget === 340 ? 2 : 3;
-          for (let attempt = 0; attempt < maxPieceAttempts && !pieceText; attempt++) {
+          for (let attempt = 0; attempt < maxPieceAttempts; attempt++) {
             try {
               const candidate = await attemptCoreTranslation(piece, attempt, '');
               const gotMarkers = candidate.text.match(/ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g) || [];
               if (JSON.stringify(gotMarkers) !== JSON.stringify(wantMarkers)) {
                 throw new Error('Chunked fallback: HTML placeholders changed or reordered.');
               }
-              pieceText = candidate.text;
+              return candidate.text;
             } catch (chunkError) { /* retry, then fall down the ladder */ }
           }
-          if (!pieceText) {
-            pieceText = await translatePieceWithoutMarkers(piece);
-            if (!pieceText) { allOk = false; break; }
+          // Bulletproof rung: peel the markers off, translate the plain text
+          // between them, stitch markers back at source-relative positions.
+          // Markers never reach the model, so the order check cannot fail.
+          const seq = [];
+          const re = /ZXQIA_(?:TAG|TERM)_\d{4}_QXZ/g;
+          let m, cursor = 0;
+          while ((m = re.exec(piece)) !== null) {
+            if (m.index > cursor) seq.push({ type: 'text', value: piece.slice(cursor, m.index) });
+            seq.push({ type: 'marker', value: m[0] });
+            cursor = m.index + m[0].length;
           }
-          translatedPieces.push(pieceText);
-        }
-        if (allOk) return translatedPieces.join(' ');
+          if (cursor < piece.length) seq.push({ type: 'text', value: piece.slice(cursor) });
+          const out = [];
+          for (const item of seq) {
+            if (item.type === 'marker') { out.push(item.value); continue; }
+            const plain = String(item.value || '').trim();
+            if (!plain) continue;
+            let done = null;
+            for (let attempt = 0; attempt < 2 && !done; attempt++) {
+              try {
+                done = (await attemptCoreTranslation(plain, attempt, '')).text;
+              } catch (plainError) { /* retry once, then abort the ladder */ }
+            }
+            if (!done) return null;
+            out.push(done);
+          }
+          return out.join(' ');
+        };
+        const pieceWorker = async function () {
+          while (!poisoned) {
+            const idx = nextIndex++;
+            if (idx >= pieces.length) return;
+            const maxPieceAttempts = chunkTarget === 340 ? 2 : 3;
+            const pieceText = await translatePiece(pieces[idx], maxPieceAttempts);
+            if (!pieceText) { poisoned = true; return; }
+            results[idx] = pieceText;
+          }
+        };
+        await Promise.all([
+          pieceWorker(),
+          pieces.length > 1 ? pieceWorker() : Promise.resolve()
+        ]);
+        if (!poisoned && results.every(Boolean)) return results.join(' ');
       }
       return null;
     };

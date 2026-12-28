@@ -1476,7 +1476,12 @@
   // language switch. Race each attempt against a stall timer that aborts
   // the request; the abort surfaces as a network failure and the existing
   // retry/backoff path takes over.
-  var REQUEST_STALL_TIMEOUT_MS = 20000;
+  // v39: 20s aborted legitimate slow translations. The worker's recovery
+  // ladder for hard long elements (chunked re-translation) can take 25-40s;
+  // the stall guard killed those requests just before their result arrived,
+  // so the batch retried forever and the element never painted. Hung
+  // requests are still caught — at a longer leash.
+  var REQUEST_STALL_TIMEOUT_MS = 40000;
 
   function raceRequestStall(promise, controller) {
     return new Promise(function (resolve, reject) {
