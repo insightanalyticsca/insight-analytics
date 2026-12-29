@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2026-12-27T12:38:27.941Z",
+  "collectedAt": "2026-12-29T14:31:47.663Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 430,
+  "totalTerms": 436,
   "trends": [
     {
       "term": "ai dashboard",
@@ -244,6 +244,12 @@
       "seed": "change management"
     },
     {
+      "term": "2027",
+      "volume": 100,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "2026",
       "volume": 100,
       "source": "industry-rss",
@@ -251,6 +257,12 @@
     },
     {
       "term": "world",
+      "volume": 100,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "global",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -484,6 +496,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "supply",
+      "volume": 90,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ai dashboard examples",
       "volume": 80,
       "source": "google-autocomplete",
@@ -568,7 +586,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy certificate",
+      "term": "ai strategy game",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -628,7 +646,7 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience certificate",
+      "term": "supply chain resilience examples",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
@@ -688,25 +706,19 @@
       "seed": "change management"
     },
     {
-      "term": "global",
-      "volume": 80,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "management",
-      "volume": 80,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "work",
       "volume": 80,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "2027",
+      "term": "supply chain",
+      "volume": 80,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "chain",
       "volume": 80,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -736,7 +748,7 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline architecture",
+      "term": "data pipeline tools",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -802,7 +814,7 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy game",
+      "term": "ai strategy certificate",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "ai strategy"
@@ -838,7 +850,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management framework",
+      "term": "risk management tarkov",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -862,7 +874,7 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience initiative",
+      "term": "supply chain resilience certificate",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
@@ -922,6 +934,24 @@
       "seed": "change management"
     },
     {
+      "term": "beyond",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "europe",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "leaders",
+      "volume": 70,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ranks",
       "volume": 70,
       "source": "industry-rss",
@@ -958,7 +988,7 @@
       "seed": "business intelligence"
     },
     {
-      "term": "data pipeline tools",
+      "term": "data pipeline architecture",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "data pipeline"
@@ -1060,7 +1090,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management definition",
+      "term": "risk management framework",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1084,7 +1114,7 @@
       "seed": "treasury management"
     },
     {
-      "term": "supply chain resilience examples",
+      "term": "supply chain resilience initiative",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "supply chain resilience"
@@ -1144,31 +1174,13 @@
       "seed": "change management"
     },
     {
-      "term": "europe",
+      "term": "management",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "leaders",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "supply",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "supply chain",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "chain",
+      "term": "tech",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1288,7 +1300,7 @@
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption slowing",
+      "term": "ai adoption by country",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "ai adoption"
@@ -1312,7 +1324,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management salary",
+      "term": "risk management definition",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1396,19 +1408,19 @@
       "seed": "change management"
     },
     {
-      "term": "china",
+      "term": "five",
+      "volume": 50,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "agentic",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "leading",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "beyond",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1426,19 +1438,19 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "tech",
+      "term": "software",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "next",
+      "term": "growth",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "human",
+      "term": "market",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1546,7 +1558,7 @@
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption by country",
+      "term": "ai adoption meaning",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "ai adoption"
@@ -1570,7 +1582,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management insurance",
+      "term": "risk management salary",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1588,7 +1600,7 @@
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management salary",
+      "term": "treasury management banking",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -1624,7 +1636,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership development program",
+      "term": "executive leadership council scholarship",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -1654,7 +1666,7 @@
       "seed": "change management"
     },
     {
-      "term": "agentic",
+      "term": "year",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1667,12 +1679,6 @@
     },
     {
       "term": "companies",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "economics",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1696,13 +1702,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "trust",
+      "term": "move",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "move",
+      "term": "trust",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1714,7 +1720,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "software",
+      "term": "next",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1726,25 +1732,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "growth",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "market",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "advantage",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "four",
+      "term": "human",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1762,6 +1756,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "stocks",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "ranked",
       "volume": 40,
       "source": "industry-rss",
@@ -1769,6 +1769,12 @@
     },
     {
       "term": "world financial",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "cuba",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1852,13 +1858,13 @@
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi conference",
+      "term": "ai roi metrics",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption meaning",
+      "term": "ai adoption maturity model",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "ai adoption"
@@ -1882,7 +1888,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management plan",
+      "term": "risk management insurance",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1918,7 +1924,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions calculator",
+      "term": "carbon emissions by year",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1936,7 +1942,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership council scholarship",
+      "term": "executive leadership development program",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -1966,7 +1972,7 @@
       "seed": "change management"
     },
     {
-      "term": "year",
+      "term": "trends",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1978,13 +1984,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "outlook",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "lessons",
+      "term": "china",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1997,6 +1997,18 @@
     },
     {
       "term": "banking",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "technology",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "economics",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2026,12 +2038,6 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "five",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "purpose",
       "volume": 30,
       "source": "industry-rss",
@@ -2051,6 +2057,12 @@
     },
     {
       "term": "team",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "strikes",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2086,6 +2098,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "four",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "crisis",
       "volume": 30,
       "source": "industry-rss",
@@ -2093,6 +2111,12 @@
     },
     {
       "term": "challenges",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "intelligence",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2129,12 +2153,6 @@
     },
     {
       "term": "role",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "leadership",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2224,13 +2242,31 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "changing",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "wrong",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "boardroom",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "warehouse",
+      "term": "crude",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "prices",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2308,19 +2344,19 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy for legal leaders",
+      "term": "ai strategy for legal leaders stanford",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi metrics",
+      "term": "ai roi gap",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption maturity model",
+      "term": "ai adoption statistics",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "ai adoption"
@@ -2344,7 +2380,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management association",
+      "term": "risk management plan",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2362,7 +2398,7 @@
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management banking",
+      "term": "treasury management tompkins",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -2380,7 +2416,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by year",
+      "term": "carbon emissions calculator",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -2398,7 +2434,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership meaning",
+      "term": "executive leadership solutions",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2470,7 +2506,7 @@
       "seed": "ai power automate"
     },
     {
-      "term": "fuzzy matching power query",
+      "term": "fuzzy matching pajamas",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "fuzzy matching"
@@ -2500,19 +2536,19 @@
       "seed": "ai executive brief"
     },
     {
-      "term": "ai strategy for legal leaders stanford",
+      "term": "ai strategy for legal leaders",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai strategy"
     },
     {
-      "term": "ai roi gap",
+      "term": "ai rồi cũng già",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai roi"
     },
     {
-      "term": "ai adoption statistics",
+      "term": "ai adoption specialist salary",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "ai adoption"
@@ -2536,7 +2572,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management degree",
+      "term": "risk management jobs remote",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2554,7 +2590,7 @@
       "seed": "capital allocation"
     },
     {
-      "term": "treasury management tompkins",
+      "term": "treasury management salary",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "treasury management"
@@ -2590,7 +2626,7 @@
       "seed": "corporate governance"
     },
     {
-      "term": "executive leadership solutions",
+      "term": "executive leadership meaning",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "executive leadership"
@@ -2614,7 +2650,7 @@
       "seed": "organizational culture"
     },
     {
-      "term": "change management training",
+      "term": "change management principles",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "change management"
