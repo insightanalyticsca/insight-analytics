@@ -1,5 +1,5 @@
 {
-  "lastRunAt": "2026-12-29T03:00:00+08:00",
+  "lastRunAt": "2026-12-29T09:00:00+08:00",
   "note": "Gates: G1 24h / G2 >=30k votes or multi-outlet 'viral thread' / G3 tech-finance / G4 >=2 opened authoritative sources / G5 dedupe / G6 business angle.",
   "gapNote": "Runs between 2026-12-20T09:01+08 and 2026-12-22T03:00+08 were executed in recycled sandboxes (runbook + publish-post.mjs missing there) and are not recorded. Both Dec 22 runs were detection-only no-action; nothing published, so the published list below remains authoritative and complete.",
   "published": [
@@ -422,6 +422,13 @@
       "at": "2026-12-29T03:00:00+08:00",
       "decision": "no-action",
       "reason": "NO CANDIDATES. Detection sweep (window Dec 28 08:00 ET -> 14:00 ET, Sunday; 8 web queries across 3 sweeps) found no fresh exploding tech/finance/business story: viral food-delivery fraud-allegation thread fails G4 (unverified allegation, author's own evidence claimed AI-generated), layoff 'farewell-station' posts are out-of-window workplace drama (G1/G6), AI-infrastructure-depreciation and chip-warehouse threads are older undated reposts (G1)."
+    },
+    {
+      "at": "2026-12-29T09:00:00+08:00",
+      "decision": "no-action",
+      "reason": "NO CANDIDATES. Detection sweep (window Dec 28 14:00 ET -> 20:00 ET Monday + 24h lookback; 5 search rounds / 18 queries with recency filters; runbook was missing in recycled sandbox, restored from git before evaluation). ONLY STRONG CANDIDATE: Export Controls Modernization Act of 2026 becoming law — Trump let it take effect without signature (reversal of his sign-pledge; posted Sunday it 'does serious damage' to US-China relations; per Yahoo Finance Dec 28 7:21am PST + PBS Dec 28, both opened: House passed 331-0 on Dec 21 after Senate approval; bars licenses for Nvidia Blackwell-class chips to China, restricts chipmaking equipment exports, requires diversion-detection safeguards; law effective Jan 1 2027; Monday premarket NVDA -2% / AMD -2% / TSM -1%, INTC/AVGO pared losses; Beijing threatens retaliation incl. rare earths, trade truce runs to Jul 10 2027, allies have 150 days to comply). GATES: G1 PASS, G3 PASS, G4 PASS (2 authoritative sources opened), G6 PASS (P&L/supply-chain angle strong) — G2 FAIL: top Reddit thread r/wallstreetbets 1yv79yz shows ~297 upvotes (search-visible), r/technology + r/politics twins similar scale, zero outlets frame it as a viral Reddit thread — it is a presidential/policy event with mainstream coverage, not an exploding Reddit story (same disposition as OpenAI $105B on Dec 27). G5 note: the bill's passage jolt is already covered by insights/nasdaq-100-set-to-snap-four-day-run-as-ai-chip-rules-jolt-stocks.html (Dec 22 auto-blog); the law-effective phase was new, but moot given G2. Re-gate next runs if a companion thread hits 30k+ upvotes or outlets report viral-thread coverage, or on an actual Beijing countermeasure (rare-earths restriction has NOT materialized — warnings only per PBS). FILTERED: Wendy's meme-rally re-cycles (same story dispositioned Dec 13, G3 consumer fail); Reddit Inc AI-ad-tools +6% (product news, no Reddit virality, G2); lawmakers' stock-trading-ban vote pulled (politics-as-drama, G3); OpenAI $105B 2027 revenue (Yahoo re-cycle of Dec 26-27 event, G2 unchanged); Huang ouster (Nov 12) and Intel shareholder suit (Nov 15) — old, out of window. STATE NOTE: this run fast-forwarded the stale local checkout to origin/main (0a06121 -> 9224cf57) to recover the runbook; no content changes made.",
+      "window": "2026-12-28T14:00:00-05:00 -> 2026-12-28T20:00:00-05:00",
+      "publishedThisRun": 0
     }
   ],
   "restoredAt": "2026-12-23T21:00:00+08:00",
