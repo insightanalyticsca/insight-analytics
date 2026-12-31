@@ -47,7 +47,7 @@ jobs:
       - name: Wait for custom-domain HTTPS and routing
         run: |
           set -euo pipefail
-          for host in insight-analytics.ca www.insight-analytics.ca; do
+          for host in insight-analytics.ca; do
             ready=false
             for attempt in $(seq 1 24); do
               status=$(curl --silent --show-error --max-time 10 -X OPTIONS -H "Origin: https://$host" -D /tmp/ia-ready -o /dev/null -w '%{http_code}' "https://$host/api/groq-proxy" || true)

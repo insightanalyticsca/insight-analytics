@@ -105,8 +105,13 @@ def public_fallback(zone):
         print("PASS: existing apex Worker binding verified",flush=True)
     host="www."+DOMAIN
     if not binding(host):
-        if dig(host,"CNAME") or dig(host,"A") or dig(host,"AAAA"):
-            raise RuntimeError("Apex is live; www has existing DNS records. No records were deleted. Add www Custom Domain using the Cloudflare dashboard after resolving the exact conflict.")
+        www_cname=dig(host,"CNAME")
+        www_a=dig(host,"A")
+        www_aaaa=dig(host,"AAAA")
+        print("Public www records: CNAME=",www_cname,"A=",www_a,"AAAA=",www_aaaa,flush=True)
+        if www_cname or www_a or www_aaaa:
+            live(DOMAIN)
+            raise RuntimeError("Apex verified; www has existing DNS records. No records were deleted. Resolve the www record conflict in Cloudflare.")
         attach(host,zone)
     else:
         print("PASS: existing www Worker binding verified",flush=True)
