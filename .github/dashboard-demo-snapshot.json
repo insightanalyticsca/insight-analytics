@@ -1,0 +1,142 @@
+{
+  "source": "insightanalyticsca/dashboards",
+  "commit": "e98a34c73640cb02043f21c219260b15ef4da447",
+  "files": [
+    {
+      "path": "custom-html/executive-meridian-universal.html",
+      "sha": "e933aac9127f9e9ae1f79e2e6b25f15aa6a49c35"
+    },
+    {
+      "path": "custom-html/executive-operations-universal.html",
+      "sha": "ecb6a0bee8fcb96fd06d8c99545b31ca471eb757"
+    },
+    {
+      "path": "custom-html/its-service-health.html",
+      "sha": "b7d5ae8c6bd9bfa7e1bb60bdcfd432756df22768"
+    },
+    {
+      "path": "custom-html/its-service-health-universal.html",
+      "sha": "8c410ee9a34274d35ec6b6133f70af2259087c73"
+    },
+    {
+      "path": "custom-html/executive-customer-payments.html",
+      "sha": "b93e48c0dd2eec7ca95bd20b1fd5a98e764e8247"
+    },
+    {
+      "path": "custom-html/executive-ebill-performance.html",
+      "sha": "0d48f874bedf73d3a163f705d2a2c84f43a26bd0"
+    },
+    {
+      "path": "custom-html/executive-meridian.html",
+      "sha": "da8647350a19c44ccff870316bef539532143b3d"
+    },
+    {
+      "path": "custom-html/executive-velocity-universal.html",
+      "sha": "82b5a77e8f85ebdf586c0f5cc54702d44b7d8189"
+    },
+    {
+      "path": "custom-html/executive-velocity.html",
+      "sha": "56b98eee01aab6549354bca3a8aa9c62d4bd2a8c"
+    },
+    {
+      "path": "custom-html/executive-sentinel.html",
+      "sha": "ec358e55c94833abd2cdf59a7dfb746ebb73ebd1"
+    },
+    {
+      "path": "custom-html/executive-sentinel-universal.html",
+      "sha": "979f144f1ebdbe92af8a283c6437df4a59df0681"
+    },
+    {
+      "path": "css/executive-dashboard-suite.css",
+      "sha": "6ec302dfcd1611c5d6d74abdbb0da2091e704dfa"
+    },
+    {
+      "path": "css/universal-dashboard.css",
+      "sha": "8b841baad665dc8d745d745473676ce3142d479d"
+    },
+    {
+      "path": "css/canvas-host.css",
+      "sha": "2962f8e3405524c40b5d33fc156138dc9793f474"
+    },
+    {
+      "path": "css/theme-vivid.css",
+      "sha": "58387ba9b5b4acc78a2b83090554709994a40244"
+    },
+    {
+      "path": "js/universal-dashboard.js",
+      "sha": "a7cfba947e32ce075f3776d52e2c64970f67b87a"
+    },
+    {
+      "path": "js/canvas-host.js",
+      "sha": "3d6be8720a807f7b11bf0910325822f926689008"
+    },
+    {
+      "path": "js/visual-chat.js",
+      "sha": "aef01dca5b9b02347b05ec8db300d97a363cd5f2"
+    },
+    {
+      "path": "js/exec-ai-brief.js",
+      "sha": "4f1a6339ec21e9a57afe6338ed3a570935bd031c"
+    },
+    {
+      "path": "js/theme-toggle.js",
+      "sha": "5ee607353e11d72f236bfe4bdc6c897f93f7e09f"
+    },
+    {
+      "path": "js/pull-to-refresh.js",
+      "sha": "c3f1e0395b947e7d854c7daac41558c01067f53e"
+    },
+    {
+      "path": "js/dash-suite.js",
+      "sha": "e23d25bf65fe6fb65fd62bdfbae2209d9aef12d5"
+    },
+    {
+      "path": "data/executive/meridian.json",
+      "sha": "2b7ec1e476e82bfefa80a743deeaba998f42ef05"
+    },
+    {
+      "path": "data/executive/chatters.json",
+      "sha": "91270f15779187e1aa082c98d44df77a73866775"
+    },
+    {
+      "path": "data/executive/velocity.json",
+      "sha": "f726cf5ee5874d47f72a5343fe39ba1406b19a8c"
+    },
+    {
+      "path": "data/executive/payments.json",
+      "sha": "a7ac5c31bebe4fc4d4c33addd24bb150555ba38b"
+    },
+    {
+      "path": "data/executive/ebill.json",
+      "sha": "a6ca4cb6d4242069da458d394b44b7e7795f9de8"
+    },
+    {
+      "path": "data/executive/sentinel.json",
+      "sha": "7e0b243b535a645b9eaaa3b42d3a355053d2dbb8"
+    },
+    {
+      "path": "data/executive/its-service-health.json",
+      "sha": "484489feec1d983288da18d8511c538264bbaa26"
+    },
+    {
+      "path": "data/versions/its-service-health.json",
+      "sha": "3fb2e99a21e68a3103af92271d0aef5c189e44dc"
+    },
+    {
+      "path": "data/groq-config.json",
+      "sha": "e66a29207bfac3d29f2747bc077d8088acb0c12d"
+    },
+    {
+      "path": "custom-html/its-uptime.html",
+      "sha": "a17e5e5f64cb8e683047e5628c09be5da2e4e631"
+    },
+    {
+      "path": "custom-html/its-ticket-volume-open.html",
+      "sha": "30cd48fc3419fef51a828700f128db9ae7f46198"
+    },
+    {
+      "path": "custom-html/its-ticket-volume-close.html",
+      "sha": "bcb62ac3375dab98fdc7eb22fe59385ae90f89d9"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="description" content="The ITS Service Health Dashboard provides real‑time status, detailed insights, and interactive visualizations for all ITS services, covering the March 2026 period.">
+  <meta name="keywords" content="ITS, Service Health, Dashboard, Real-Time Status, IT Monitoring, System Insights, Dashboard Studio, Service Availability, March 2026, IT Services">
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+  <link rel="dns-prefetch" href="//cdnjs.cloudflare.com">
+  <link rel="canonical" href="https://insight-analytics.ca/">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ITS Service Health Dashboard – Real‑Time Status &amp; Insights</title>
+  <link rel="stylesheet" href="../css/canvas-host.css?v=20261017">
+  <link rel="stylesheet" href="../css/theme-vivid.css?v=20261017">
+  <link rel="stylesheet" href="/css/font-awesome.min.css">
+  <link rel="stylesheet" href="../css/executive-dashboard-suite.css?v=1.1.1-lowercase-tense">
+
+  <style>
+  /* P1: content-visibility: auto — skip rendering off-screen sections (50-80% INP win) */
+  main > section:nth-child(n+3),
+  .canvas-grid > .canvas-tile:nth-child(n+5),
+  .grid-analytics > div:nth-child(n+5),
+  .sector-block:nth-child(n+3),
+  #analytics,
+  #library {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 500px;
+  }
+  /* CSS containment — isolate layout/paint */
+  .canvas-tile, .exec-visual, .card, .tile {
+    contain: layout style paint;
+  }
+  </style>
+
+  <meta name="dateModified" content="2026-10-13T22:55:39.796Z">
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <meta property="og:title" content="ITS Service Health – Real‑Time Dashboard">
+  <meta property="og:description" content="Track ITS service health with real‑time dashboards, status updates, and insights for March 2026.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://insightanalyticsca.github.io/dashboards/custom-html/its-service-health.html">
+  <meta property="og:site_name" content="Dashboards Studio">
+  <meta property="og:image" content="https://insightanalyticsca.github.io/dashboards/icons/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ITS Service Health – Real‑Time Dashboard">
+  <meta name="twitter:description" content="Track ITS service health with real‑time dashboards, status updates, and insights for March 2026.">
+  <meta name="twitter:image" content="https://insightanalyticsca.github.io/dashboards/icons/icon-512.png">
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@context":"https://schema.org","@type":"Organization","@id":"https://insightanalyticsca.github.io/dashboards/#organization","name":"Insight Analytics","url":"https://insightanalyticsca.github.io","logo":"https://insightanalyticsca.github.io/dashboards/icons/icon-512.png","description":"AI-powered corporate dashboards with Groq streaming, ECharts visualizations, and executive analytics for utilities, IT service management, and beauty retail.","sameAs":["https://github.com/insightanalyticsca","https://insightanalyticsca.github.io","https://www.linkedin.com/company/insight-analytics-ca"]},{"@context":"https://schema.org","@type":"Person","@id":"https://insightanalyticsca.github.io/dashboards/#author","name":"Insight Analytics Team","url":"https://insightanalyticsca.github.io/dashboards","jobTitle":"Data & Analytics Engineer","worksFor":{"@id":"https://insightanalyticsca.github.io/dashboards/#organization"},"knowsAbout":[{"@type":"Thing","name":"ECharts","sameAs":"https://en.wikipedia.org/wiki/Apache_ECharts"},{"@type":"Thing","name":"Power BI","sameAs":"https://en.wikipedia.org/wiki/Microsoft_Power_BI"},{"@type":"Thing","name":"RAG","sameAs":"https://en.wikipedia.org/wiki/Retrieval-augmented_generation"},{"@type":"Thing","name":"PWA","sameAs":"https://en.wikipedia.org/wiki/Progressive_web_app"}]},{"@context":"https://schema.org","@type":"Article","@id":"https://insightanalyticsca.github.io/dashboards/custom-html/its-service-health.html#page","name":"ITS Service Health Dashboard – Real‑Time Status &amp; Insights","description":"The ITS Service Health Dashboard provides real‑time status, detailed insights, and interactive visualizations for all ITS services, covering the March 2026 period.","url":"https://insightanalyticsca.github.io/dashboards/custom-html/its-service-health.html","isPartOf":{"@id":"https://insightanalyticsca.github.io/dashboards/#website"},"about":{"@type":"Thing","name":"ITS Service Health Dashboard – Real‑Time Status &amp; Insights","sameAs":"https://en.wikipedia.org/wiki/Dashboard_(business)"},"author":{"@id":"https://insightanalyticsca.github.io/dashboards/#author"},"publisher":{"@id":"https://insightanalyticsca.github.io/dashboards/#organization"},"datePublished":"2026-12-30","dateModified":"2026-12-30T13:48:37.677Z","speakable":{"@type":"SpeakableSpecification","cssSelector":["h1",".exec-title",".canvas-title",".tile-title","main > section > h2"]}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://insightanalyticsca.github.io/dashboards"},{"@type":"ListItem","position":2,"name":"Custom Html","item":"https://insightanalyticsca.github.io/dashboards/custom-html.html"},{"@type":"ListItem","position":3,"name":"Its Service Health","item":"https://insightanalyticsca.github.io/dashboards/custom-html/its-service-health.html"}]}]}</script>
+</head>
+<body data-suite="its-service-health" data-variant="indigo">
+  <header class="topbar">
+    <div class="brand"><a class="brand-mark-link" href="https://insight-analytics.ca/" target="_blank" rel="noopener" title="Insight Analytics — main site"><span class="brand-mark"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="iaGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f7fa"/><stop offset="30%" stop-color="#80deea"/><stop offset="60%" stop-color="#00bcd4"/><stop offset="100%" stop-color="#0288d1"/></linearGradient></defs><rect x="2" y="8" width="16" height="84" fill="url(#iaGrad)"/><polygon points="21,92 34,92 60,8 47,8" fill="url(#iaGrad)"/><polygon points="85,92 98,92 73,8 60,8" fill="url(#iaGrad)"/></svg></span></a><a class="brand-text-link" href="../index.html" title="Dashboards Studio home"><span class="brand-text">
+        <span class="brand-name">Dashboards Studio</span></a></div>
+    <nav class="topbar-actions">
+      <a href="../visuals.html" class="navlink"><i class="fa-solid fa-grip"></i> Gallery</a>
+      <a href="../index.html" class="navlink"><i class="fa-solid fa-comments"></i> Chat</a>
+    </nav>
+  </header>
+  <div class="canvas-page">
+    <div id="app">
+      <header class="canvas-header">
+        <div class="canvas-title">ITS — Service Health</div>
+        <div class="canvas-asof">Period: March 2026</div>
+      </header>
+      <div class="canvas-grid"></div>
+      <div class="canvas-notes"></div>
+    </div>
+  </div>
+  <script>
+    window.CANVAS_CONFIG = {
+  "version": "its-service-health",
+  "title": "ITS \u2014 Service Health",
+  "asOfLabel": "Period: March 2026",
+  "visuals": [
+    {
+      "id": "its-uptime",
+      "file": "its-uptime.html",
+      "title": "Uptime Report",
+      "w": 12,
+      "h": 400
+    },
+    {
+      "id": "its-ticket-volume-open",
+      "file": "its-ticket-volume-open.html",
+      "title": "Ticket Volume (Open)",
+      "w": 6,
+      "h": 340
+    },
+    {
+      "id": "its-ticket-volume-close",
+      "file": "its-ticket-volume-close.html",
+      "title": "Ticket Volume (Close)",
+      "w": 6,
+      "h": 340
+    }
+  ],
+  "notes": [
+    "Overall uptime 99.974% \u2014 within SLA.",
+    "VPN breached SLA (99.91% vs 99.95% target)."
+  ]
+};
+  </script>
+  <script defer src="../js/canvas-host.js?v=20261017"></script>
+  <script defer src="../js/theme-toggle.js?v=20261017"></script>
+  <script defer src="../js/visual-chat.js?v=2.1.0-dual-phone"></script>
+  <script defer src="../js/exec-ai-brief.js?v=1.1.1-lowercase-tense"></script>
+<!-- Pull-to-refresh + service worker -->
+<script defer src="../js/pull-to-refresh.js?v=20261017"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('../service-worker.js').catch(function() {});
+    });
+  }
+</script>
+</body>
+</html>

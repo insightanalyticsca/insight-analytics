@@ -51,6 +51,36 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => document.querySelector('.ia-lang-code')?.textContent.trim() === 'FR');
     await page.waitForFunction(text => document.querySelector('h1')?.innerText.trim() !== text.trim(), original, { timeout: 90000 });
     console.log('PASS: language selector triggers visible French translation.');
+    await page.locator('.ia-lang-btn').click();
+    await page.locator('.ia-lang-item[data-lang="en"]').click();
+    await page.locator('#dashboard-iframe').scrollIntoViewIfNeeded();
+    const cases = [
+      ['executive','executive-meridian-universal.html'],
+      ['retail','executive-operations-universal.html'],
+      ['it-ops','its-service-health.html'],
+      ['payments','executive-customer-payments.html'],
+      ['ebill','executive-ebill-performance.html']
+    ];
+    for (const [key, file] of cases) {
+      await page.locator('.dash-tab[data-dash="' + key + '"]').click();
+      await page.waitForFunction(file => {
+        const frame = document.querySelector('#dashboard-iframe');
+        if (!frame || !frame.src) return false;
+        const path = new URL(frame.src);
+        return path.origin === location.origin && path.pathname === '/dashboards/custom-html/' + file;
+      }, file, {timeout: 30000});
+      const frame = page.frameLocator('#dashboard-iframe');
+      const charts = frame.locator('.universal-canvas [data-chart-id], .canvas-grid .canvas-tile');
+      await charts.first().waitFor({timeout: 45000});
+      assert.ok(await charts.count() > 0, key + ': no chart tiles');
+      if (key === 'it-ops') {
+        const visual = frame.frameLocator('.canvas-grid .canvas-tile iframe').first();
+        await visual.locator('canvas, svg').first().waitFor({timeout: 30000});
+      } else {
+        await frame.locator('.universal-canvas [data-chart-id] canvas, .universal-canvas [data-chart-id] svg').first().waitFor({timeout: 30000});
+      }
+      console.log('PASS: ' + key + ' dashboard renders charts from Cloudflare, not GitHub Pages.');
+    }
     if (errors.length) console.log('Browser reported errors (review separately):', errors);
     await context.close();
   } finally { await browser.close(); }

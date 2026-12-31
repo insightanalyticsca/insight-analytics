@@ -49,7 +49,7 @@ jobs:
           SITE_URL: https://insight-analytics.insight-analytics.workers.dev
         run: |
           set -euo pipefail
-          for path in / /faq/ /demos/ /insights/ /dashboard-builder/ /solutions-showcase/ /demos/ai-dashboard-builder.html /demos/database-archaeology.html /demos/fuzzy-address-matching.html /demos/personalized-power-automate.html /demos/universal-dashboard-builder.html /demos/universal-time-series-prediction.html /demos/weather-load-forecast.html /dashboards-preview/custom-html/executive-customer-payments.html /dashboards-preview/custom-html/executive-ebill-performance.html /dashboards-preview/custom-html/its-service-health.html /data/historical/nasdaq.json /data/groq-config.json /css/styles.css /js/app.js /js/assistant.js /js/i18n.js /manifest.json /service-worker.js /sitemap.xml /robots.txt; do
+          for path in / /faq/ /demos/ /insights/ /dashboard-builder/ /solutions-showcase/ /demos/ai-dashboard-builder.html /demos/database-archaeology.html /demos/fuzzy-address-matching.html /demos/personalized-power-automate.html /demos/universal-dashboard-builder.html /demos/universal-time-series-prediction.html /demos/weather-load-forecast.html /dashboards-preview/custom-html/executive-customer-payments.html /dashboards-preview/custom-html/executive-ebill-performance.html /dashboards-preview/custom-html/its-service-health.html /dashboards/custom-html/executive-meridian-universal.html /dashboards/custom-html/executive-operations-universal.html /dashboards/custom-html/its-service-health.html /dashboards/custom-html/executive-ebill-performance.html /dashboards/custom-html/executive-customer-payments.html /dashboards/custom-html/executive-sentinel.html /dashboards/data/executive/meridian.json /dashboards/data/executive/chatters.json /dashboards/data/versions/its-service-health.json /data/historical/nasdaq.json /data/groq-config.json /css/styles.css /js/app.js /js/assistant.js /js/i18n.js /manifest.json /service-worker.js /sitemap.xml /robots.txt; do
             curl --fail --silent --show-error --location --retry 3 --max-time 30 "$SITE_URL$path" -o /tmp/ia-response
             test -s /tmp/ia-response
             echo "PASS: $path"
@@ -93,3 +93,26 @@ jobs:
         env:
           SITE_URL: https://insight-analytics.insight-analytics.workers.dev
         run: node .github/scripts/verify-cloudflare-production.cjs
+      - name: Read current custom domain and DNS configuration (no changes)
+        if: always()
+        continue-on-error: true
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          api=https://api.cloudflare.com/client/v4
+          cf() { curl --silent --show-error --max-time 30 -H "Authorization: Bearer $CF_TOKEN" "$api$1"; }
+          domain=insight-analytics.ca
+          zones=$(cf "/zones?name=$domain&account.id=$CF_ACCOUNT")
+          echo "Custom-domain zone:"
+          jq -c '{success, errors, result:[.result[]? | {name,status}]}' <<< "$zones"
+          zone=$(jq -r '.result[]? | select(.status == "active") | .id' <<< "$zones" | head -1)
+          for host in "$domain" "www.$domain"; do
+            echo "Worker domain for $host:"
+            cf "/accounts/$CF_ACCOUNT/workers/domains?hostname=$host" | jq -c '{success, errors, result:[.result[]? | {hostname,service,enabled}]}'
+            if [[ -n "$zone" ]]; then
+              echo "Web DNS records for $host:"
+              cf "/zones/$zone/dns_records?name=$host" | jq -c '{success, errors, result:[.result[]? | select(.type == "A" or .type == "AAAA" or .type == "CNAME") | {name,type,content,proxied}]}'
+            fi
+          done
