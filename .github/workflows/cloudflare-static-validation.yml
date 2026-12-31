@@ -114,7 +114,7 @@ jobs:
             local path="$1"
             local body="/tmp/ia-preview-$(echo "$path" | tr '/?&' '___').html"
             local headers="/tmp/ia-preview-headers.txt"
-            curl --silent --show-error --fail --connect-timeout 10 --max-time 45 \
+            curl --silent --show-error --location --fail --connect-timeout 10 --max-time 45 \
               -D "$headers" "$BASE_URL$path" -o "$body"
             local status
             status="$(awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }' "$headers")"
@@ -141,7 +141,7 @@ jobs:
 
           # Confirm internal repo data and backend source are not published.
           for path in "/.github/workflows/cloudflare-static-validation.yml" "/translation-worker/README.md" "/seo-state.json"; do
-            status="$(curl --silent --show-error --connect-timeout 10 --max-time 30 -o /dev/null -w "%{http_code}" "$BASE_URL$path")"
+            status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 -o /dev/null -w "%{http_code}" "$BASE_URL$path")"
             if [[ "$status" != "404" ]]; then
               echo "::error::Expected HTTP 404 for excluded internal path $path, got $status."
               exit 1
