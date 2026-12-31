@@ -222,6 +222,11 @@ jobs:
           for path in "${paths[@]}"; do
             body="$(mktemp)"
             status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 -o "${body}" -w "%{http_code}" "${BASE_URL}${path}")"
+            if [[ "${path}" == "/index.html" && "${status}" == "307" ]]; then
+              echo "PASS canonical /index.html redirect (HTTP 307)"
+              rm -f "${body}"
+              continue
+            fi
             if [[ "${status}" != "200" ]]; then
               echo "::error::Repaired Preview returned HTTP ${status} for ${path}"
               head -c 600 "${body}" || true
