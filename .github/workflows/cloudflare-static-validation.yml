@@ -307,26 +307,22 @@ jobs:
           from pathlib import Path
           import sys
 
-          checks = [
-              Path("index.html"),
-              Path("insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"),
-              Path("faq/index.html"),
-              Path("demos/index.html"),
-              Path("solutions-showcase/index.html"),
-          ]
+          excluded_dirs = {".git", ".github", "node_modules", "dashboards-preview", "translation-worker"}
+          html_pages = sorted(
+              path for path in Path(".").rglob("*.html")
+              if not any(part in excluded_dirs for part in path.relative_to(Path(".")).parts)
+          )
 
           failed = []
-          for path in checks:
-              if not path.is_file():
-                  failed.append(f"Missing expected page: {path}")
-                  continue
+          for path in html_pages:
               html = path.read_text(encoding="utf-8")
               if "/js/i18n.js" not in html:
-                  failed.append(f"Translation runtime was not injected: {path}")
+                  failed.append(f"Translation runtime is missing: {path}")
 
           # Solutions Showcase intentionally gets the translator but not the
           # top-of-page notice, preserving its existing layout.
-          showcase = Path("solutions-showcase/index.html").read_text(encoding="utf-8")
+          showcase_path = Path("solutions-showcase/index.html")
+          showcase = showcase_path.read_text(encoding="utf-8")
           if 'id="ia-ai-note"' in showcase:
               failed.append("Solutions Showcase unexpectedly received the translation notice.")
 
@@ -334,7 +330,7 @@ jobs:
               print("\n".join(failed))
               sys.exit(1)
 
-          print(f"Translation injection verified for {len(checks)} representative pages.")
+          print(f"Translation runtime verified on all {len(html_pages)} public HTML pages.")
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
