@@ -325,6 +325,54 @@ jobs:
           fi
 
 
+      - name: Inspect exact Cloudflare preview build record and logs
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Cloudflare build-log inspection skipped; credentials unavailable."
+            exit 0
+          fi
+
+          checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100")"
+
+          build_url="$(jq -r '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics") | .details_url] | last // empty' <<<"${checks_json}")"
+          build_uuid="${build_url##*/}"
+          if [[ -z "${build_uuid}" || "${build_uuid}" == "${build_url}" ]]; then
+            echo "INFO: Cloudflare check run did not provide a build UUID."
+            exit 0
+          fi
+          echo "Cloudflare preview build UUID: ${build_uuid}"
+
+          metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}")"
+          jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, status: .result.status, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, root_directory: .result.build_trigger_metadata.root_directory, commit_hash: .result.build_trigger_metadata.commit_hash, branch: .result.build_trigger_metadata.branch}}' <<<"${metadata_json}" || true
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            echo "Relevant Cloudflare build-log lines:"
+            jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}" \
+              | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|build command|deploy command|wrangler' || true
+          else
+            echo "INFO: Exact preview build was identified, but its logs were not readable."
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
+
       - name: Smoke test Cloudflare preview website and production translation CORS
         if: github.ref == 'refs/heads/migration/cloudflare-audit'
         shell: bash
