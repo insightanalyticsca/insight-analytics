@@ -56,7 +56,7 @@ function isAllowedOrigin(origin) {
   try {
     const parsed = new URL(origin);
     return parsed.protocol === 'https:' &&
-      /^[a-f0-9]+-insight-analytics\.insight-analytics\.workers\.dev$/i.test(parsed.hostname);
+      /^[a-z0-9]+(?:-[a-z0-9]+)*-insight-analytics\.insight-analytics\.workers\.dev$/i.test(parsed.hostname);
   } catch (_) {
     return false;
   }
