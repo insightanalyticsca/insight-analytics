@@ -54,14 +54,14 @@ jobs:
             test -s /tmp/ia-response
             echo "PASS: $path"
           done
-          for path in /.github/workflows/deploy-cloudflare.yml /translation-worker/src/index.js /seo-state.json /wrangler.jsonc; do
+          for path in /.github/workflows/deploy-cloudflare.yml /translation-worker/src/index.js /seo-state.json /wrangler.jsonc /site-worker/index.js /data/seo-tracking.json /data/reddit-watch-state.json; do
             status=$(curl --silent --show-error --location --max-time 20 -o /dev/null -w '%{http_code}' "$SITE_URL$path")
             test "$status" = 404 || { echo "::error::Private path $path returned $status"; exit 1; }
             echo "PASS: $path is not public"
           done
-          for endpoint in https://ia-google-translation.insight-analytics.workers.dev/translate https://groq-proxy.insight-analytics.workers.dev/groq-proxy; do
+          for endpoint in https://ia-google-translation.insight-analytics.workers.dev/translate; do
             ready=false
-            for attempt in $(seq 1 30); do
+            for attempt in $(seq 1 8); do
               status=$(curl --silent --show-error --max-time 20 -X OPTIONS -H "Origin: $SITE_URL" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type" -D /tmp/ia-cors -o /dev/null -w '%{http_code}' "$endpoint" || true)
               allow=$(awk 'tolower($1)=="access-control-allow-origin:" {gsub(/\r/,"",$2); print $2}' /tmp/ia-cors | tail -1)
               if [[ "$status" == 200 || "$status" == 204 ]] && [[ "$allow" == "$SITE_URL" || "$allow" == "*" ]]; then
@@ -71,6 +71,20 @@ jobs:
             done
             if [[ "$ready" != true ]]; then echo "::error::Production CORS failed for $endpoint ($status; origin ${allow:-missing})"; exit 1; fi
           done
+      - name: Verify same-origin API gateway
+        env:
+          SITE_URL: https://insight-analytics.insight-analytics.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 60 "$SITE_URL/api/groq-proxy" -H "Content-Type: application/json" -H "Origin: $SITE_URL" -d '{"model":"qwen/qwen3.8-27b","messages":[{"role":"user","content":"Reply only E2E_OK"}],"max_tokens":30,"stream":false}' -o /tmp/groq.json
+          python3 -c 'import json; d=json.load(open("/tmp/groq.json")); assert "E2E_OK" in d["choices"][0]["message"]["content"], "Groq response missing expected marker"'
+          echo "PASS: real Groq response through same-origin gateway"
+          curl --fail --silent --show-error --max-time 30 "$SITE_URL/api/markets-proxy?fx=1" -o /tmp/markets.json
+          python3 -m json.tool /tmp/markets.json >/dev/null
+          echo "PASS: markets API produces JSON"
+          status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $SITE_URL" "$SITE_URL/api/send-email")
+          test "$status" = 204
+          echo "PASS: contact API route is available (no email sent)"
       - name: Install browser test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1

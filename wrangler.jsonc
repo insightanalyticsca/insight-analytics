@@ -1,12 +1,26 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "insight-analytics",
+  "main": "site-worker/index.js",
   "compatibility_date": "2026-12-30",
   "workers_dev": true,
   "preview_urls": true,
-  "assets": {
-    "directory": "./",
-    "not_found_handling": "404-page"
+  "build": {
+    "command": "python3 .github/scripts/prepare_cloudflare_site.py"
   },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "services": [
+    {
+      "binding": "GROQ_PROXY",
+      "service": "groq-proxy"
+    }
+  ],
   "previews": {}
 }

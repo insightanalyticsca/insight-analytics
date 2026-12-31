@@ -1,0 +1,67 @@
+"""Stage public website files only, with Cloudflare-local API URLs."""
+from pathlib import Path
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "dist"
+FOLDERS = ("css", "dashboard-builder", "dashboards-preview", "data", "demos", "faq",
+           "fonts", "icons", "insights", "js", "solutions-showcase")
+FILES = ("index.html", "404.html", "manifest.json", "robots.txt", "service-worker.js", "sitemap.xml")
+PRIVATE = {"data/reddit-watch-state.json", "data/seo-tracking.json"}
+REPLACE = {
+    "https://startling-belekoy-b0ec70.netlify.app/groq-proxy": "/api/groq-proxy",
+    "https://groq-proxy.insight-analytics.workers.dev/groq-proxy": "/api/groq-proxy",
+    "https://startling-belekoy-b0ec70.netlify.app/markets-proxy": "/api/markets-proxy",
+    "https://startling-belekoy-b0ec70.netlify.app/send-email": "/api/send-email",
+}
+if OUT.exists():
+    shutil.rmtree(OUT)
+OUT.mkdir()
+for name in FILES:
+    shutil.copy2(ROOT / name, OUT / name)
+for folder in FOLDERS:
+    for src in (ROOT / folder).rglob("*"):
+        rel = src.relative_to(ROOT)
+        if not src.is_file() or src.is_symlink() or rel.as_posix() in PRIVATE or any(p.startswith(".") for p in rel.parts):
+            continue
+        dst = OUT / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+subprocess.run([sys.executable, str(ROOT / ".github/scripts/inject_insights_i18n.py")],
+               cwd=ROOT, env={**os.environ, "SITE_ROOT": str(OUT)}, check=True)
+for file in OUT.rglob("*"):
+    if not file.is_file() or file.suffix.lower() not in {".js", ".html", ".json"}:
+        continue
+    original = file.read_text(encoding="utf-8")
+    text = original
+    for old, new in REPLACE.items():
+        text = text.replace(old, new)
+    # The assistant is present on nested pages as well as the homepage.
+    if file.relative_to(OUT).as_posix() == "js/assistant.js":
+        text = text.replace("fetch('./data/groq-config.json'", "fetch('/data/groq-config.json'")
+    # Recover old cached default proxy URLs without overriding a user's custom endpoint.
+    if file.parent == OUT / "dashboards-preview/js":
+        text = text.replace("proxyUrl: localStorage.getItem('docchat.groq.proxyUrl') || '',",
+            "proxyUrl: (function(){try{var v=localStorage.getItem('docchat.groq.proxyUrl');return v && !/^(https:\\/\\/(?:groq-proxy\\.insight-analytics\\.workers\\.dev|startling-belekoy-b0ec70\\.netlify\\.app)\\/groq-proxy)$/.test(v) ? v : '/api/groq-proxy';}catch(_){return '/api/groq-proxy';}})(),")
+    if text != original:
+        file.write_text(text, encoding="utf-8")
+# Cache invalidation for changed runtime and styles, including already-installed PWAs.
+digest = hashlib.sha256()
+for file in sorted([*OUT.rglob("*.js"), *OUT.rglob("*.css")]):
+    if file.name != "service-worker.js":
+        digest.update(file.relative_to(OUT).as_posix().encode())
+        digest.update(file.read_bytes())
+version = digest.hexdigest()[:12]
+sw = OUT / "service-worker.js"
+text = sw.read_text(encoding="utf-8")
+text = re.sub(r"const VERSION = '[^']+';", f"const VERSION = 'cf-{version}';", text, count=1)
+sw.write_text(text, encoding="utf-8")
+assert (OUT / "js/assistant.js").is_file()
+assert "/api/groq-proxy" in (OUT / "js/assistant.js").read_text(encoding="utf-8")
+assert not (OUT / ".github").exists() and not (OUT / "translation-worker").exists()
+print(f"Cloudflare public stage: {sum(p.is_file() for p in OUT.rglob('*'))} files, runtime {version}")
