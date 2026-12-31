@@ -66,13 +66,15 @@ def live(host,seconds=150):
     while time.monotonic()<deadline:
         try:
             origin="https://"+host
-            req=urllib.request.Request(origin+"/api/groq-proxy",method="OPTIONS",headers={"Origin":origin})
+            req=urllib.request.Request(origin+"/api/groq-proxy",method="OPTIONS",headers={"Origin":origin,"User-Agent":"InsightAnalytics-Deployment-Verification/1.0"})
             with urllib.request.urlopen(req,timeout=10) as res:
+                print("Gateway check:",host,res.status,"Allow:",res.headers.get("Allow",""),flush=True)
                 if res.status==204 and "POST" in res.headers.get("Allow",""):
-                    with urllib.request.urlopen(origin+"/",timeout=10) as home:
+                    with urllib.request.urlopen(urllib.request.Request(origin+"/",headers={"User-Agent":"InsightAnalytics-Deployment-Verification/1.0"}),timeout=10) as home:
                         if home.status==200 and b"Insight Analytics" in home.read(500000):
                             print("PASS: HTTPS home and Worker gateway on "+host,flush=True);return
-        except Exception: pass
+        except Exception as exc:
+            print("HTTPS readiness:",host,type(exc).__name__,str(exc),flush=True)
         time.sleep(10)
     raise RuntimeError("HTTPS/gateway not yet verified for "+host+"; leave GitHub public and wait for propagation.")
 
@@ -101,7 +103,6 @@ def public_fallback(zone):
         attach(DOMAIN,zone)
     else:
         print("PASS: existing apex Worker binding verified",flush=True)
-    live(DOMAIN)
     host="www."+DOMAIN
     if not binding(host):
         if dig(host,"CNAME") or dig(host,"A") or dig(host,"AAAA"):
@@ -109,6 +110,7 @@ def public_fallback(zone):
         attach(host,zone)
     else:
         print("PASS: existing www Worker binding verified",flush=True)
+    live(DOMAIN)
     live(host)
     verify_public_dns()
     print("PASS: both Worker custom domains verified and public mail DNS preserved.",flush=True)

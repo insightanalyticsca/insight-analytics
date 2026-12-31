@@ -44,9 +44,25 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.136.3"
           command: deploy --config wrangler.jsonc
+      - name: Wait for custom-domain HTTPS and routing
+        run: |
+          set -euo pipefail
+          for host in insight-analytics.ca www.insight-analytics.ca; do
+            ready=false
+            for attempt in $(seq 1 24); do
+              status=$(curl --silent --show-error --max-time 10 -X OPTIONS -H "Origin: https://$host" -D /tmp/ia-ready -o /dev/null -w '%{http_code}' "https://$host/api/groq-proxy" || true)
+              if [[ "$status" == "204" ]] && grep -qi '^allow:.*POST' /tmp/ia-ready; then
+                curl --fail --silent --show-error --max-time 15 "https://$host/" -o /tmp/ia-home && grep -qi 'Insight Analytics' /tmp/ia-home && { ready=true; break; }
+              fi
+              echo "Waiting for $host (gateway HTTP $status)"
+              sleep 10
+            done
+            [[ "$ready" == true ]] || { echo "::error::$host not ready"; exit 1; }
+            echo "PASS: $host serves the Worker website and gateway"
+          done
       - name: Check deployed routes, assets, private file exclusions and service CORS
         env:
-          SITE_URL: https://insight-analytics.insight-analytics.workers.dev
+          SITE_URL: https://insight-analytics.ca
         run: |
           set -euo pipefail
           for path in / /faq/ /demos/ /insights/ /dashboard-builder/ /solutions-showcase/ /demos/ai-dashboard-builder.html /demos/database-archaeology.html /demos/fuzzy-address-matching.html /demos/personalized-power-automate.html /demos/universal-dashboard-builder.html /demos/universal-time-series-prediction.html /demos/weather-load-forecast.html /dashboards-preview/custom-html/executive-customer-payments.html /dashboards-preview/custom-html/executive-ebill-performance.html /dashboards-preview/custom-html/its-service-health.html /dashboards/custom-html/executive-meridian-universal.html /dashboards/custom-html/executive-operations-universal.html /dashboards/custom-html/its-service-health.html /dashboards/custom-html/executive-ebill-performance.html /dashboards/custom-html/executive-customer-payments.html /dashboards/custom-html/executive-sentinel.html /dashboards/data/executive/meridian.json /dashboards/data/executive/chatters.json /dashboards/data/versions/its-service-health.json /data/historical/nasdaq.json /data/groq-config.json /css/styles.css /js/app.js /js/assistant.js /js/i18n.js /manifest.json /service-worker.js /sitemap.xml /robots.txt; do
@@ -73,7 +89,7 @@ jobs:
           done
       - name: Verify same-origin API gateway
         env:
-          SITE_URL: https://insight-analytics.insight-analytics.workers.dev
+          SITE_URL: https://insight-analytics.ca
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --max-time 60 "$SITE_URL/api/groq-proxy" -H "Content-Type: application/json" -H "Origin: $SITE_URL" -d '{"model":"qwen/qwen3.8-27b","messages":[{"role":"user","content":"Reply only E2E_OK"}],"max_tokens":30,"stream":false}' -o /tmp/groq.json
@@ -91,7 +107,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify production theme, AI response and real translation
         env:
-          SITE_URL: https://insight-analytics.insight-analytics.workers.dev
+          SITE_URL: https://insight-analytics.ca
         run: node .github/scripts/verify-cloudflare-production.cjs
       - name: Read current custom domain and DNS configuration (no changes)
         if: always()

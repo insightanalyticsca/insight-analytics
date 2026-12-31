@@ -22,5 +22,15 @@
       "service": "groq-proxy"
     }
   ],
-  "previews": {}
+  "previews": {},
+  "routes": [
+    {
+      "pattern": "insight-analytics.ca",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.insight-analytics.ca",
+      "custom_domain": true
+    }
+  ]
 }

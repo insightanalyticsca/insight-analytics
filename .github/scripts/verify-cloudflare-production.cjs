@@ -76,7 +76,14 @@ const assert = require('node:assert/strict');
         const frame = document.querySelector('#dashboard-iframe');
         if (!frame || !frame.src) return false;
         const path = new URL(frame.src);
-        return path.origin === location.origin && path.pathname === '/dashboards/custom-html/' + file;
+        const expected = '/dashboards/custom-html/' + file;
+        if (path.origin !== location.origin || path.pathname !== expected) return false;
+        try {
+          const doc = frame.contentDocument;
+          const actual = frame.contentWindow.location.pathname;
+          return doc && doc.readyState !== 'loading' &&
+            (actual === expected || actual === expected.replace(/\.html$/, ''));
+        } catch (_) { return false; }
       }, file, {timeout: 30000});
       const frame = page.frameLocator('#dashboard-iframe');
       const charts = frame.locator('.universal-canvas [data-chart-id], .canvas-grid .canvas-tile');
