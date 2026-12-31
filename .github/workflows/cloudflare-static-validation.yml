@@ -13,6 +13,9 @@ on:
       - "faq/**"
       - "demos/**"
       - "solutions-showcase/**"
+      - "js/**"
+      - "css/**"
+      - "translation-worker/src/**"
   push:
     branches:
       - migration/cloudflare-audit
