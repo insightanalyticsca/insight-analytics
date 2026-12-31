@@ -215,6 +215,10 @@ jobs:
                   if status == "deployed" and preview_url:
                       with open(output_path, "a", encoding="utf-8") as output:
                           output.write(f"preview_url={preview_url}\n")
+                      logs_link = row.get("logs_link") or ""
+                      build_match = re.search(r"/builds/([0-9a-fA-F-]{36})(?:$|[/?#])", logs_link)
+                      if build_match:
+                          output.write(f"build_uuid={build_match.group(1)}\n")
                       print(f"Cloudflare bot confirmed commit {commit_sha} deployed to {preview_url}")
                       sys.exit(0)
 
@@ -230,6 +234,58 @@ jobs:
 
           echo "::error::Cloudflare deployed the commit, but its PR bot did not publish a matching immutable preview URL."
           exit 1
+
+
+      - name: Inspect Cloudflare build command and translation injector output
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        continue-on-error: true
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUILD_UUID: ${{ steps.preview_lookup.outputs.build_uuid }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" || -z "${BUILD_UUID:-}" ]]; then
+            echo "::warning::Cloudflare build-log inspection skipped; a required value is unavailable."
+            exit 0
+          fi
+
+          build_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${BUILD_UUID}")"
+
+          if ! jq -e '.success == true' <<<"${build_json}" >/dev/null; then
+            echo "::warning::The configured Cloudflare API token cannot read Workers Builds metadata; response follows."
+            jq -c '{success, errors, messages}' <<<"${build_json}" || true
+            exit 0
+          fi
+
+          build_command="$(jq -r '.result.build_trigger_metadata.build_command // "<missing>"' <<<"${build_json}")"
+          root_directory="$(jq -r '.result.build_trigger_metadata.root_directory // "<default>"' <<<"${build_json}")"
+          deploy_command="$(jq -r '.result.build_trigger_metadata.deploy_command // "<missing>"' <<<"${build_json}")"
+          echo "Cloudflare recorded build command: ${build_command}"
+          echo "Cloudflare recorded deploy command: ${deploy_command}"
+          echo "Cloudflare recorded root directory: ${root_directory}"
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${BUILD_UUID}/logs")"
+
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            echo "Relevant Cloudflare build-log lines:"
+            jq -r '
+              .result.lines[]? |
+              if type == "array" then [ .[] | select(type == "string") ] | join(" ")
+              elif type == "string" then .
+              else tostring end
+            ' <<<"${logs_json}" | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|no such file|not found' || true
+          else
+            echo "::warning::Cloudflare build logs were not available through the configured API token."
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
 
 
       - name: Smoke test Cloudflare preview website and production translation CORS
