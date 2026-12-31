@@ -94,6 +94,25 @@ jobs:
             echo "DNS zone inventory could not be read with this token."
           fi
 
+          # Runtime metadata: reveal only binding names/types, never values or source.
+          if api_get worker-settings "/accounts/${CF_ACCOUNT_ID}/workers/scripts/insight-analytics/settings"; then
+            jq -c '.result | {
+              compatibility_date,
+              compatibility_flags,
+              usage_model,
+              bindings: [.bindings[]? | {type, name, class_name, namespace_id, bucket_name, database_name, id}]
+            }' /tmp/cf-worker-settings.json
+          else
+            echo "Worker runtime metadata could not be read with this token."
+          fi
+
+          # Custom domains: verify whether the main Worker is already attached to the production hostname.
+          if api_get worker-domains "/accounts/${CF_ACCOUNT_ID}/workers/domains"; then
+            jq -c '[.result[]? | select(.service == "insight-analytics" or .hostname == "insight-analytics.ca" or .hostname == "www.insight-analytics.ca") | {hostname, service, enabled, environment, zone_name, previews_enabled}]' /tmp/cf-worker-domains.json
+          else
+            echo "Worker custom-domain inventory could not be read with this token."
+          fi
+
           # Worker inventory confirms the existing Worker names without reading source or secrets.
           if api_get workers-list "/accounts/${CF_ACCOUNT_ID}/workers/scripts"; then
             jq -c '[.result[]? | {id, tag, modified_on, created_on}]' /tmp/cf-workers-list.json
