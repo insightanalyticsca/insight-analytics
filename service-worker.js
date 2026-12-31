@@ -9,7 +9,7 @@
  *    assets in the background and update the cache for next time.
  */
 
-const VERSION = 'v5.117.0-scroll-leftovers';
+const VERSION = 'v5.120.0-theme-color-scheme';
 const STATIC_CACHE = `ia-static-${VERSION}`;
 const RUNTIME_CACHE = `ia-runtime-${VERSION}`;
 
@@ -21,7 +21,8 @@ const APP_SHELL = [
   './index.html',
   './404.html',
   './css/styles.css?v=4.97.0',
-  './js/app.js?v=5.76.0-extref',
+  './js/app.js?v=5.77.0-theme-safe',
+  './js/assistant.js?v=1.0.0-groq-worker',
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.94.0',
   './js/sw-register.js?v=5.0.0',
