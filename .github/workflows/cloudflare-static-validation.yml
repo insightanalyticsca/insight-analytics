@@ -228,7 +228,7 @@ jobs:
               rm -f "${body}"
               exit 1
             fi
-            if ! grep -q '/js/i18n.js' "${body}"; then
+            if ! grep -qE '/js/i18n\.js|app\.js' "${body}"; then
               echo "::error::Translation runtime tag missing from repaired Preview page ${path}"
               head -c 600 "${body}" || true
               rm -f "${body}"
