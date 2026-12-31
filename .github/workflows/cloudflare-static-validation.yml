@@ -122,6 +122,9 @@ jobs:
             if [[ "$path" == *.html || "$path" == "/" || "$path" == */ ]]; then
               if ! grep -q '/js/i18n.js' "$body"; then
                 echo "::error::Translation runtime missing from $path"
+                echo "Response excerpt for diagnosis:"
+                head -c 900 "$body" || true
+                echo ""
                 exit 1
               fi
             fi
