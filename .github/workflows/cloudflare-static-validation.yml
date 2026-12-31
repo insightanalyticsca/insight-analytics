@@ -110,6 +110,9 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Validate translation Worker JavaScript syntax
+        run: node --check translation-worker/src/index.js
+
       - name: Validate Wrangler configuration and static asset manifest (dry run)
         run: npx --yes wrangler@4.136.3 deploy --dry-run --outdir=/tmp/ia-wrangler-dry-run
 
