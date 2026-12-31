@@ -103,6 +103,99 @@ jobs:
           echo "Existing migration Preview settings:"
           jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
 
+      - name: Repair stale migration Preview build settings and rebuild
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        continue-on-error: true
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Preview repair skipped; Cloudflare credentials unavailable."
+            exit 0
+          fi
+
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}"
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${api}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -z "${worker_tag}" ]]; then
+            echo "INFO: Could not resolve insight-analytics Worker tag."
+            jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
+            exit 0
+          fi
+
+          previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${api}/builds/workers/${worker_tag}/previews")"
+          preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
+          if [[ -z "${preview_id}" ]]; then
+            echo "INFO: No migration preview exists yet; nothing to repair."
+            jq -c '{success, errors, messages}' <<<"${previews_json}" || true
+            exit 0
+          fi
+
+          preview_endpoint="${api}/builds/workers/${worker_tag}/previews/${preview_id}"
+          current_preview="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${preview_endpoint}")"
+          current_command="$(jq -r '.result.settings.build_command // ""' <<<"${current_preview}")"
+          echo "Migration Preview build command before repair: ${current_command:-<empty>}"
+          if [[ "${current_command}" != "python3 .github/scripts/inject_insights_i18n.py" ]]; then
+            patch_body="$(jq -n '{settings: {build_command: "python3 .github/scripts/inject_insights_i18n.py"}}')"
+            patch_response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -X PATCH -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              -H "Content-Type: application/json" -d "${patch_body}" "${preview_endpoint}")"
+            if ! jq -e '.success == true' <<<"${patch_response}" >/dev/null; then
+              echo "::warning::Could not repair the existing Preview. Cloudflare may require Workers CI Edit (Workers CI Write) on CLOUDFLARE_API_TOKEN."
+              jq -c '{success, errors, messages}' <<<"${patch_response}" || true
+              exit 0
+            fi
+            echo "PASS: Updated only the migration Preview build command."
+          else
+            echo "PASS: Migration Preview already has the expected build command."
+          fi
+
+          build_body="$(jq -n --arg sha "${GITHUB_SHA}" '{commit_hash: $sha}')"
+          build_response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -X POST -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" -d "${build_body}" \
+            "${preview_endpoint}/builds")"
+          if ! jq -e '.success == true' <<<"${build_response}" >/dev/null; then
+            echo "::warning::Preview settings were repaired, but Cloudflare could not start the manual Preview build."
+            jq -c '{success, errors, messages}' <<<"${build_response}" || true
+            exit 0
+          fi
+          build_uuid="$(jq -r '.result.build_uuid // empty' <<<"${build_response}")"
+          if [[ -z "${build_uuid}" ]]; then
+            echo "INFO: Cloudflare did not return a Preview build UUID."
+            exit 0
+          fi
+          echo "Started repaired Preview build: ${build_uuid}"
+
+          for attempt in $(seq 1 120); do
+            build_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "${api}/builds/builds/${build_uuid}")"
+            status="$(jq -r '.result.status // empty' <<<"${build_json}")"
+            outcome="$(jq -r '.result.build_outcome // empty' <<<"${build_json}")"
+            echo "Repaired Preview build status=${status:-unknown}, outcome=${outcome:-pending}, poll=${attempt}/120"
+            if [[ "${status}" == "stopped" ]]; then
+              jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, preview_url: .result.preview_url}}' <<<"${build_json}" || true
+              break
+            fi
+            sleep 5
+          done
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${api}/builds/builds/${build_uuid}/logs")"
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}" \
+              | grep -Ei 'Executing user|inject_insights_i18n|Site translation injection|Traceback|error|failed|Preview URL' || true
+          else
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
