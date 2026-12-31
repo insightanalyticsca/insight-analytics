@@ -51,7 +51,7 @@ for file in OUT.rglob("*"):
     # All dashboard iframes share their parent site's network path; they do not
     # independently register or update the site service worker.
     if file.suffix.lower() == ".html":
-        text = text.replace("js/sw-register.js?v=5.0.0", "js/sw-register.js?v=5.1.0-no-auto-reload")
+        text = re.sub(r"sw-register\.js\?v=[^\"\'&<>\s]+", "sw-register.js?v=5.2.0-version-notice", text)
         text = text.replace("js/pull-to-refresh.js?v=4.94.0", "js/pull-to-refresh.js?v=4.95.0-gesture-fix")
         text = re.sub(r"i18n\.js\?v=[^\"'&<>\s]+", "i18n.js?v=4.0.0-continuous-translation", text)
         text = re.sub(r"styles\.css\?v=[^\"'&<>\s]+", "styles.css?v=5.0.0-unified-assistant", text)
@@ -76,11 +76,20 @@ for file in OUT.rglob("*"):
 digest = hashlib.sha256()
 digest.update((ROOT / ".github/scripts/prepare_cloudflare_site.py").read_bytes())
 digest.update((ROOT / "service-worker.js").read_bytes())
-for file in sorted([*OUT.rglob("*.js"), *OUT.rglob("*.css")]):
+for file in sorted([*OUT.rglob("*.js"), *OUT.rglob("*.css"), *OUT.rglob("*.html")]):
     if file.name != "service-worker.js":
         digest.update(file.relative_to(OUT).as_posix().encode())
         digest.update(file.read_bytes())
 version = digest.hexdigest()[:12]
+# Stamp the identical deterministic release ID into the served HTML and SW.
+# Repeated deployments of identical public content keep the same ID.
+for file in OUT.rglob("*.html"):
+    html = file.read_text(encoding="utf-8")
+    if "sw-register.js" not in html:
+        continue
+    html = re.sub(r'<meta\s+name=["\']ia-site-version["\'][^>]*>\s*', "", html, flags=re.I)
+    html = re.sub(r"(<head\b[^>]*>)", lambda m: m.group(0) + f'\n  <meta name="ia-site-version" content="cf-{version}">', html, count=1, flags=re.I)
+    file.write_text(html, encoding="utf-8")
 sw = OUT / "service-worker.js"
 text = sw.read_text(encoding="utf-8")
 text = re.sub(r"const VERSION = '[^']+';", f"const VERSION = 'cf-{version}';", text, count=1)

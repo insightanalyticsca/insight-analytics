@@ -25,7 +25,7 @@ const APP_SHELL = [
   './js/assistant.js?v=2.1.0-provider-fallback',
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.95.0-gesture-fix',
-  './js/sw-register.js?v=5.1.0-no-auto-reload',
+  './js/sw-register.js?v=5.2.0-version-notice',
   './js/i18n.js?v=4.0.0-continuous-translation',
   './js/ai-search.js?v=4.0.0-compat',
   './data/groq-config.json',
@@ -179,6 +179,9 @@ self.addEventListener('fetch', (event) => {
 // Listen for messages from the page (e.g., "skipWaiting" after manual update check)
 self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
+  if (event.data && event.data.type === 'IA_GET_SW_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({type:'IA_SW_VERSION', version:VERSION});
+  }
 });
 
 // build trigger
