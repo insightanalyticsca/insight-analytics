@@ -1,0 +1,57 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'en-US', serviceWorkers: 'block' });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => { errors.push(error.message); console.error('Browser error:', error.message); });
+    page.on('requestfailed', request => console.error('Request failed:', request.url(), request.failure()?.errorText));
+    await page.goto(process.env.SITE_URL + '/?verify=' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForSelector('#theme-toggle');
+    await page.waitForFunction(() => ['light','dark'].includes(document.documentElement.dataset.theme));
+    const theme = () => page.evaluate(() => ({
+      mode: document.documentElement.dataset.theme,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      bg: getComputedStyle(document.body).backgroundColor,
+      fg: getComputedStyle(document.body).color,
+      rootBg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+    }));
+    const before = await theme();
+    await page.locator('#theme-toggle').click();
+    await page.waitForFunction(mode => document.documentElement.dataset.theme !== mode, before.mode);
+    const after = await theme();
+    assert.equal(after.mode, before.mode === 'dark' ? 'light' : 'dark');
+    assert.equal(after.scheme, after.mode);
+    assert.notDeepEqual([after.bg, after.fg, after.rootBg], [before.bg, before.fg, before.rootBg], 'Computed theme palette did not change');
+    await page.locator('#theme-toggle').click();
+    await page.waitForFunction(mode => document.documentElement.dataset.theme === mode, before.mode);
+    console.log('PASS: light/dark toggles change CSS palette and native color scheme.');
+    await page.locator('#assistant-btn').click();
+    await page.waitForSelector('.assistant-panel.open');
+    await page.waitForSelector('#assistant-status.state-live', { timeout: 45000 });
+    const replies = page.locator('.assistant-message');
+    const previous = await replies.count();
+    await page.locator('#assistant-input').fill('Reply only with the exact marker E2E_OK.');
+    await page.locator('#assistant-send').click();
+    await page.waitForFunction(n => {
+      const nodes = document.querySelectorAll('.assistant-message');
+      const last = nodes[nodes.length - 1];
+      return nodes.length > n && last && !last.classList.contains('streaming') && last.textContent.includes('E2E_OK');
+    }, previous, { timeout: 90000 });
+    console.log('PASS: AI assistant completed a real streamed reply containing E2E_OK.');
+    await page.locator('#assistant-close').click();
+    await page.locator('.ia-lang-btn').click();
+    await page.locator('.ia-lang-item[data-lang="en"]').click();
+    await page.waitForFunction(() => document.querySelector('.ia-lang-code')?.textContent.trim() === 'EN');
+    const original = await page.locator('h1').first().innerText();
+    await page.locator('.ia-lang-btn').click();
+    await page.locator('.ia-lang-item[data-lang="fr"]').click();
+    await page.waitForFunction(() => document.querySelector('.ia-lang-code')?.textContent.trim() === 'FR');
+    await page.waitForFunction(text => document.querySelector('h1')?.innerText.trim() !== text.trim(), original, { timeout: 90000 });
+    console.log('PASS: language selector triggers visible French translation.');
+    if (errors.length) console.log('Browser reported errors (review separately):', errors);
+    await context.close();
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

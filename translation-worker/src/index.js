@@ -43,6 +43,7 @@ const LANGUAGES = Object.freeze({
 const ALLOWED_ORIGINS = new Set([
   'https://insight-analytics.ca',
   'https://www.insight-analytics.ca',
+  'https://insight-analytics.insight-analytics.workers.dev',
   'https://insightanalyticsca.github.io',
   'http://localhost:8000',
   'http://127.0.0.1:8000'

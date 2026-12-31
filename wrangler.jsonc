@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "insight-analytics",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "404-page"
+  },
+  "previews": {}
+}

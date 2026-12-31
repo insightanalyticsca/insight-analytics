@@ -1,0 +1,734 @@
+name: Validate Cloudflare static site build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - ".github/scripts/inject_insights_i18n.py"
+      - ".github/workflows/cloudflare-static-validation.yml"
+      - "index.html"
+      - "insights/**"
+      - "faq/**"
+      - "demos/**"
+      - "solutions-showcase/**"
+      - "js/**"
+      - "css/**"
+      - "translation-worker/src/**"
+  push:
+    branches:
+      - migration/cloudflare-audit
+    paths:
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - ".github/scripts/inject_insights_i18n.py"
+      - ".github/workflows/cloudflare-static-validation.yml"
+      - "index.html"
+      - "insights/**"
+      - "faq/**"
+      - "demos/**"
+      - "solutions-showcase/**"
+      - "js/**"
+      - "css/**"
+      - "translation-worker/src/**"
+
+permissions:
+  contents: read
+  checks: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Determine whether this push requires a static Worker Preview
+        id: preview_needed
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          before_sha="$(jq -r '.before // empty' "${GITHUB_EVENT_PATH}")"
+          if [[ -n "${before_sha}" && "${before_sha}" != "0000000000000000000000000000000000000000" ]]; then
+            changed_paths="$(git diff --name-only "${before_sha}" "${GITHUB_SHA}")"
+          else
+            changed_paths="$(git show --format= --name-only "${GITHUB_SHA}")"
+          fi
+          if printf '%s\n' "${changed_paths}" | grep -Eq '^(wrangler\.jsonc|\.assetsignore|\.github/scripts/inject_insights_i18n\.py|\.github/workflows/cloudflare-static-validation\.yml|index\.html|insights/|faq/|demos/|solutions-showcase/|js/|css/)'; then
+            echo "required=true" >> "${GITHUB_OUTPUT}"
+            echo "A static-site asset changed; waiting for and testing the Cloudflare Preview."
+          else
+            echo "required=false" >> "${GITHUB_OUTPUT}"
+            echo "No static-site asset changed; skipping Cloudflare Preview wait and HTTP smoke tests."
+          fi
+
+      - name: Inspect existing migration Preview settings
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        continue-on-error: true
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Preview settings inspection skipped; Cloudflare credentials unavailable."
+            exit 0
+          fi
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -z "${worker_tag}" ]]; then
+            echo "INFO: Worker tag unavailable."
+            jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
+            exit 0
+          fi
+          previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews")"
+          if ! jq -e '.success == true' <<<"${previews_json}" >/dev/null; then
+            echo "INFO: Could not list existing Worker Previews."
+            jq -c '{success, errors, messages}' <<<"${previews_json}" || true
+            exit 0
+          fi
+          preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
+          if [[ -z "${preview_id}" ]]; then
+            echo "INFO: No existing Preview for migration/cloudflare-audit."
+            exit 0
+          fi
+          preview_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews/${preview_id}")"
+          echo "Existing migration Preview settings:"
+          jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
+
+      - name: Repair stale migration Preview build settings and rebuild
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Preview repair skipped; Cloudflare credentials unavailable."
+            exit 0
+          fi
+
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}"
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${api}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -z "${worker_tag}" ]]; then
+            echo "INFO: Could not resolve insight-analytics Worker tag."
+            jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
+            exit 0
+          fi
+
+          previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${api}/builds/workers/${worker_tag}/previews")"
+          preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
+          if [[ -z "${preview_id}" ]]; then
+            echo "INFO: No migration preview exists yet; nothing to repair."
+            jq -c '{success, errors, messages}' <<<"${previews_json}" || true
+            exit 0
+          fi
+
+          preview_endpoint="${api}/builds/workers/${worker_tag}/previews/${preview_id}"
+          current_preview="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${preview_endpoint}")"
+          current_command="$(jq -r '.result.settings.build_command // ""' <<<"${current_preview}")"
+          echo "Migration Preview build command before repair: ${current_command:-<empty>}"
+          needs_manual_build=false
+          if [[ "${current_command}" != "python3 .github/scripts/inject_insights_i18n.py" ]]; then
+            patch_body="$(jq -n '{settings: {build_command: "python3 .github/scripts/inject_insights_i18n.py"}}')"
+            patch_response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -X PATCH -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              -H "Content-Type: application/json" -d "${patch_body}" "${preview_endpoint}")"
+            if ! jq -e '.success == true' <<<"${patch_response}" >/dev/null; then
+              echo "::warning::Could not repair the existing Preview. Cloudflare may require Workers CI Edit (Workers CI Write) on CLOUDFLARE_API_TOKEN."
+              jq -c '{success, errors, messages}' <<<"${patch_response}" || true
+              exit 0
+            fi
+            echo "PASS: Updated only the migration Preview build command."
+            needs_manual_build=true
+          else
+            echo "PASS: Migration Preview already has the expected build command."
+            checks_url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100"
+            for attempt in $(seq 1 6); do
+              checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "X-GitHub-Api-Version: 2022-11-28" "${checks_url}")"
+              if jq -e '.check_runs[]? | select(.name == "Workers Builds: insight-analytics")' <<<"${checks_json}" >/dev/null; then
+                echo "Cloudflare's automatic build is present; no duplicate manual build needed."
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "No automatic Cloudflare build check appeared; triggering a Preview-only build."
+            needs_manual_build=true
+          fi
+
+          if [[ "${needs_manual_build}" != "true" ]]; then
+            exit 0
+          fi
+
+          build_body="$(jq -n --arg sha "${GITHUB_SHA}" '{commit_hash: $sha}')"
+          build_response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -X POST -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" -d "${build_body}" \
+            "${preview_endpoint}/builds")"
+          if ! jq -e '.success == true' <<<"${build_response}" >/dev/null; then
+            echo "::warning::Preview settings were repaired, but Cloudflare could not start the manual Preview build."
+            jq -c '{success, errors, messages}' <<<"${build_response}" || true
+            exit 0
+          fi
+          build_uuid="$(jq -r '.result.build_uuid // empty' <<<"${build_response}")"
+          if [[ -z "${build_uuid}" ]]; then
+            echo "INFO: Cloudflare did not return a Preview build UUID."
+            exit 0
+          fi
+          echo "Started repaired Preview build: ${build_uuid}"
+
+          for attempt in $(seq 1 120); do
+            build_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "${api}/builds/builds/${build_uuid}")"
+            status="$(jq -r '.result.status // empty' <<<"${build_json}")"
+            outcome="$(jq -r '.result.build_outcome // empty' <<<"${build_json}")"
+            echo "Repaired Preview build status=${status:-unknown}, outcome=${outcome:-pending}, poll=${attempt}/120"
+            if [[ "${status}" == "stopped" ]]; then
+              jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, preview_url: .result.preview_url}}' <<<"${build_json}" || true
+              break
+            fi
+            sleep 5
+          done
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" "${api}/builds/builds/${build_uuid}/logs")"
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}" \
+              | grep -Ei 'Executing user|inject_insights_i18n|Site translation injection|Traceback|error|failed|Preview URL' || true
+          else
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
+
+      - name: Verify repaired migration Preview and service CORS
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://migration-cloudflare-audit-insight-analytics.insight-analytics.workers.dev"
+          paths=(
+            "/"
+            "/index.html"
+            "/insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"
+            "/faq/"
+            "/demos/"
+            "/solutions-showcase/"
+          )
+          for path in "${paths[@]}"; do
+            body="$(mktemp)"
+            status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 -o "${body}" -w "%{http_code}" "${BASE_URL}${path}")"
+            if [[ "${path}" == "/index.html" && "${status}" == "307" ]]; then
+              echo "PASS canonical /index.html redirect (HTTP 307)"
+              rm -f "${body}"
+              continue
+            fi
+            if [[ "${status}" != "200" ]]; then
+              echo "::error::Repaired Preview returned HTTP ${status} for ${path}"
+              head -c 600 "${body}" || true
+              rm -f "${body}"
+              exit 1
+            fi
+            if ! grep -qE '/js/i18n\.js|app\.js' "${body}"; then
+              echo "::error::Translation runtime tag missing from repaired Preview page ${path}"
+              head -c 600 "${body}" || true
+              rm -f "${body}"
+              exit 1
+            fi
+            echo "PASS HTTP 200 + translation runtime ${path}"
+            rm -f "${body}"
+          done
+
+          for asset in "/js/i18n.js" "/js/app.js" "/css/styles.css" "/manifest.json" "/service-worker.js"; do
+            status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 20 -o /dev/null -w "%{http_code}" "${BASE_URL}${asset}")"
+            if [[ "${status}" != "200" ]]; then
+              echo "::error::Repaired Preview asset ${asset} returned HTTP ${status}"
+              exit 1
+            fi
+            echo "PASS HTTP 200 ${asset}"
+          done
+
+          check_preview_cors() {
+            local label="$1"
+            local endpoint="$2"
+            local headers
+            headers="$(mktemp)"
+            local status allow
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
+              -D "${headers}" -o /dev/null -w "%{http_code}" -X OPTIONS \
+              -H "Origin: ${BASE_URL}" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type" "${endpoint}")"
+            allow="$(awk 'tolower($1) == "access-control-allow-origin:" {gsub(/\r/, "", $2); print $2}' "${headers}" | tail -n 1)"
+            if [[ "${allow}" == "${BASE_URL}" ]]; then
+              echo "PASS ${label} preview CORS HTTP ${status}"
+            else
+              echo "::warning::${label} preview CORS still rejects browser origin (HTTP ${status}; allow-origin=${allow:-<missing>})."
+            fi
+            rm -f "${headers}"
+          }
+          check_preview_cors "Translation" "https://ia-google-translation.insight-analytics.workers.dev/translate"
+          check_preview_cors "Groq" "https://groq-proxy.insight-analytics.workers.dev/groq-proxy"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Run the production HTML translation injection
+        run: python3 .github/scripts/inject_insights_i18n.py
+
+      - name: Verify translation runtime is injected into nested pages
+        shell: python
+        run: |
+          from pathlib import Path
+          import sys
+
+          excluded_dirs = {".git", ".github", "node_modules", "dashboards-preview", "translation-worker"}
+          html_pages = sorted(
+              path for path in Path(".").rglob("*.html")
+              if not any(part in excluded_dirs for part in path.relative_to(Path(".")).parts)
+          )
+
+          failed = []
+          for path in html_pages:
+              html = path.read_text(encoding="utf-8")
+              if "/js/i18n.js" not in html:
+                  failed.append(f"Translation runtime is missing: {path}")
+
+          # Solutions Showcase intentionally gets the translator but not the
+          # top-of-page notice, preserving its existing layout.
+          showcase_path = Path("solutions-showcase/index.html")
+          showcase = showcase_path.read_text(encoding="utf-8")
+          if 'id="ia-ai-note"' in showcase:
+              failed.append("Solutions Showcase unexpectedly received the translation notice.")
+
+          if failed:
+              print("\n".join(failed))
+              sys.exit(1)
+
+          print(f"Translation runtime verified on all {len(html_pages)} public HTML pages.")
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Validate translation Worker JavaScript syntax
+        run: node --check translation-worker/src/index.js
+
+      - name: Validate Wrangler configuration and static asset manifest (dry run)
+        run: npx --yes wrangler@4.136.3 deploy --dry-run --outdir=/tmp/ia-wrangler-dry-run
+
+      - name: Wait for Cloudflare Workers Builds preview
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100"
+
+          for attempt in $(seq 1 120); do
+            response="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$url")"
+
+            check="$(jq -c '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics")] | sort_by(.started_at // .created_at // "") | last // empty' <<<"$response")"
+            if [[ -n "$check" ]]; then
+              status="$(jq -r '.status // empty' <<<"$check")"
+              conclusion="$(jq -r '.conclusion // empty' <<<"$check")"
+              echo "Cloudflare Workers Builds: status=${status:-unknown}, conclusion=${conclusion:-pending}, poll=${attempt}/120"
+
+              if [[ "$status" == "completed" ]]; then
+                if [[ "$conclusion" == "success" ]]; then
+                  exit 0
+                fi
+                echo "::error::Cloudflare Workers Builds completed with conclusion: ${conclusion:-unknown}."
+                exit 1
+              fi
+            else
+              echo "Waiting for Cloudflare Workers Builds check to appear (poll ${attempt}/120)."
+            fi
+            sleep 5
+          done
+
+          echo "::error::Timed out waiting for the Cloudflare Workers Builds preview check."
+          exit 1
+
+      - name: Inspect saved Cloudflare preview build settings and resolve its URL
+        id: preview_build_details
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Cloudflare diagnostics skipped; credentials unavailable."
+            exit 0
+          fi
+
+          checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100")"
+          build_url="$(jq -r '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics" and .conclusion == "success") | .details_url] | last // empty' <<<"${checks_json}")"
+          build_uuid="${build_url##*/}"
+          if [[ -z "${build_uuid}" || "${build_uuid}" == "${build_url}" ]]; then
+            echo "INFO: No successful Cloudflare build UUID is available for this commit."
+            exit 0
+          fi
+          echo "Cloudflare build UUID: ${build_uuid}"
+
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -n "${worker_tag}" ]]; then
+            config_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}")"
+            echo "Saved Cloudflare build configuration (safe fields only):"
+            jq -c '{success, errors, messages, production_branch: .result.git_repository.branch, production_build_command: .result.production_settings.build_command, production_deploy_command: .result.production_settings.deploy_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
+
+            previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews")"
+            if jq -e '.success == true' <<<"${previews_json}" >/dev/null; then
+              echo "Existing Worker previews (safe settings only):"
+              jq -c '[.result[]? | {preview_id, branch, auto_build, auto_delete}]' <<<"${previews_json}"
+              preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
+              if [[ -n "${preview_id}" ]]; then
+                preview_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+                  -H "Authorization: Bearer ${CF_API_TOKEN}" \
+                  "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews/${preview_id}")"
+                echo "Migration preview's own saved settings (safe fields only):"
+                jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, auto_build: .result.auto_build, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
+              else
+                echo "INFO: No dedicated migration preview record exists."
+              fi
+            else
+              echo "INFO: Could not list dedicated Worker Previews."
+              jq -c '{success, errors, messages}' <<<"${previews_json}" || true
+            fi
+          fi
+
+          metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}")"
+          jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, status: .result.status, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, root_directory: .result.build_trigger_metadata.root_directory, commit_hash: .result.build_trigger_metadata.commit_hash, branch: .result.build_trigger_metadata.branch}}' <<<"${metadata_json}" || true
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            build_lines="$(jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}")"
+            echo "Relevant Cloudflare build output:"
+            printf '%s\n' "${build_lines}" | grep -Ei 'Executing user|inject_insights_i18n|Site translation injection|Traceback|error|failed|wrangler preview|Preview URL' || true
+            preview_url="$(printf '%s\n' "${build_lines}" | sed -nE 's/.*Preview URL: (https:\/\/[^[:space:]]+).*/\1/p' | tail -n 1)"
+            if [[ -n "${preview_url}" ]]; then
+              echo "Resolved stable branch Preview URL: ${preview_url}"
+              echo "preview_url=${preview_url}" >> "${GITHUB_OUTPUT}"
+            else
+              echo "INFO: Cloudflare build logs did not expose a stable Preview URL."
+            fi
+          else
+            echo "INFO: Cloudflare build logs could not be read."
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
+
+      - name: Resolve exact Cloudflare preview deployment for this commit
+        id: preview_lookup
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        shell: bash
+        env:
+          PREVIEW_URL: ${{ steps.preview_build_details.outputs.preview_url }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PREVIEW_URL:-}" ]]; then
+            echo "::error::No stable branch Preview URL was returned by the exact Cloudflare build logs."
+            exit 1
+          fi
+          echo "Cloudflare Preview URL for ${GITHUB_SHA}: ${PREVIEW_URL}"
+          echo "preview_url=${PREVIEW_URL}" >> "${GITHUB_OUTPUT}"
+
+      - name: Inspect Cloudflare build command and translation injector output
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO:Cloudflare build-log inspection skipped; account credentials are unavailable."
+            exit 0
+          fi
+
+          # Cloudflare's PR comment links to a deployment, not a build UUID.
+          # Resolve this commit's build from the official Builds API instead.
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+
+          if ! jq -e '.success == true' <<<"${scripts_json}" >/dev/null; then
+            echo "INFO:Could not list Worker scripts to resolve the Workers Builds script tag."
+            jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
+            echo "Workers Builds inspection requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
+            exit 0
+          fi
+
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -z "${worker_tag}" ]]; then
+            echo "INFO:Could not resolve the script tag for Worker insight-analytics."
+            exit 0
+          fi
+
+          builds_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/builds?per_page=200")"
+
+          if ! jq -e '.success == true' <<<"${builds_json}" >/dev/null; then
+            echo "INFO:Could not list Workers Builds for insight-analytics."
+            jq -c '{success, errors, messages}' <<<"${builds_json}" || true
+            echo "Workers Builds inspection requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
+            exit 0
+          fi
+
+          matching_build="$(jq -c --arg sha "${GITHUB_SHA}" '[.result[]? | select(.build_trigger_metadata.commit_hash == $sha)] | sort_by(.created_on) | last // empty' <<<"${builds_json}")"
+          if [[ -z "${matching_build}" || "${matching_build}" == "null" ]]; then
+            echo "INFO:No Workers Build API record matched commit ${GITHUB_SHA}."
+            echo "Recent Cloudflare build records (safe metadata only):"
+            jq -c '[.result[]? | {build_uuid, created_on, status, build_outcome, commit_hash: .build_trigger_metadata.commit_hash, branch: .build_trigger_metadata.branch}] | .[:10]' <<<"${builds_json}"
+            exit 0
+          fi
+
+          build_uuid="$(jq -r '.build_uuid // empty' <<<"${matching_build}")"
+          echo "Cloudflare build UUID: ${build_uuid:-<missing>}"
+          echo "Cloudflare recorded build command: $(jq -r '.build_trigger_metadata.build_command // "<missing>"' <<<"${matching_build}")"
+          echo "Cloudflare recorded deploy command: $(jq -r '.build_trigger_metadata.deploy_command // "<missing>"' <<<"${matching_build}")"
+          echo "Cloudflare recorded root directory: $(jq -r '.build_trigger_metadata.root_directory // "<default>"' <<<"${matching_build}")"
+          echo "Cloudflare recorded commit: $(jq -r '.build_trigger_metadata.commit_hash // "<missing>"' <<<"${matching_build}")"
+          echo "Cloudflare build outcome: $(jq -r '.build_outcome // "<not reported>"' <<<"${matching_build}")"
+
+          if [[ -z "${build_uuid}" ]]; then
+            echo "INFO:The matching Cloudflare build record did not include a build UUID."
+            exit 0
+          fi
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
+
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            echo "Relevant Cloudflare build-log lines:"
+            jq -r '
+              .result.lines[]? |
+              if type == "array" then [ .[] | select(type == "string") ] | join(" ")
+              elif type == "string" then .
+              else tostring end
+            ' <<<"${logs_json}" | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|no such file|not found|build command|deploy command' || true
+          else
+            echo "INFO:The matching Cloudflare build was found, but its logs could not be read."
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+            echo "Build-log access requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
+          fi
+
+
+      - name: Inspect exact Cloudflare preview build record and logs
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Cloudflare build-log inspection skipped; credentials unavailable."
+            exit 0
+          fi
+
+          checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100")"
+
+          build_url="$(jq -r '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics") | .details_url] | last // empty' <<<"${checks_json}")"
+          build_uuid="${build_url##*/}"
+          if [[ -z "${build_uuid}" || "${build_uuid}" == "${build_url}" ]]; then
+            echo "INFO: Cloudflare check run did not provide a build UUID."
+            exit 0
+          fi
+          echo "Cloudflare preview build UUID: ${build_uuid}"
+
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -n "${worker_tag}" ]]; then
+            config_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}")"
+            echo "Cloudflare saved build settings (commands only):"
+            jq -c '{success, errors, messages, production_build_command: .result.production_settings.build_command, production_deploy_command: .result.production_settings.deploy_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
+          else
+            echo "INFO: Could not resolve Worker tag to inspect saved build settings."
+          fi
+
+          metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}")"
+          jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, status: .result.status, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, root_directory: .result.build_trigger_metadata.root_directory, commit_hash: .result.build_trigger_metadata.commit_hash, branch: .result.build_trigger_metadata.branch}}' <<<"${metadata_json}" || true
+
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            echo "Relevant Cloudflare build-log lines:"
+            jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}" \
+              | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|build command|deploy command|wrangler' || true
+          else
+            echo "INFO: Exact preview build was identified, but its logs were not readable."
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
+
+      - name: Smoke test Cloudflare preview website and production translation CORS
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
+        shell: bash
+        env:
+          BASE_URL: ${{ steps.preview_lookup.outputs.preview_url }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${BASE_URL:-}" ]]; then
+            echo "::error::No exact Cloudflare preview deployment URL was provided."
+            exit 1
+          fi
+          echo "Testing exact Cloudflare preview deployment: $BASE_URL"
+
+          check_page() {
+            local path="$1"
+            local body="/tmp/ia-preview-$(echo "$path" | tr '/?&' '___').html"
+            local headers="/tmp/ia-preview-headers.txt"
+            curl --silent --show-error --location --fail --connect-timeout 10 --max-time 45 \
+              -D "$headers" "$BASE_URL$path" -o "$body"
+            local status
+            status="$(awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }' "$headers")"
+            if [[ "$path" == "/index.html" && "$status" == "307" ]]; then
+              echo "PASS canonical /index.html redirect (HTTP 307)"
+              return 0
+            fi
+            echo "PASS HTTP $status $path"
+            if [[ "$path" == *.html || "$path" == "/" || "$path" == */ ]]; then
+              # Pages may load the translator directly, or through app.js,
+              # which injects /js/i18n.js at runtime when no direct tag exists.
+              if ! grep -qE '/js/(i18n|app)\.js' "$body"; then
+                echo "::error::Neither the translation runtime nor its app.js loader is present in $path"
+                echo "Response excerpt for diagnosis:"
+                head -c 900 "$body" || true
+                echo ""
+                exit 1
+              fi
+            fi
+          }
+
+          check_page "/"
+          check_page "/index.html"
+          check_page "/insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"
+          check_page "/insights/blue-yonder-names-salil-joshi-interim-ceo-amid-broader-leadership-changes.html"
+          check_page "/insights/the-token-economics-trap-why-most-enterprise-ai-doesnt-need-an-llm.html"
+          check_page "/faq/"
+          check_page "/demos/"
+          check_page "/solutions-showcase/"
+          check_page "/manifest.json"
+          check_page "/service-worker.js"
+          check_page "/css/styles.css?v=4.97.0"
+          check_page "/js/i18n.js?v=3.8.0-scroll-leftovers"
+          check_page "/sitemap.xml"
+
+          # Confirm internal repo data and backend source are not published.
+          for path in "/.github/workflows/cloudflare-static-validation.yml" "/translation-worker/README.md" "/seo-state.json"; do
+            status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 -o /dev/null -w "%{http_code}" "$BASE_URL$path")"
+            if [[ "$status" != "404" ]]; then
+              echo "::error::Expected HTTP 404 for excluded internal path $path, got $status."
+              exit 1
+            fi
+            echo "PASS HTTP 404 $path (excluded from public assets)"
+          done
+
+          # Translation remains on its separate production Worker. Verify its
+          # public health endpoint and that the production site origin is allowed.
+          translation_headers="/tmp/ia-translation-headers.txt"
+          curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -D "$translation_headers" \
+            -H "Origin: https://insight-analytics.ca" \
+            "https://ia-google-translation.insight-analytics.workers.dev/health" \
+            -o /tmp/ia-translation-health.json
+          grep -qi '^access-control-allow-origin: https://insight-analytics.ca' "$translation_headers"
+          echo "PASS translation Worker health + production CORS allow-origin"
+
+          # Preview-origin CORS checks are diagnostic until the separate
+          # translation and Groq Workers receive their narrow preview allowlists.
+          PREVIEW_ORIGIN="${BASE_URL%/}"
+          check_preview_cors() {
+            local label="$1"
+            local endpoint="$2"
+            local headers="/tmp/ia-${label}-preview-cors.txt"
+            local status allow
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
+              -D "$headers" -o /dev/null -w "%{http_code}" -X OPTIONS \
+              -H "Origin: $PREVIEW_ORIGIN" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type" \
+              "$endpoint")"
+            allow="$(awk 'tolower($1) == "access-control-allow-origin:" {gsub(/\r/, "", $2); print $2}' "$headers" | tail -n 1)"
+            if [[ "$allow" == "$PREVIEW_ORIGIN" ]]; then
+              echo "PASS $label preview CORS ($status)"
+            else
+              echo "::warning::$label does not yet allow preview origin (HTTP $status; allow-origin=${allow:-<missing>}; expected $PREVIEW_ORIGIN)."
+            fi
+          }
+
+          check_preview_cors "translation" "https://ia-google-translation.insight-analytics.workers.dev/translate"
+          check_preview_cors "Groq" "https://groq-proxy.insight-analytics.workers.dev/groq-proxy"
+

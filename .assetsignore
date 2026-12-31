@@ -1,0 +1,22 @@
+# Build automation and backend Worker source are not website assets.
+.github/
+translation-worker/
+
+# First non-production branch build requested after Cloudflare Workers Builds settings were saved.
+# Repository/build metadata.
+.git/
+node_modules/
+.wrangler/
+.assetsignore
+wrangler.jsonc
+CNAME
+.nojekyll
+README.md
+REDDIT-WATCH-RUNBOOK.md
+
+# Internal SEO automation state; retained in Git for scheduled workflows,
+# but not published as public website files.
+seo-changelog.json
+seo-locks.json
+seo-state.json
+seo-trends.json
