@@ -115,6 +115,7 @@ jobs:
         continue-on-error: true
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
@@ -148,6 +149,7 @@ jobs:
             -H "Authorization: Bearer ${CF_API_TOKEN}" "${preview_endpoint}")"
           current_command="$(jq -r '.result.settings.build_command // ""' <<<"${current_preview}")"
           echo "Migration Preview build command before repair: ${current_command:-<empty>}"
+          needs_manual_build=false
           if [[ "${current_command}" != "python3 .github/scripts/inject_insights_i18n.py" ]]; then
             patch_body="$(jq -n '{settings: {build_command: "python3 .github/scripts/inject_insights_i18n.py"}}')"
             patch_response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
@@ -159,9 +161,26 @@ jobs:
               exit 0
             fi
             echo "PASS: Updated only the migration Preview build command."
+            needs_manual_build=true
           else
             echo "PASS: Migration Preview already has the expected build command."
-            echo "The normal Cloudflare branch build will use this existing setting; no duplicate manual build is needed."
+            checks_url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100"
+            for attempt in $(seq 1 6); do
+              checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "X-GitHub-Api-Version: 2022-11-28" "${checks_url}")"
+              if jq -e '.check_runs[]? | select(.name == "Workers Builds: insight-analytics")' <<<"${checks_json}" >/dev/null; then
+                echo "Cloudflare's automatic build is present; no duplicate manual build needed."
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "No automatic Cloudflare build check appeared; triggering a Preview-only build."
+            needs_manual_build=true
+          fi
+
+          if [[ "${needs_manual_build}" != "true" ]]; then
             exit 0
           fi
 
