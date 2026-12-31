@@ -169,8 +169,29 @@ jobs:
             config_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
               -H "Authorization: Bearer ${CF_API_TOKEN}" \
               "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}")"
-            echo "Saved Cloudflare build commands:"
-            jq -c '{success, errors, messages, production_build_command: .result.production_settings.build_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
+            echo "Saved Cloudflare build configuration (safe fields only):"
+            jq -c '{success, errors, messages, production_branch: .result.git_repository.branch, production_build_command: .result.production_settings.build_command, production_deploy_command: .result.production_settings.deploy_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
+
+            previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews")"
+            if jq -e '.success == true' <<<"${previews_json}" >/dev/null; then
+              echo "Existing Worker previews (safe settings only):"
+              jq -c '[.result[]? | {preview_id, branch, auto_build, auto_delete}]' <<<"${previews_json}"
+              preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
+              if [[ -n "${preview_id}" ]]; then
+                preview_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+                  -H "Authorization: Bearer ${CF_API_TOKEN}" \
+                  "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews/${preview_id}")"
+                echo "Migration preview's own saved settings (safe fields only):"
+                jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, auto_build: .result.auto_build, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
+              else
+                echo "INFO: No dedicated Worker Preview record exists for migration/cloudflare-audit."
+              fi
+            else
+              echo "INFO: Could not list dedicated Worker Previews."
+              jq -c '{success, errors, messages}' <<<"${previews_json}" || true
+            fi
           fi
           metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
