@@ -136,7 +136,8 @@ jobs:
           echo "::error::Timed out waiting for the Cloudflare Workers Builds preview check."
           exit 1
 
-      - name: Inspect saved Cloudflare preview build settings before URL lookup
+      - name: Inspect saved Cloudflare preview build settings and resolve its URL
+        id: preview_build_details
         if: always() && github.ref == 'refs/heads/migration/cloudflare-audit'
         continue-on-error: true
         shell: bash
@@ -147,20 +148,23 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
-            echo "INFO: Cloudflare configuration inspection skipped; credentials unavailable."
+            echo "INFO: Cloudflare diagnostics skipped; credentials unavailable."
             exit 0
           fi
+
           checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100")"
-          build_url="$(jq -r '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics") | .details_url] | last // empty' <<<"${checks_json}")"
+          build_url="$(jq -r '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics" and .conclusion == "success") | .details_url] | last // empty' <<<"${checks_json}")"
           build_uuid="${build_url##*/}"
           if [[ -z "${build_uuid}" || "${build_uuid}" == "${build_url}" ]]; then
-            echo "INFO: Cloudflare build UUID is not available yet."
+            echo "INFO: No successful Cloudflare build UUID is available for this commit."
             exit 0
           fi
+          echo "Cloudflare build UUID: ${build_uuid}"
+
           scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
@@ -171,20 +175,6 @@ jobs:
               "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}")"
             echo "Saved Cloudflare build configuration (safe fields only):"
             jq -c '{success, errors, messages, production_branch: .result.git_repository.branch, production_build_command: .result.production_settings.build_command, production_deploy_command: .result.production_settings.deploy_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
-            previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
-              -H "Authorization: Bearer ${CF_API_TOKEN}" \
-              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews")"
-            preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
-            if [[ -n "${preview_id}" ]]; then
-              preview_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
-                -H "Authorization: Bearer ${CF_API_TOKEN}" \
-                "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews/${preview_id}")"
-              echo "Existing migration preview settings:"
-              jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, auto_build: .result.auto_build, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
-            else
-              echo "INFO: No existing migration preview was returned by the Builds API."
-              jq -c '{success, errors, messages}' <<<"${previews_json}" || true
-            fi
 
             previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
               -H "Authorization: Bearer ${CF_API_TOKEN}" \
@@ -200,24 +190,35 @@ jobs:
                 echo "Migration preview's own saved settings (safe fields only):"
                 jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, auto_build: .result.auto_build, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
               else
-                echo "INFO: No dedicated Worker Preview record exists for migration/cloudflare-audit."
+                echo "INFO: No dedicated migration preview record exists."
               fi
             else
               echo "INFO: Could not list dedicated Worker Previews."
               jq -c '{success, errors, messages}' <<<"${previews_json}" || true
             fi
           fi
+
           metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}")"
-          jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, status: .result.status, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, commit_hash: .result.build_trigger_metadata.commit_hash, branch: .result.build_trigger_metadata.branch}}' <<<"${metadata_json}" || true
+          jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, status: .result.status, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, root_directory: .result.build_trigger_metadata.root_directory, commit_hash: .result.build_trigger_metadata.commit_hash, branch: .result.build_trigger_metadata.branch}}' <<<"${metadata_json}" || true
+
           logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
           if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
-            jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}" \
-              | grep -Ei 'Executing user|inject_insights_i18n|Site translation injection|Traceback|error|failed|wrangler preview|Preview URL' || true
+            build_lines="$(jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}")"
+            echo "Relevant Cloudflare build output:"
+            printf '%s\n' "${build_lines}" | grep -Ei 'Executing user|inject_insights_i18n|Site translation injection|Traceback|error|failed|wrangler preview|Preview URL' || true
+            preview_url="$(printf '%s\n' "${build_lines}" | sed -nE 's/.*Preview URL: (https:\/\/[^[:space:]]+).*/\1/p' | tail -n 1)"
+            if [[ -n "${preview_url}" ]]; then
+              echo "Resolved stable branch Preview URL: ${preview_url}"
+              echo "preview_url=${preview_url}" >> "${GITHUB_OUTPUT}"
+            else
+              echo "INFO: Cloudflare build logs did not expose a stable Preview URL."
+            fi
           else
+            echo "INFO: Cloudflare build logs could not be read."
             jq -c '{success, errors, messages}' <<<"${logs_json}" || true
           fi
 
@@ -226,106 +227,15 @@ jobs:
         if: github.ref == 'refs/heads/migration/cloudflare-audit'
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ steps.preview_build_details.outputs.preview_url }}
         run: |
           set -euo pipefail
-
-          # Resolve the open PR for this exact branch/commit.
-          pulls_url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls"
-          pull_requests="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            --get \
-            --data-urlencode "state=open" \
-            --data-urlencode "per_page=100" \
-            "${pulls_url}")"
-
-          # A newer push may advance the PR head while this older push run
-          # is still waiting for Cloudflare. Resolve the PR by branch, then
-          # match the immutable build comment to this run's exact SHA below.
-          pr_number="$(jq -r --arg branch "${GITHUB_REF_NAME}" '[.[]? | select(.head.ref == $branch)] | first | .number // empty' <<<"${pull_requests}")"
-          if [[ -z "${pr_number}" ]]; then
-            echo "Open pull requests visible to this workflow token (safe branch metadata):"
-            jq -c '[.[]? | {number, head_ref: .head.ref, head_repo: .head.repo.full_name}]' <<<"${pull_requests}" || true
-            echo "::error::No open pull request was found for branch ${GITHUB_REF_NAME}."
+          if [[ -z "${PREVIEW_URL:-}" ]]; then
+            echo "::error::No stable branch Preview URL was returned by the exact Cloudflare build logs."
             exit 1
           fi
-          echo "Resolved migration pull request: #${pr_number}"
-
-          comments_url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${pr_number}/comments?per_page=100"
-          comments_file="/tmp/ia-cloudflare-pr-comments.json"
-
-          # Cloudflare's PR bot comment includes a machine-readable payload
-          # tying the exact source commit to its immutable deployment URL.
-          # Poll briefly because the build check and bot comment can finish
-          # within a few seconds of one another.
-          for attempt in $(seq 1 120); do
-            curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
-              -H "Accept: application/vnd.github+json" \
-              -H "Authorization: Bearer ${GH_TOKEN}" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "${comments_url}" -o "${comments_file}"
-
-            if python3 - "${GITHUB_SHA}" "${GITHUB_OUTPUT}" "${comments_file}" <<'PY'
-          import base64
-          import json
-          import re
-          import sys
-
-          commit_sha, output_path, comments_path = sys.argv[1:4]
-          comments = json.loads(open(comments_path, encoding="utf-8").read())
-
-          for comment in reversed(comments):
-              if comment.get("user", {}).get("login") != "cloudflare-workers-and-pages[bot]":
-                  continue
-
-              body = comment.get("body") or ""
-              match = re.search(r"\[cloudflare-bot-data\]:\s*#([A-Za-z0-9+/=]+)", body)
-              if not match:
-                  continue
-
-              try:
-                  payload = json.loads(base64.b64decode(match.group(1), validate=True))
-              except (ValueError, json.JSONDecodeError):
-                  continue
-
-              for row in payload.get("rows", []):
-                  if row.get("commit_hash") != commit_sha:
-                      continue
-
-                  status = str(row.get("status") or "").lower()
-                  urls = row.get("deployment_urls") or []
-                  preview_url = next(
-                      (
-                          url.rstrip("/")
-                          for url in urls
-                          if isinstance(url, str)
-                          and url.startswith("https://")
-                          and ".workers.dev" in url
-                      ),
-                      None,
-                  )
-
-                  if status == "deployed" and preview_url:
-                      with open(output_path, "a", encoding="utf-8") as output:
-                          output.write(f"preview_url={preview_url}\n")
-                      print(f"Cloudflare bot confirmed commit {commit_sha} deployed to {preview_url}")
-                      sys.exit(0)
-
-          sys.exit(1)
-          PY
-            then
-              exit 0
-            fi
-
-            echo "Waiting for Cloudflare's immutable deployment URL for ${GITHUB_SHA} (poll ${attempt}/120)."
-            sleep 5
-          done
-
-          echo "::error::Cloudflare deployed the commit, but its PR bot did not publish a matching immutable preview URL."
-          exit 1
-
+          echo "Cloudflare Preview URL for ${GITHUB_SHA}: ${PREVIEW_URL}"
+          echo "preview_url=${PREVIEW_URL}" >> "${GITHUB_OUTPUT}"
 
       - name: Inspect Cloudflare build command and translation injector output
         if: always() && github.ref == 'refs/heads/migration/cloudflare-audit'
