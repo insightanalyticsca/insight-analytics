@@ -441,3 +441,28 @@ jobs:
           grep -qi '^access-control-allow-origin: https://insight-analytics.ca' "$translation_headers"
           echo "PASS translation Worker health + production CORS allow-origin"
 
+          # Preview-origin CORS checks are diagnostic until the separate
+          # translation and Groq Workers receive their narrow preview allowlists.
+          PREVIEW_ORIGIN="${BASE_URL%/}"
+          check_preview_cors() {
+            local label="$1"
+            local endpoint="$2"
+            local headers="/tmp/ia-${label}-preview-cors.txt"
+            local status allow
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
+              -D "$headers" -o /dev/null -w "%{http_code}" -X OPTIONS \
+              -H "Origin: $PREVIEW_ORIGIN" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type" \
+              "$endpoint")"
+            allow="$(awk 'tolower($1) == "access-control-allow-origin:" {gsub(/\r/, "", $2); print $2}' "$headers" | tail -n 1)"
+            if [[ "$allow" == "$PREVIEW_ORIGIN" ]]; then
+              echo "PASS $label preview CORS ($status)"
+            else
+              echo "::warning::$label does not yet allow preview origin (HTTP $status; allow-origin=${allow:-<missing>}; expected $PREVIEW_ORIGIN)."
+            fi
+          }
+
+          check_preview_cors "translation" "https://ia-google-translation.insight-analytics.workers.dev/translate"
+          check_preview_cors "Groq" "https://groq-proxy.insight-analytics.workers.dev/groq-proxy"
+
