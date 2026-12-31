@@ -357,6 +357,22 @@ jobs:
           fi
           echo "Cloudflare preview build UUID: ${build_uuid}"
 
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -n "${worker_tag}" ]]; then
+            config_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}")"
+            echo "Cloudflare saved build settings (commands only):"
+            jq -c '{success, errors, messages, production_build_command: .result.production_settings.build_command, production_deploy_command: .result.production_settings.deploy_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
+          else
+            echo "INFO: Could not resolve Worker tag to inspect saved build settings."
+          fi
+
           metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             -H "Content-Type: application/json" \
