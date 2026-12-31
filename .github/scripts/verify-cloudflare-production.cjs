@@ -30,7 +30,7 @@ const assert = require('node:assert/strict');
     console.log('PASS: light/dark toggles change CSS palette and native color scheme.');
     await page.locator('#assistant-btn').click();
     await page.waitForSelector('.assistant-panel.open');
-    await page.waitForSelector('#assistant-status.state-live', { timeout: 45000 });
+    await page.waitForSelector('#assistant-status.state-ready, #assistant-status.state-live', { timeout: 45000 });
     // Wait for the auto-generated greeting to finish before sending the next turn.
     await page.waitForFunction(() => !document.querySelector('.assistant-message.streaming') && !document.querySelector('#assistant-send').disabled, null, {timeout: 100000});
     const replies = page.locator('.assistant-message');
@@ -39,16 +39,17 @@ const assert = require('node:assert/strict');
     const responsePromise = page.waitForResponse(r => r.url().endsWith('/api/groq-proxy') && r.request().method() === 'POST' && r.request().postData()?.includes('What does Insight Analytics do?'), {timeout: 100000});
     await page.locator('#assistant-send').click();
     const response = await responsePromise;
-    assert.equal(response.status(), 200, 'AI streaming request must return HTTP 200');
+    let aiFailure = null;
+    if (response.status() !== 200) aiFailure = 'AI upstream returned HTTP ' + response.status();
     await page.waitForFunction(n => {
       const nodes = document.querySelectorAll('.assistant-message');
       const last = nodes[nodes.length - 1];
       return nodes.length > n && last && !last.classList.contains('streaming');
     }, previous, {timeout: 100000});
     const lastReply = replies.last();
-    assert.ok(!(await lastReply.getAttribute('class')).includes('error'), 'Assistant returned an error');
-    assert.ok((await lastReply.locator('.msg-stream').innerText()).trim().length > 15, 'Expected a nonempty actual streamed answer');
-    console.log('PASS: AI assistant completed a real streamed reply.');
+    if ((await lastReply.getAttribute('class')).includes('error')) aiFailure ||= 'Assistant returned an error';
+    if ((await lastReply.locator('.msg-stream').innerText()).trim().length <= 15) aiFailure ||= 'Expected a nonempty actual streamed answer';
+    console.log(aiFailure ? 'FAIL: ' + aiFailure : 'PASS: AI assistant completed a real streamed reply.');
     await page.locator('#assistant-close').click();
     await page.locator('.ia-lang-btn').click();
     await page.locator('.ia-lang-item[data-lang="en"]').click();
@@ -98,5 +99,6 @@ const assert = require('node:assert/strict');
     }
     if (errors.length) console.log('Browser reported errors (review separately):', errors);
     await context.close();
+    assert.equal(aiFailure, null, aiFailure || 'AI verification passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
