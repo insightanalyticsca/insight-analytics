@@ -62,6 +62,47 @@ jobs:
             echo "No static-site asset changed; skipping Cloudflare Preview wait and HTTP smoke tests."
           fi
 
+      - name: Inspect existing migration Preview settings
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        continue-on-error: true
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Preview settings inspection skipped; Cloudflare credentials unavailable."
+            exit 0
+          fi
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -z "${worker_tag}" ]]; then
+            echo "INFO: Worker tag unavailable."
+            jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
+            exit 0
+          fi
+          previews_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews")"
+          if ! jq -e '.success == true' <<<"${previews_json}" >/dev/null; then
+            echo "INFO: Could not list existing Worker Previews."
+            jq -c '{success, errors, messages}' <<<"${previews_json}" || true
+            exit 0
+          fi
+          preview_id="$(jq -r '.result[]? | select(.branch == "migration/cloudflare-audit") | .preview_id // empty' <<<"${previews_json}" | head -n 1)"
+          if [[ -z "${preview_id}" ]]; then
+            echo "INFO: No existing Preview for migration/cloudflare-audit."
+            exit 0
+          fi
+          preview_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/previews/${preview_id}")"
+          echo "Existing migration Preview settings:"
+          jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
