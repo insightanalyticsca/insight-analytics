@@ -46,6 +46,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Determine whether this push requires a static Worker Preview
         id: preview_needed
@@ -53,7 +55,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          changed_paths="$(jq -r '[.commits[]?.added[]?, .commits[]?.modified[]?, .commits[]?.removed[]?, .head_commit.added[]?, .head_commit.modified[]?, .head_commit.removed[]?] | .[]?' "${GITHUB_EVENT_PATH}")"
+          before_sha="$(jq -r '.before // empty' "${GITHUB_EVENT_PATH}")"
+          if [[ -n "${before_sha}" && "${before_sha}" != "0000000000000000000000000000000000000000" ]]; then
+            changed_paths="$(git diff --name-only "${before_sha}" "${GITHUB_SHA}")"
+          else
+            changed_paths="$(git show --format= --name-only "${GITHUB_SHA}")"
+          fi
           if printf '%s\n' "${changed_paths}" | grep -Eq '^(wrangler\.jsonc|\.assetsignore|\.github/scripts/inject_insights_i18n\.py|\.github/workflows/cloudflare-static-validation\.yml|index\.html|insights/|faq/|demos/|solutions-showcase/|js/|css/)'; then
             echo "required=true" >> "${GITHUB_OUTPUT}"
             echo "A static-site asset changed; waiting for and testing the Cloudflare Preview."
