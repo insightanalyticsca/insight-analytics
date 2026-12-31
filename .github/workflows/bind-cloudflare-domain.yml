@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/bind-cloudflare-domain.yml']
+    paths: ['.github/workflows/bind-cloudflare-domain.yml', '.github/scripts/bind_cloudflare_domain.py']
 permissions:
   contents: read
 jobs:

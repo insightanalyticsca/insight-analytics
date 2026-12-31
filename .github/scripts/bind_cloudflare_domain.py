@@ -76,6 +76,40 @@ def live(host,seconds=150):
         time.sleep(10)
     raise RuntimeError("HTTPS/gateway not yet verified for "+host+"; leave GitHub public and wait for propagation.")
 
+def verify_public_dns():
+    mx={(int(x.split()[0]),x.split()[1].rstrip(".")) for x in dig(DOMAIN,"MX")}
+    if mx != {(10,"mx.zoho.com"),(20,"mx2.zoho.com"),(50,"mx3.zoho.com")}:
+        raise RuntimeError("Public MX differs from exported DNS; no routing changes.")
+    for host,target in [("mail."+DOMAIN,"domain.mail.yandex.net"),("_domainconnect."+DOMAIN,"_domainconnect.gd.domaincontrol.com")]:
+        if {x.rstrip(".") for x in dig(host,"CNAME")} != {target}:
+            raise RuntimeError("Public DNS alias mismatch: "+host)
+    for name,expected in TXT.items():
+        actual={hashlib.sha256(normalize_txt(x).encode()).hexdigest() for x in dig(name,"TXT")}
+        if not expected.issubset(actual):
+            raise RuntimeError("Public TXT mismatch: "+name)
+    print("PASS: public DNS confirms both aliases, all three MX records and five exported TXT records",flush=True)
+
+def public_fallback(zone):
+    verify_public_dns()
+    if not binding(DOMAIN):
+        a=set(dig(DOMAIN,"A"))
+        if a!=OLD_A or dig(DOMAIN,"AAAA") or dig(DOMAIN,"CNAME"):
+            raise RuntimeError("Apex not bound and public DNS is not the expected original GitHub configuration; no routing changes.")
+        attach(DOMAIN,zone)
+    else:
+        print("PASS: existing apex Worker binding verified",flush=True)
+    live(DOMAIN)
+    host="www."+DOMAIN
+    if not binding(host):
+        if dig(host,"CNAME") or dig(host,"A") or dig(host,"AAAA"):
+            raise RuntimeError("Apex is live; www has existing DNS records. No records were deleted. Add www Custom Domain using the Cloudflare dashboard after resolving the exact conflict.")
+        attach(host,zone)
+    else:
+        print("PASS: existing www Worker binding verified",flush=True)
+    live(host)
+    verify_public_dns()
+    print("PASS: both Worker custom domains verified and public mail DNS preserved.",flush=True)
+
 # Wait for active delegation, then validate the exact account and authoritative zone.
 for attempt in range(12):
     zones=cf("/zones?name="+DOMAIN+"&account.id="+ACCOUNT)
@@ -88,7 +122,15 @@ for attempt in range(12):
     time.sleep(10)
 else: raise RuntimeError("Zone activation or DNS propagation is pending; no routing changes made.")
 zone=z["id"]
-rr=records(zone);verify_mail_and_txt(rr)
+try:
+    rr=records(zone)
+except RuntimeError as exc:
+    if "Authentication error" not in str(exc) or "10000" not in str(exc):
+        raise
+    print("DNS API is not authorized; using public DNS verification and Worker API only. No DNS deletion permitted.",flush=True)
+    public_fallback(zone)
+    raise SystemExit(0)
+verify_mail_and_txt(rr)
 # Work on the apex first, without deleting existing DNS by hand.
 if not binding(DOMAIN):
     current=[r for r in rr if r["name"]==DOMAIN and r["type"] in ("A","AAAA","CNAME")]
