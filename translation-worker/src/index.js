@@ -56,7 +56,7 @@ function cors(origin) {
     'Access-Control-Max-Age': '86400',
     'Access-Control-Expose-Headers': 'X-IA-Translation-Cache, Retry-After'
   };
-  if (origin && ALLOWED_ORIGINS.has(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  if (origin && isAllowedOrigin(origin)) headers['Access-Control-Allow-Origin'] = origin;
   return headers;
 }
 
@@ -1061,7 +1061,7 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const headers = cors(origin);
 
-    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    if (origin && !isAllowedOrigin(origin)) {
       return json({ error: { message: 'Origin not allowed.' } }, 403);
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers });
