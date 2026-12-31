@@ -1,0 +1,81 @@
+name: Deploy and verify Cloudflare production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Auto-Blog Generator", "SEO Optimization Cron"]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare identical public assets
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/inject_insights_i18n.py
+          node --check js/app.js
+          node --check js/assistant.js
+          node --check js/i18n.js
+          node --check translation-worker/src/index.js
+      - name: Confirm Cloudflare deployment credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CF_TOKEN" && test -n "$CF_ACCOUNT" || { echo "::error::Cloudflare deployment credentials are missing"; exit 1; }
+      - name: Deploy the public website Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.136.3"
+          command: deploy --config wrangler.jsonc
+      - name: Check deployed routes, assets, private file exclusions and service CORS
+        env:
+          SITE_URL: https://insight-analytics.insight-analytics.workers.dev
+        run: |
+          set -euo pipefail
+          for path in / /faq/ /demos/ /insights/ /dashboard-builder/ /solutions-showcase/ /demos/ai-dashboard-builder.html /demos/database-archaeology.html /demos/fuzzy-address-matching.html /demos/personalized-power-automate.html /demos/universal-dashboard-builder.html /demos/universal-time-series-prediction.html /demos/weather-load-forecast.html /dashboards-preview/custom-html/executive-customer-payments.html /dashboards-preview/custom-html/executive-ebill-performance.html /dashboards-preview/custom-html/its-service-health.html /data/historical/nasdaq.json /data/groq-config.json /css/styles.css /js/app.js /js/assistant.js /js/i18n.js /manifest.json /service-worker.js /sitemap.xml /robots.txt; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 30 "$SITE_URL$path" -o /tmp/ia-response
+            test -s /tmp/ia-response
+            echo "PASS: $path"
+          done
+          for path in /.github/workflows/deploy-cloudflare.yml /translation-worker/src/index.js /seo-state.json /wrangler.jsonc; do
+            status=$(curl --silent --show-error --location --max-time 20 -o /dev/null -w '%{http_code}' "$SITE_URL$path")
+            test "$status" = 404 || { echo "::error::Private path $path returned $status"; exit 1; }
+            echo "PASS: $path is not public"
+          done
+          for endpoint in https://ia-google-translation.insight-analytics.workers.dev/translate https://groq-proxy.insight-analytics.workers.dev/groq-proxy; do
+            ready=false
+            for attempt in $(seq 1 30); do
+              status=$(curl --silent --show-error --max-time 20 -X OPTIONS -H "Origin: $SITE_URL" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type" -D /tmp/ia-cors -o /dev/null -w '%{http_code}' "$endpoint" || true)
+              allow=$(awk 'tolower($1)=="access-control-allow-origin:" {gsub(/\r/,"",$2); print $2}' /tmp/ia-cors | tail -1)
+              if [[ "$status" == 200 || "$status" == 204 ]] && [[ "$allow" == "$SITE_URL" || "$allow" == "*" ]]; then
+                echo "PASS: $endpoint CORS ($status)"; ready=true; break
+              fi
+              sleep 10
+            done
+            if [[ "$ready" != true ]]; then echo "::error::Production CORS failed for $endpoint ($status; origin ${allow:-missing})"; exit 1; fi
+          done
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify production theme, AI response and real translation
+        env:
+          SITE_URL: https://insight-analytics.insight-analytics.workers.dev
+        run: node .github/scripts/verify-cloudflare-production.cjs
