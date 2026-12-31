@@ -215,10 +215,6 @@ jobs:
                   if status == "deployed" and preview_url:
                       with open(output_path, "a", encoding="utf-8") as output:
                           output.write(f"preview_url={preview_url}\n")
-                      logs_link = row.get("logs_link") or ""
-                      build_match = re.search(r"/builds/([0-9a-fA-F-]{36})(?:$|[/?#])", logs_link)
-                      if build_match:
-                          output.write(f"build_uuid={build_match.group(1)}\n")
                       print(f"Cloudflare bot confirmed commit {commit_sha} deployed to {preview_url}")
                       sys.exit(0)
 
@@ -246,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
-            echo "::warning::Cloudflare build-log inspection skipped; account credentials are unavailable."
+            echo "INFO:Cloudflare build-log inspection skipped; account credentials are unavailable."
             exit 0
           fi
 
@@ -258,7 +254,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
 
           if ! jq -e '.success == true' <<<"${scripts_json}" >/dev/null; then
-            echo "::warning::Could not list Worker scripts to resolve the Workers Builds script tag."
+            echo "INFO:Could not list Worker scripts to resolve the Workers Builds script tag."
             jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
             echo "Workers Builds inspection requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
             exit 0
@@ -266,7 +262,7 @@ jobs:
 
           worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
           if [[ -z "${worker_tag}" ]]; then
-            echo "::warning::Could not resolve the script tag for Worker insight-analytics."
+            echo "INFO:Could not resolve the script tag for Worker insight-analytics."
             exit 0
           fi
 
@@ -276,7 +272,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/builds?per_page=200")"
 
           if ! jq -e '.success == true' <<<"${builds_json}" >/dev/null; then
-            echo "::warning::Could not list Workers Builds for insight-analytics."
+            echo "INFO:Could not list Workers Builds for insight-analytics."
             jq -c '{success, errors, messages}' <<<"${builds_json}" || true
             echo "Workers Builds inspection requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
             exit 0
@@ -284,7 +280,7 @@ jobs:
 
           matching_build="$(jq -c --arg sha "${GITHUB_SHA}" '[.result[]? | select(.build_trigger_metadata.commit_hash == $sha)] | sort_by(.created_on) | last // empty' <<<"${builds_json}")"
           if [[ -z "${matching_build}" || "${matching_build}" == "null" ]]; then
-            echo "::warning::No Workers Build API record matched commit ${GITHUB_SHA}."
+            echo "INFO:No Workers Build API record matched commit ${GITHUB_SHA}."
             echo "Recent Cloudflare build records (safe metadata only):"
             jq -c '[.result[]? | {build_uuid, created_on, status, build_outcome, commit_hash: .build_trigger_metadata.commit_hash, branch: .build_trigger_metadata.branch}] | .[:10]' <<<"${builds_json}"
             exit 0
@@ -299,7 +295,7 @@ jobs:
           echo "Cloudflare build outcome: $(jq -r '.build_outcome // "<not reported>"' <<<"${matching_build}")"
 
           if [[ -z "${build_uuid}" ]]; then
-            echo "::warning::The matching Cloudflare build record did not include a build UUID."
+            echo "INFO:The matching Cloudflare build record did not include a build UUID."
             exit 0
           fi
 
@@ -317,7 +313,7 @@ jobs:
               else tostring end
             ' <<<"${logs_json}" | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|no such file|not found|build command|deploy command' || true
           else
-            echo "::warning::The matching Cloudflare build was found, but its logs could not be read."
+            echo "INFO:The matching Cloudflare build was found, but its logs could not be read."
             jq -c '{success, errors, messages}' <<<"${logs_json}" || true
             echo "Build-log access requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
           fi
