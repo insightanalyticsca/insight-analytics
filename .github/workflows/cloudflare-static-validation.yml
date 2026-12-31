@@ -47,6 +47,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Determine whether this push requires a static Worker Preview
+        id: preview_needed
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed_paths="$(jq -r '[.head_commit.added[]?, .head_commit.modified[]?, .head_commit.removed[]?] | .[]?' "${GITHUB_EVENT_PATH}")"
+          if printf '%s\n' "${changed_paths}" | grep -Eq '^(wrangler\.jsonc|\.assetsignore|\.github/scripts/inject_insights_i18n\.py|index\.html|insights/|faq/|demos/|solutions-showcase/|js/|css/)'; then
+            echo "required=true" >> "${GITHUB_OUTPUT}"
+            echo "A static-site asset changed; waiting for and testing the Cloudflare Preview."
+          else
+            echo "required=false" >> "${GITHUB_OUTPUT}"
+            echo "No static-site asset changed; skipping Cloudflare Preview wait and HTTP smoke tests."
+          fi
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -99,7 +114,7 @@ jobs:
         run: npx --yes wrangler@4.136.3 deploy --dry-run --outdir=/tmp/ia-wrangler-dry-run
 
       - name: Wait for Cloudflare Workers Builds preview
-        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,7 +153,7 @@ jobs:
 
       - name: Inspect saved Cloudflare preview build settings and resolve its URL
         id: preview_build_details
-        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -224,7 +239,7 @@ jobs:
 
       - name: Resolve exact Cloudflare preview deployment for this commit
         id: preview_lookup
-        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         shell: bash
         env:
           PREVIEW_URL: ${{ steps.preview_build_details.outputs.preview_url }}
@@ -238,7 +253,7 @@ jobs:
           echo "preview_url=${PREVIEW_URL}" >> "${GITHUB_OUTPUT}"
 
       - name: Inspect Cloudflare build command and translation injector output
-        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -325,7 +340,7 @@ jobs:
 
 
       - name: Inspect exact Cloudflare preview build record and logs
-        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -389,7 +404,7 @@ jobs:
           fi
 
       - name: Smoke test Cloudflare preview website and production translation CORS
-        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         shell: bash
         env:
           BASE_URL: ${{ steps.preview_lookup.outputs.preview_url }}
