@@ -23,16 +23,146 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Inject runtime AI translation into public site pages
         run: python3 .github/scripts/inject_insights_i18n.py
         env:
           SITE_ROOT: ${{ github.workspace }}
+      - name: Validate translation, AI assistant, and theme assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile .github/scripts/inject_insights_i18n.py
+          node --check js/app.js
+          node --check js/assistant.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path(".")
+          index = (root / "index.html").read_text(encoding="utf-8")
+          app = (root / "js/app.js").read_text(encoding="utf-8")
+          css = (root / "css/styles.css").read_text(encoding="utf-8")
+          config = (root / "data/groq-config.json").read_text(encoding="utf-8")
+
+          assert 'id="assistant-btn"' in index, "Homepage AI assistant button was not injected."
+          assert '/js/assistant.js?v=1.0.0-groq-worker' in index, "Homepage AI assistant runtime was not injected."
+          assert 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy' in config, "Assistant config does not use the Cloudflare Groq Worker."
+          assert 'root.style.colorScheme = theme;' in app, "Theme toggle does not update the native color scheme."
+          assert '[data-theme="dark"]' in css, "Dark theme CSS is missing."
+          assert 'var(--bg)' in css, "Theme variable palette is missing."
+
+          html_pages = sorted(root.rglob("*.html"))
+          assistant_pages = 0
+          for path in html_pages:
+              if ".github" in path.parts or "dashboards-preview" in path.parts or "translation-worker" in path.parts:
+                  continue
+              if "solutions-showcase" in path.parts:
+                  continue
+              html = path.read_text(encoding="utf-8")
+              if re.search(r"""<button\b(?=[^>]*\bid=["']theme-toggle["'])""", html, re.I):
+                  assert html.count('id="assistant-btn"') == 1, f"Missing or duplicate assistant button: {path}"
+                  assert html.count('/js/assistant.js?v=1.0.0-groq-worker') == 1, f"Missing or duplicate assistant runtime: {path}"
+                  assistant_pages += 1
+
+          assert assistant_pages > 0, "No pages received the AI assistant."
+          print(f"Validated assistant injection on {assistant_pages} pages; theme and translation assets are present.")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: End-to-end verify production and Preview theme, AI assistant, and translation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          for site_url in \
+            "https://insight-analytics.ca" \
+            "https://migration-cloudflare-audit-insight-analytics.insight-analytics.workers.dev"; do
+            SITE_URL="$site_url" node <<'NODE'
+          const { chromium } = require('playwright');
+
+          async function verifySite(browser, siteUrl) {
+            const label = siteUrl.includes('workers.dev') ? 'Cloudflare Preview' : 'production';
+            const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+            const page = await context.newPage();
+            page.setDefaultTimeout(30000);
+            page.on('pageerror', error => console.error('[' + label + ' browser page error]', error.message));
+
+            try {
+              await page.goto(siteUrl + '/?production-e2e=' + Date.now(), {
+                waitUntil: 'domcontentloaded',
+                timeout: 60000
+              });
+
+              await page.waitForSelector('#theme-toggle');
+              await page.waitForFunction(() =>
+                ['light', 'dark'].includes(document.documentElement.getAttribute('data-theme'))
+              );
+
+              const originalTheme = await page.locator('html').getAttribute('data-theme');
+              await page.locator('#theme-toggle').click();
+              await page.waitForFunction(previous =>
+                document.documentElement.getAttribute('data-theme') !== previous,
+                originalTheme,
+                { timeout: 10000 }
+              );
+              const changedTheme = await page.locator('html').getAttribute('data-theme');
+              if (changedTheme !== (originalTheme === 'dark' ? 'light' : 'dark')) {
+                throw new Error(label + ': theme toggle did not switch to the opposite theme.');
+              }
+              await page.locator('#theme-toggle').click();
+              console.log('PASS: ' + label + ' light/dark theme toggle.');
+
+              await page.waitForSelector('#assistant-btn', { timeout: 20000 });
+              await page.locator('#assistant-btn').click();
+              await page.waitForSelector('.assistant-panel.open', { timeout: 10000 });
+              await page.waitForSelector('#assistant-status.state-live', { timeout: 20000 });
+
+              const beforeMessages = await page.locator('.assistant-message .msg-bubble').count();
+              await page.locator('#assistant-input').fill('Reply with exactly E2E_OK.');
+              await page.locator('#assistant-send').click();
+              await page.waitForFunction(before => {
+                const nodes = Array.from(document.querySelectorAll('.assistant-message .msg-bubble'));
+                return nodes.length > before && nodes[nodes.length - 1].textContent.trim().length > 0;
+              }, beforeMessages, { timeout: 60000 });
+              console.log('PASS: ' + label + ' AI assistant opens, verifies live, and receives a streamed answer.');
+
+              await page.locator('#assistant-close').click();
+              const originalHeading = await page.locator('h1').first().innerText();
+              await page.locator('.ia-lang-btn').click();
+              await page.locator('.ia-lang-item[data-lang="fr"]').click();
+              await page.waitForFunction(() =>
+                document.querySelector('.ia-lang-code')?.textContent === 'FR'
+              );
+              await page.waitForFunction(original =>
+                document.querySelector('h1') &&
+                document.querySelector('h1').innerText.trim() !== original.trim(),
+                originalHeading,
+                { timeout: 90000 }
+              );
+              console.log('PASS: ' + label + ' language selector triggers visible French translation.');
+            } finally {
+              await context.close();
+            }
+          }
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            try {
+              await verifySite(browser, process.env.SITE_URL);
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+          done

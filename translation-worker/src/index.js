@@ -43,16 +43,17 @@ const LANGUAGES = Object.freeze({
 const ALLOWED_ORIGINS = new Set([
   'https://insight-analytics.ca',
   'https://www.insight-analytics.ca',
+  'https://insight-analytics.insight-analytics.workers.dev',
   'https://insightanalyticsca.github.io',
   'http://localhost:8000',
   'http://127.0.0.1:8000'
 ]);
 
-// Cloudflare creates immutable preview hosts in this exact namespace pattern.
-// Permit those previews for validation without opening CORS to arbitrary
-// workers.dev origins or unrelated Workers in the account.
 function isAllowedOrigin(origin) {
-  if (ALLOWED_ORIGINS.has(origin)) return true;
+  if (origin && ALLOWED_ORIGINS.has(origin)) return true;
+
+  // Permit only this site's HTTPS Cloudflare Workers Builds preview hosts:
+  // stable branch URLs and immutable deployment URLs share this exact suffix.
   try {
     const parsed = new URL(origin);
     return parsed.protocol === 'https:' &&
@@ -70,7 +71,7 @@ function cors(origin) {
     'Access-Control-Max-Age': '86400',
     'Access-Control-Expose-Headers': 'X-IA-Translation-Cache, Retry-After'
   };
-  if (origin && isAllowedOrigin(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  if (isAllowedOrigin(origin)) headers['Access-Control-Allow-Origin'] = origin;
   return headers;
 }
 
