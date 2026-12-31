@@ -39,10 +39,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
@@ -85,7 +85,7 @@ jobs:
           print(f"Translation injection verified for {len(checks)} representative pages.")
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -243,36 +243,70 @@ jobs:
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          BUILD_UUID: ${{ steps.preview_lookup.outputs.build_uuid }}
         run: |
           set -euo pipefail
-          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" || -z "${BUILD_UUID:-}" ]]; then
-            echo "::warning::Cloudflare build-log inspection skipped; a required value is unavailable."
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "::warning::Cloudflare build-log inspection skipped; account credentials are unavailable."
             exit 0
           fi
 
-          build_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+          # Cloudflare's PR comment links to a deployment, not a build UUID.
+          # Resolve this commit's build from the official Builds API instead.
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${BUILD_UUID}")"
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
 
-          if ! jq -e '.success == true' <<<"${build_json}" >/dev/null; then
-            echo "::warning::The configured Cloudflare API token cannot read Workers Builds metadata; response follows."
-            jq -c '{success, errors, messages}' <<<"${build_json}" || true
+          if ! jq -e '.success == true' <<<"${scripts_json}" >/dev/null; then
+            echo "::warning::Could not list Worker scripts to resolve the Workers Builds script tag."
+            jq -c '{success, errors, messages}' <<<"${scripts_json}" || true
+            echo "Workers Builds inspection requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
             exit 0
           fi
 
-          build_command="$(jq -r '.result.build_trigger_metadata.build_command // "<missing>"' <<<"${build_json}")"
-          root_directory="$(jq -r '.result.build_trigger_metadata.root_directory // "<default>"' <<<"${build_json}")"
-          deploy_command="$(jq -r '.result.build_trigger_metadata.deploy_command // "<missing>"' <<<"${build_json}")"
-          echo "Cloudflare recorded build command: ${build_command}"
-          echo "Cloudflare recorded deploy command: ${deploy_command}"
-          echo "Cloudflare recorded root directory: ${root_directory}"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -z "${worker_tag}" ]]; then
+            echo "::warning::Could not resolve the script tag for Worker insight-analytics."
+            exit 0
+          fi
+
+          builds_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}/builds?per_page=200")"
+
+          if ! jq -e '.success == true' <<<"${builds_json}" >/dev/null; then
+            echo "::warning::Could not list Workers Builds for insight-analytics."
+            jq -c '{success, errors, messages}' <<<"${builds_json}" || true
+            echo "Workers Builds inspection requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
+            exit 0
+          fi
+
+          matching_build="$(jq -c --arg sha "${GITHUB_SHA}" '[.result[]? | select(.build_trigger_metadata.commit_hash == $sha)] | sort_by(.created_on) | last // empty' <<<"${builds_json}")"
+          if [[ -z "${matching_build}" || "${matching_build}" == "null" ]]; then
+            echo "::warning::No Workers Build API record matched commit ${GITHUB_SHA}."
+            echo "Recent Cloudflare build records (safe metadata only):"
+            jq -c '[.result[]? | {build_uuid, created_on, status, build_outcome, commit_hash: .build_trigger_metadata.commit_hash, branch: .build_trigger_metadata.branch}] | .[:10]' <<<"${builds_json}"
+            exit 0
+          fi
+
+          build_uuid="$(jq -r '.build_uuid // empty' <<<"${matching_build}")"
+          echo "Cloudflare build UUID: ${build_uuid:-<missing>}"
+          echo "Cloudflare recorded build command: $(jq -r '.build_trigger_metadata.build_command // "<missing>"' <<<"${matching_build}")"
+          echo "Cloudflare recorded deploy command: $(jq -r '.build_trigger_metadata.deploy_command // "<missing>"' <<<"${matching_build}")"
+          echo "Cloudflare recorded root directory: $(jq -r '.build_trigger_metadata.root_directory // "<default>"' <<<"${matching_build}")"
+          echo "Cloudflare recorded commit: $(jq -r '.build_trigger_metadata.commit_hash // "<missing>"' <<<"${matching_build}")"
+          echo "Cloudflare build outcome: $(jq -r '.build_outcome // "<not reported>"' <<<"${matching_build}")"
+
+          if [[ -z "${build_uuid}" ]]; then
+            echo "::warning::The matching Cloudflare build record did not include a build UUID."
+            exit 0
+          fi
 
           logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
             -H "Authorization: Bearer ${CF_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${BUILD_UUID}/logs")"
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
 
           if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
             echo "Relevant Cloudflare build-log lines:"
@@ -281,10 +315,11 @@ jobs:
               if type == "array" then [ .[] | select(type == "string") ] | join(" ")
               elif type == "string" then .
               else tostring end
-            ' <<<"${logs_json}" | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|no such file|not found' || true
+            ' <<<"${logs_json}" | grep -Ei 'inject_insights_i18n|Site translation injection|Traceback|error|failed|no such file|not found|build command|deploy command' || true
           else
-            echo "::warning::Cloudflare build logs were not available through the configured API token."
+            echo "::warning::The matching Cloudflare build was found, but its logs could not be read."
             jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+            echo "Build-log access requires Cloudflare Workers CI Read or Workers Metadata Read-Only."
           fi
 
 
