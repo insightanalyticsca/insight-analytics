@@ -30,6 +30,46 @@ jobs:
         run: python3 .github/scripts/inject_insights_i18n.py
         env:
           SITE_ROOT: ${{ github.workspace }}
+      - name: Validate translation, AI assistant, and theme assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile .github/scripts/inject_insights_i18n.py
+          node --check js/app.js
+          node --check js/assistant.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path(".")
+          index = (root / "index.html").read_text(encoding="utf-8")
+          app = (root / "js/app.js").read_text(encoding="utf-8")
+          css = (root / "css/styles.css").read_text(encoding="utf-8")
+          config = (root / "data/groq-config.json").read_text(encoding="utf-8")
+
+          assert 'id="assistant-btn"' in index, "Homepage AI assistant button was not injected."
+          assert '/js/assistant.js?v=1.0.0-groq-worker' in index, "Homepage AI assistant runtime was not injected."
+          assert 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy' in config, "Assistant config does not use the Cloudflare Groq Worker."
+          assert 'root.style.colorScheme = theme;' in app, "Theme toggle does not update the native color scheme."
+          assert '[data-theme="dark"]' in css, "Dark theme CSS is missing."
+          assert 'var(--bg)' in css, "Theme variable palette is missing."
+
+          html_pages = sorted(root.rglob("*.html"))
+          assistant_pages = 0
+          for path in html_pages:
+              if ".github" in path.parts or "dashboards-preview" in path.parts or "translation-worker" in path.parts:
+                  continue
+              if "solutions-showcase" in path.parts:
+                  continue
+              html = path.read_text(encoding="utf-8")
+              if re.search(r"""<button\b(?=[^>]*\bid=["']theme-toggle["'])""", html, re.I):
+                  assert html.count('id="assistant-btn"') == 1, f"Missing or duplicate assistant button: {path}"
+                  assert html.count('/js/assistant.js?v=1.0.0-groq-worker') == 1, f"Missing or duplicate assistant runtime: {path}"
+                  assistant_pages += 1
+
+          assert assistant_pages > 0, "No pages received the AI assistant."
+          print(f"Validated assistant injection on {assistant_pages} pages; theme and translation assets are present.")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
