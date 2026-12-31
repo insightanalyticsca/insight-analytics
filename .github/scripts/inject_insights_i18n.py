@@ -52,33 +52,18 @@ def translator_tag() -> str:
 
 
 
-ASSISTANT_BUTTON = """<button class="assistant-btn" id="assistant-btn" type="button" aria-label="Ask Insight Analytics AI" aria-expanded="false" title="Ask Insight Analytics AI"><i class="fas fa-sparkles" aria-hidden="true"></i><span class="assistant-btn-label">Ask AI</span></button>"""
-ASSISTANT_SCRIPT = '  <script src="/js/assistant.js?v=1.0.0-groq-worker" defer></script>\n'
-
+ASSISTANT_SCRIPT = '  <script src="/js/assistant.js?v=2.0.0-unified" defer></script>' + "\n"
 
 def inject_assistant(html: str) -> str:
-    """Restore the shared AI assistant button/runtime on pages with the site nav."""
-    if 'id="assistant-btn"' not in html and "id='assistant-btn'" not in html:
-        theme_button = re.compile(
-            r"""(<button\b(?=[^>]*\bid=["']theme-toggle["'])[^>]*>.*?</button\s*>)""",
-            flags=re.IGNORECASE | re.DOTALL,
-        )
-        match = theme_button.search(html)
-        if match:
-            html = html[:match.end()] + "\n        " + ASSISTANT_BUTTON + html[match.end():]
-
-    if 'id="assistant-btn"' in html or "id='assistant-btn'" in html:
-        script_pattern = re.compile(
-            r"""<script\b[^>]*src=["'][^"']*/js/assistant\.js(?:\?[^"']*)?["'][^>]*>\s*</script\s*>""",
-            flags=re.IGNORECASE,
-        )
-        if script_pattern.search(html):
-            html = script_pattern.sub(ASSISTANT_SCRIPT.strip(), html)
-        else:
-            close = re.search(r"</body\s*>", html, flags=re.IGNORECASE)
-            if close:
-                html = html[:close.start()] + ASSISTANT_SCRIPT + html[close.start():]
-    return html
+    """Keep one floating assistant on pages that previously had either AI tool."""
+    button_pattern = re.compile(r"""<button\b(?=[^>]*\bid=["']assistant-btn["'])[^>]*>.*?</button\s*>""", flags=re.I | re.S)
+    script_pattern = re.compile(r"""<script\b[^>]*src=["'](?:[^"']*/)?js/(?:assistant|ai-search)\.js(?:\?[^"']*)?["'][^>]*>\s*</script\s*>""", flags=re.I)
+    if not (button_pattern.search(html) or script_pattern.search(html) or re.search(r"""id=["']theme-toggle["']""",html,re.I)):
+        return html
+    html = button_pattern.sub("", html)
+    html = script_pattern.sub("", html)
+    close = re.search(r"</body\s*>", html, flags=re.I)
+    return html[:close.start()] + ASSISTANT_SCRIPT + html[close.start():] if close else html + ASSISTANT_SCRIPT
 
 
 def inject(path: Path, translator: str) -> bool:

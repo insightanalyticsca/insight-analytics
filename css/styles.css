@@ -3438,3 +3438,23 @@ html.ia-translated #ia-ai-note {
   }
 }
 
+
+/* One shared AI assistant — the existing floating bottom-right control. */
+#assistant-btn.assistant-floating-btn {
+  position: fixed; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 99997; width: 56px; height: 56px; border: none; border-radius: 50%;
+  color: #fff; background: linear-gradient(135deg,#6366f1,#06b6d4);
+  box-shadow: 0 4px 20px rgba(99,102,241,.4); display: grid; place-items: center;
+}
+#assistant-btn.assistant-floating-btn::after { display:none; }
+#assistant-btn.assistant-floating-btn:hover { transform: scale(1.06); }
+@media (min-width: 768px) {
+  .assistant-panel { top:auto; bottom:calc(92px + env(safe-area-inset-bottom,0px)); right:24px; height:min(640px,calc(100dvh - 112px)); }
+}
+.assistant-mic { width:40px;height:40px;flex-shrink:0;border:1px solid var(--border);border-radius:50%;background:var(--bg);color:var(--text);cursor:pointer; }
+.assistant-mic.recording { color:#ef4444;border-color:#ef4444; }
+.assistant-page-links { display:grid;gap:6px;margin-top:10px; }
+.assistant-page-link { display:grid;gap:3px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft,var(--bg));color:var(--text);text-decoration:none; }
+.assistant-page-link strong { color:var(--accent,#06B6D4);font-size:12px; }
+.assistant-page-link span { font-size:11px;line-height:1.35;color:var(--muted,#64748b); }
+.msg-stream a { color:var(--accent,#06B6D4); text-decoration:underline; }
