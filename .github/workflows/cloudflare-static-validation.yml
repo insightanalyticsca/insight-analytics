@@ -103,6 +103,63 @@ jobs:
           fi
           npx --yes wrangler@4.136.3 preview --name migration-cloudflare-audit --message "PR #1 isolated migration preview"
 
+      - name: Smoke test Cloudflare preview website and production translation CORS
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://migration-cloudflare-audit-insight-analytics.insight-analytics.workers.dev"
+
+          check_page() {
+            local path="$1"
+            local body="/tmp/ia-preview-$(echo "$path" | tr '/?&' '___').html"
+            local headers="/tmp/ia-preview-headers.txt"
+            curl --silent --show-error --fail --connect-timeout 10 --max-time 45 \
+              -D "$headers" "$BASE_URL$path" -o "$body"
+            local status
+            status="$(awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }' "$headers")"
+            echo "PASS HTTP $status $path"
+            if [[ "$path" == *.html || "$path" == "/" || "$path" == */ ]]; then
+              if ! grep -q '/js/i18n.js' "$body"; then
+                echo "::error::Translation runtime missing from $path"
+                exit 1
+              fi
+            fi
+          }
+
+          check_page "/"
+          check_page "/index.html"
+          check_page "/insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"
+          check_page "/faq/"
+          check_page "/demos/"
+          check_page "/solutions-showcase/"
+          check_page "/manifest.json"
+          check_page "/service-worker.js"
+          check_page "/css/styles.css?v=4.97.0"
+          check_page "/js/i18n.js?v=3.8.0-scroll-leftovers"
+          check_page "/sitemap.xml"
+
+          # Confirm internal repo data and backend source are not published.
+          for path in "/.github/workflows/cloudflare-static-validation.yml" "/translation-worker/README.md" "/seo-state.json"; do
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 30 -o /dev/null -w "%{http_code}" "$BASE_URL$path")"
+            if [[ "$status" != "404" ]]; then
+              echo "::error::Expected HTTP 404 for excluded internal path $path, got $status."
+              exit 1
+            fi
+            echo "PASS HTTP 404 $path (excluded from public assets)"
+          done
+
+          # Translation remains on its separate production Worker. Verify its
+          # public health endpoint and that the production site origin is allowed.
+          translation_headers="/tmp/ia-translation-headers.txt"
+          curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -D "$translation_headers" \
+            -H "Origin: https://insight-analytics.ca" \
+            "https://ia-google-translation.insight-analytics.workers.dev/health" \
+            -o /tmp/ia-translation-health.json
+          grep -qi '^access-control-allow-origin: https://insight-analytics.ca' "$translation_headers"
+          echo "PASS translation Worker health + production CORS allow-origin"
+
       - name: Check Cloudflare preview deployment (read-only)
         shell: bash
         env:
