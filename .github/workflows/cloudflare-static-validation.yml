@@ -128,12 +128,85 @@ jobs:
           echo "::error::Timed out waiting for the Cloudflare Workers Builds preview check."
           exit 1
 
+      - name: Resolve exact Cloudflare preview deployment for this commit
+        id: preview_lookup
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "Cloudflare deployment read-back skipped: account credentials are not configured."
+            exit 0
+          fi
+
+          response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews?name=migration/cloudflare-audit&per_page=20")"
+
+          if ! jq -e '.success == true' <<<"$response" >/dev/null; then
+            jq -r '(.errors // [])[] | "Cloudflare preview lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$response"
+            exit 1
+          fi
+
+          previews="$(jq -c '[.result[]? | {id, name, slug, deployed_on, urls}]' <<<"$response")"
+          echo "Matching Cloudflare previews: $previews"
+
+          ids="$(jq -r '.result[]?.id' <<<"$response")"
+          if [[ -z "$ids" ]]; then
+            echo "::error::No Cloudflare preview has been created for this branch."
+            exit 1
+          fi
+
+          found_current_commit=false
+          while IFS= read -r preview_id; do
+            [[ -z "$preview_id" ]] && continue
+            deployments="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews/${preview_id}/deployments?per_page=20")"
+
+            if ! jq -e '.success == true' <<<"$deployments" >/dev/null; then
+              jq -r '(.errors // [])[] | "Preview deployment lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$deployments"
+              exit 1
+            fi
+
+            matching="$(jq -c --arg sha "$GITHUB_SHA" '[.result[]? | select(.annotations["workers/commit_sha"] == $sha) | {id, created_on, annotations}]' <<<"$deployments")"
+            if [[ "$matching" != "[]" ]]; then
+              deployment_id="$(jq -r --arg sha "$GITHUB_SHA" '[.result[]? | select(.annotations["workers/commit_sha"] == $sha)] | sort_by(.created_on) | last | .id // empty' <<<"$deployments")"
+              if [[ -z "$deployment_id" ]]; then
+                echo "::error::Matching deployment did not include a deployment ID."
+                exit 1
+              fi
+              deployment_prefix="${deployment_id:0:8}"
+              preview_url="https://${deployment_prefix}-insight-analytics.insight-analytics.workers.dev"
+              echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+              echo "Verified exact Cloudflare preview deployment for commit $GITHUB_SHA: $preview_url"
+              found_current_commit=true
+            fi
+          done <<<"$ids"
+
+          if [[ "$found_current_commit" != "true" ]]; then
+            echo "::error::No Cloudflare preview deployment matches commit $GITHUB_SHA."
+            exit 1
+          fi
+
+
       - name: Smoke test Cloudflare preview website and production translation CORS
         if: github.ref == 'refs/heads/migration/cloudflare-audit'
         shell: bash
+        env:
+          BASE_URL: ${{ steps.preview_lookup.outputs.preview_url }}
         run: |
           set -euo pipefail
-          BASE_URL="https://migration-cloudflare-audit-insight-analytics.insight-analytics.workers.dev"
+          if [[ -z "${BASE_URL:-}" ]]; then
+            echo "::error::No exact Cloudflare preview deployment URL was provided."
+            exit 1
+          fi
+          echo "Testing exact Cloudflare preview deployment: $BASE_URL"
 
           check_page() {
             local path="$1"
@@ -187,61 +260,4 @@ jobs:
             -o /tmp/ia-translation-health.json
           grep -qi '^access-control-allow-origin: https://insight-analytics.ca' "$translation_headers"
           echo "PASS translation Worker health + production CORS allow-origin"
-
-      - name: Check Cloudflare preview deployment (read-only)
-        if: github.ref == 'refs/heads/migration/cloudflare-audit'
-        shell: bash
-        env:
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
-            echo "Cloudflare deployment read-back skipped: account credentials are not configured."
-            exit 0
-          fi
-
-          response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
-            -H "Authorization: Bearer ${CF_API_TOKEN}" \
-            -H "Content-Type: application/json" \
-            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews?name=migration/cloudflare-audit&per_page=20")"
-
-          if ! jq -e '.success == true' <<<"$response" >/dev/null; then
-            jq -r '(.errors // [])[] | "Cloudflare preview lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$response"
-            exit 1
-          fi
-
-          previews="$(jq -c '[.result[]? | {id, name, slug, deployed_on, urls}]' <<<"$response")"
-          echo "Matching Cloudflare previews: $previews"
-
-          ids="$(jq -r '.result[]?.id' <<<"$response")"
-          if [[ -z "$ids" ]]; then
-            echo "::error::No Cloudflare preview has been created for this branch."
-            exit 1
-          fi
-
-          found_current_commit=false
-          while IFS= read -r preview_id; do
-            [[ -z "$preview_id" ]] && continue
-            deployments="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
-              -H "Authorization: Bearer ${CF_API_TOKEN}" \
-              -H "Content-Type: application/json" \
-              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews/${preview_id}/deployments?per_page=20")"
-
-            if ! jq -e '.success == true' <<<"$deployments" >/dev/null; then
-              jq -r '(.errors // [])[] | "Preview deployment lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$deployments"
-              exit 1
-            fi
-
-            matching="$(jq -c --arg sha "$GITHUB_SHA" '[.result[]? | select(.annotations["workers/commit_sha"] == $sha) | {id, created_on, annotations}]' <<<"$deployments")"
-            if [[ "$matching" != "[]" ]]; then
-              echo "Verified Cloudflare preview deployment for commit $GITHUB_SHA: $matching"
-              found_current_commit=true
-            fi
-          done <<<"$ids"
-
-          if [[ "$found_current_commit" != "true" ]]; then
-            echo "::error::No Cloudflare preview deployment matches commit $GITHUB_SHA."
-            exit 1
-          fi
 
