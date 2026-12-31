@@ -51,6 +51,7 @@
 
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme;
     if (themeIcon) {
       themeIcon.className = theme === "dark" ? "fas fa-moon" : "fas fa-sun";
     }
