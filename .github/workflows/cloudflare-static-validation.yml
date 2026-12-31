@@ -221,7 +221,7 @@ jobs:
           )
           for path in "${paths[@]}"; do
             body="$(mktemp)"
-            status="$(curl --silent --show-error --connect-timeout 10 --max-time 30 -o "${body}" -w "%{http_code}" "${BASE_URL}${path}")"
+            status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 30 -o "${body}" -w "%{http_code}" "${BASE_URL}${path}")"
             if [[ "${status}" != "200" ]]; then
               echo "::error::Repaired Preview returned HTTP ${status} for ${path}"
               head -c 600 "${body}" || true
@@ -239,7 +239,7 @@ jobs:
           done
 
           for asset in "/js/i18n.js" "/js/app.js" "/css/styles.css" "/manifest.json" "/sw.js"; do
-            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o /dev/null -w "%{http_code}" "${BASE_URL}${asset}")"
+            status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 20 -o /dev/null -w "%{http_code}" "${BASE_URL}${asset}")"
             if [[ "${status}" != "200" ]]; then
               echo "::error::Repaired Preview asset ${asset} returned HTTP ${status}"
               exit 1
