@@ -93,8 +93,11 @@ def public_fallback(zone):
     verify_public_dns()
     if not binding(DOMAIN):
         a=set(dig(DOMAIN,"A"))
-        if a!=OLD_A or dig(DOMAIN,"AAAA") or dig(DOMAIN,"CNAME"):
-            raise RuntimeError("Apex not bound and public DNS is not the expected original GitHub configuration; no routing changes.")
+        aaaa=dig(DOMAIN,"AAAA")
+        cname=dig(DOMAIN,"CNAME")
+        print("Public apex records: A=", sorted(a), "AAAA=", aaaa, "CNAME=", cname,flush=True)
+        if (a and a!=OLD_A) or aaaa or cname:
+            raise RuntimeError("Apex has unexpected DNS records and is not bound; no routing changes.")
         attach(DOMAIN,zone)
     else:
         print("PASS: existing apex Worker binding verified",flush=True)
@@ -134,7 +137,7 @@ verify_mail_and_txt(rr)
 # Work on the apex first, without deleting existing DNS by hand.
 if not binding(DOMAIN):
     current=[r for r in rr if r["name"]==DOMAIN and r["type"] in ("A","AAAA","CNAME")]
-    if {r["content"] for r in current}!=OLD_A or any(r["type"]!="A" or r.get("proxied") for r in current):
+    if current and ({r["content"] for r in current}!=OLD_A or any(r["type"]!="A" or r.get("proxied") for r in current)):
         raise RuntimeError("Unexpected apex records; stopping rather than overriding.")
     attach(DOMAIN,zone)
 live(DOMAIN)
@@ -143,14 +146,15 @@ live(DOMAIN)
 host="www."+DOMAIN
 if not binding(host):
     current=[r for r in records(zone) if r["name"]==host and r["type"] in ("A","AAAA","CNAME")]
-    if len(current)!=1 or current[0]["type"]!="CNAME" or current[0]["content"].rstrip(".")!=OLD_WWW or current[0].get("proxied"):
+    if current and (len(current)!=1 or current[0]["type"]!="CNAME" or current[0]["content"].rstrip(".")!=OLD_WWW or current[0].get("proxied")):
         raise RuntimeError("Unexpected www DNS; no changes made.")
-    old=current[0]
-    cf("/zones/"+zone+"/dns_records/"+old["id"],"DELETE")
+    old=current[0] if current else None
+    if old:
+        cf("/zones/"+zone+"/dns_records/"+old["id"],"DELETE")
     try:
         attach(host,zone)
     except Exception:
-        if not binding(host):
+        if old and not binding(host):
             cf("/zones/"+zone+"/dns_records","POST",{k:old[k] for k in ["name","type","content","ttl","proxied"]})
             print("Restored original www GitHub CNAME.",flush=True)
         raise
