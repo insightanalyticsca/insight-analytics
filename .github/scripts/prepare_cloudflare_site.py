@@ -48,8 +48,13 @@ for file in OUT.rglob("*"):
         return "/dashboards/" + path if target.is_file() or not path else match.group(0)
     text = re.sub(r"""https://insightanalyticsca\.github\.io/dashboards/([^"'<>\s?#]*)""", local_dashboard, text)
     text = text.replace("https://insightanalyticsca.github.io/css/", "/css/")
-    if file.parent == OUT / "dashboards/custom-html":
-        text = text.replace("navigator.serviceWorker.register('../service-worker.js')", "navigator.serviceWorker.register('/service-worker.js')")
+    # All dashboard iframes share their parent site's network path; they do not
+    # independently register or update the site service worker.
+    if file.suffix.lower() == ".html":
+        text = text.replace("js/sw-register.js?v=5.0.0", "js/sw-register.js?v=5.1.0-no-auto-reload")
+        text = text.replace("js/pull-to-refresh.js?v=4.94.0", "js/pull-to-refresh.js?v=4.95.0-gesture-fix")
+    if file.parent in (OUT / "dashboards/custom-html", OUT / "dashboards-preview/custom-html"):
+        text = text.replace("navigator.serviceWorker.register('../service-worker.js').catch(function() {});", "/* dashboard uses parent site registration; no nested service worker */")
     if file.relative_to(OUT).as_posix() == "js/app.js":
         text = text.replace("href.indexOf('/dashboards-preview/') === 0 ||", "href.indexOf('/dashboards-preview/') === 0 || href.indexOf('/dashboards/') === 0 ||")
     # The assistant is present on nested pages as well as the homepage.

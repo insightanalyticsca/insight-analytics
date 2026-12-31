@@ -105,6 +105,10 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
+      - name: Verify no automatic reload with active service worker on mobile
+        env:
+          SITE_URL: https://insight-analytics.ca
+        run: node .github/scripts/verify-no-reload.cjs
       - name: Verify production theme, AI response and real translation
         env:
           SITE_URL: https://insight-analytics.ca

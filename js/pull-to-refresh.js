@@ -56,11 +56,12 @@
   const label = indicator.querySelector('.ptr-label');
 
   let startY = null;
-  let currentY = 0;
+  let pullDistance = 0;
   let pulling = false;
   let refreshing = false;
 
   function setPullDistance(d) {
+    pullDistance = d;
     // d is the visual offset in px the indicator should slide down
     if (d <= 0) {
       indicator.classList.remove('ptr-visible', 'ready');
@@ -121,7 +122,7 @@
     // Only start if page is at the very top
     if (window.scrollY > 0 || document.documentElement.scrollTop > 0) return;
     startY = e.touches[0].clientY;
-    currentY = startY;
+    pullDistance = 0;
     pulling = false; // will become true once user moves down past a small buffer
   }
 
@@ -153,7 +154,6 @@
       visual = PULL_THRESHOLD + extra * RESISTANCE;
       visual = Math.min(visual, MAX_PULL);
     }
-    currentY = y;
     setPullDistance(visual);
   }
 
@@ -164,7 +164,7 @@
       return;
     }
     pulling = false;
-    const visual = parseFloat(indicator.style.transform.replace(/[^0-9.]/g, '')) || 0;
+    const visual = pullDistance;
     if (visual >= PULL_THRESHOLD) {
       startRefreshing();
     } else {
@@ -176,7 +176,11 @@
   document.addEventListener('touchstart', onTouchStart, { passive: true });
   document.addEventListener('touchmove', onTouchMove, { passive: false });
   document.addEventListener('touchend', onTouchEnd, { passive: true });
-  document.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  document.addEventListener('touchcancel', function () {
+    startY = null;
+    pulling = false;
+    if (!refreshing) snapBack();
+  }, { passive: true });
 
   // Prevent native browser pull-to-refresh on Chrome Android by setting overscroll-behavior
   document.documentElement.style.overscrollBehaviorY = 'contain';

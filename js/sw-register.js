@@ -4,7 +4,7 @@
  * Included on ALL pages so that:
  *   1. reg.update() is called on every page load → browser checks for new
  *      SW immediately (bypasses the 24h throttle)
- *   2. controllerchange listener reloads the page when a new SW activates
+ *   2. controller changes never navigate or reload the page automatically
  *   3. Force-refresh button appears when an update is pending
  *
  * Uses ABSOLUTE paths (/service-worker.js, scope: /) so it works from
@@ -12,9 +12,7 @@
  */
 (function () {
   'use strict';
-  if (!('serviceWorker' in navigator)) return;
-
-  var EXPECTED_SW_VERSION = 'v5.105.0-translation-notice-once';
+  if (!('serviceWorker' in navigator) || window.top !== window.self) return;
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/service-worker.js', {
@@ -25,7 +23,7 @@
       // Force an immediate check for a new SW on every page load.
       // Browsers throttle automatic checks (~24h via navigation).
       // reg.update() bypasses the throttle and checks NOW.
-      reg.update();
+      reg.update().catch(function (err) { console.warn('[SW] update check failed:', err); });
 
       // Wire the updatefound listener — uses the captured registration
       // (no race condition with getRegistration).
@@ -43,12 +41,12 @@
       console.warn('[SW] registration failed:', err);
     });
 
-    // When a new SW takes over (skipWaiting + clients.claim), reload once.
-    var refreshing = false;
+    // Updates may activate while users are reading or using a dashboard.
+    // Never reload in this event: its guard would reset on every navigation.
+    var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
+      if (hadController) showForceRefresh();
+      hadController = !!navigator.serviceWorker.controller;
     });
 
     // ─── Force-refresh escape hatch ───────────────────────────────────
@@ -70,15 +68,7 @@
         'max-width:calc(100vw - 32px)'
       ].join(';');
       toast.innerHTML = '<span>\u2728 Site updated \u2014 tap to reload</span>';
-      toast.onclick = function () {
-        navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (reg && reg.waiting) {
-            reg.waiting.postMessage('skipWaiting');
-          } else {
-            forceRefresh();
-          }
-        });
-      };
+      toast.onclick = forceRefresh;
       document.body.appendChild(toast);
       setTimeout(function () {
         if (toast.parentNode) toast.parentNode.removeChild(toast);
@@ -122,10 +112,10 @@
         btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true" style="font-size:11px"></i><span>Clearing\u2026</span>';
       }
       var wipeCaches = caches.keys().then(function (keys) {
-        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        return Promise.all(keys.filter(function (k) { return /^ia-(static|runtime)-/.test(k); }).map(function (k) { return caches.delete(k); }));
       });
       var wipeSW = navigator.serviceWorker.getRegistrations().then(function (regs) {
-        return Promise.all(regs.map(function (r) { return r.unregister(); }));
+        return Promise.all(regs.filter(function (r) { return r.scope === new URL('/', location.origin).href; }).map(function (r) { return r.unregister(); }));
       });
       Promise.all([wipeCaches, wipeSW]).then(function () {
         var url = new URL(window.location.href);

@@ -9,7 +9,7 @@
  *    assets in the background and update the cache for next time.
  */
 
-const VERSION = 'v5.120.0-theme-color-scheme';
+const VERSION = 'v5.121.0-no-auto-reload';
 const STATIC_CACHE = `ia-static-${VERSION}`;
 const RUNTIME_CACHE = `ia-runtime-${VERSION}`;
 
@@ -24,8 +24,8 @@ const APP_SHELL = [
   './js/app.js?v=5.77.0-theme-safe',
   './js/assistant.js?v=1.0.0-groq-worker',
   './js/hero-animation.js?v=4.94.0',
-  './js/pull-to-refresh.js?v=4.94.0',
-  './js/sw-register.js?v=5.0.0',
+  './js/pull-to-refresh.js?v=4.95.0-gesture-fix',
+  './js/sw-register.js?v=5.1.0-no-auto-reload',
   './js/i18n.js?v=3.8.0-scroll-leftovers',
   './js/ai-search.js?v=3.1.0-fix-links',
   './data/groq-config.json',
@@ -53,7 +53,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys
-          .filter((key) => key !== STATIC_CACHE && key !== RUNTIME_CACHE)
+          .filter((key) => /^ia-(static|runtime)-/.test(key) && key !== STATIC_CACHE && key !== RUNTIME_CACHE)
           .map((key) => caches.delete(key))
       );
     }).then(() => self.clients.claim()) // Take control of open tabs immediately
@@ -83,6 +83,9 @@ self.addEventListener('fetch', (event) => {
 
   // Skip non-http(s) schemes (chrome-extension://, data:, blob:)
   if (!url.protocol.startsWith('http')) return;
+
+  // Never serve stale registration code; nested dashboards remain network-driven.
+  if (url.pathname === '/js/sw-register.js' || url.pathname.startsWith('/dashboards/')) return;
 
   // CRITICAL: Skip /dashboards-preview/ entirely — let all requests (HTML, CSS,
   // JS, JSON data) go straight to the network with zero SW interception.
@@ -134,8 +137,10 @@ self.addEventListener('fetch', (event) => {
       fetch(request, { cache: 'no-cache' })
         .then((response) => {
           // Clone + cache the fresh HTML for offline use
-          const copy = response.clone();
-          caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+          if (response.ok && response.type === 'basic' && !response.redirected) {
+            const copy = response.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
           return response;
         })
         .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
