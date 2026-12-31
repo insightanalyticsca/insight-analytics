@@ -724,7 +724,6 @@ async function translate(env, lang, strings) {
 
     const translateProtectedByChunks = async function () {
       if (job.mode !== 'protected' || !job.tags || !job.tags.length) return null;
-      if (core.length <= 320) return null;
       // Two passes: normal sentence chunks first; if any chunk still fails,
       // one more pass with smaller chunks (more attempts per chunk too).
       // Pieces within a pass run with small internal concurrency (2) so a
@@ -732,8 +731,8 @@ async function translate(env, lang, strings) {
       // five — the client's request stall guard aborts at 40s, and the
       // strict-order queue holds a pipeline slot meanwhile.
       for (const chunkTarget of [340, 220]) {
-        const pieces = splitProtectedChunks(core, chunkTarget);
-        if (pieces.length < 2 || pieces.length > 16) continue;
+        const pieces = core.length <= chunkTarget ? [core] : splitProtectedChunks(core, chunkTarget);
+        if (!pieces.length || pieces.length > 16) continue;
         const results = new Array(pieces.length).fill(null);
         let nextIndex = 0;
         let poisoned = false;
@@ -799,7 +798,7 @@ async function translate(env, lang, strings) {
     let rawTranslatedText = '';
     let translatedText = '';
     let validationError = null;
-    const maxTranslationAttempts = 4;
+    const maxTranslationAttempts = job.tags && job.tags.length ? 2 : 3;
     for (let translationAttempt = 0; translationAttempt < maxTranslationAttempts; translationAttempt++) {
       try {
         const result = await attemptCoreTranslation(core, translationAttempt, rawTranslatedText);
@@ -823,6 +822,10 @@ async function translate(env, lang, strings) {
       } catch (error) {
         rawTranslatedText = error.rawDraft || rawTranslatedText;
         validationError = error;
+        // Never spend more inference calls repeating a provider rejection.
+        const providerStatus = Number(error && (error.status || error.upstreamStatus)) || 0;
+        if (providerStatus >= 400 && providerStatus < 500 ||
+            /\b(?:3036|3040|5035)\b|quota|rate.limit/i.test(String(error && error.message || ''))) throw error;
         if (translationAttempt === maxTranslationAttempts - 1) {
           const chunkedFallback = await translateProtectedByChunks();
           if (chunkedFallback) {

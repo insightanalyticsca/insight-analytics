@@ -94,7 +94,7 @@
   // buffer above, then the 20% buffer below. Batch sequence numbers gate
   // the reveal chain, so a faster later batch never paints before an
   // earlier one — parallel fetching changes speed, never reading order.
-  var MAX_CONCURRENT_API_REQUESTS = 3;
+  var MAX_CONCURRENT_API_REQUESTS = 2;
   var requestQueue = [];
   var activeApiRequests = 0;
   var activeRequestControllers = [];
@@ -217,6 +217,8 @@
   var CARET_SVG = '<svg class="ia-lang-caret" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   var currentLang = 'en';
+  var userSelectedLanguage = false;
+  var languageGeneration = 0;
   var translationsByLang = {}; // lang -> { key: html } (memory, per page view)
 
   /* ── storage helpers ────────────────────────────────────────────── */
@@ -1186,7 +1188,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-ph]'), function (el) {
       var key = el.getAttribute('data-i18n-ph');
       if (keys && keys.indexOf(key) === -1) return;
-      var val = t[key];
+      var val = lookupTranslation(lang, key);
       if (typeof val !== 'string' || !val.length) return;
       if (appliedElements.get(el) === val) return;
       var originalPlaceholder = el.getAttribute('data-i18n-ph-original') || '';
@@ -1260,7 +1262,7 @@
 
   // Translate the visible viewport plus a modest look-ahead buffer. Keep
   // this percentage shared by the geometry check and IntersectionObserver.
-  var VIEWPORT_BUFFER_RATIO = 0.20;
+  var VIEWPORT_BUFFER_RATIO = 0.50;
 
   function getViewportBounds() {
     var height = window.innerHeight || document.documentElement.clientHeight || 0;
@@ -1374,7 +1376,7 @@
     return null;
   }
 
-  function collectViewportWork(lang) {
+  function collectViewportWork(lang, background) {
     var items = [];
     var seen = {};
     var counts = keySendCounts[lang] || {};
@@ -1394,12 +1396,31 @@
           var capNow = Date.now();
           var capNext = capRetryAt[lang] = capRetryAt[lang] || {};
           if (capNow < (capNext[key] || 0)) return;
-          capNext[key] = capNow + CAP_RETRY_MS;
+          // Arm the cap only when this key is actually collected below.
         }
         var batchErrNext = batchErrorRetryAt[lang] = batchErrorRetryAt[lang] || {};
         if (Date.now() < (batchErrNext[key] || 0)) return;
         var pos = elementZonePosition(el);
-        if (!pos) return;                        // not in the expanded viewport
+        if (!pos && background) {
+          // Only laid-out page content, not closed menus, dialogs or
+          // hidden tab panels. Prefer the next unread text below the viewport.
+          var rect = el.getBoundingClientRect();
+          if (!rect.width || !rect.height || !el.getClientRects().length ||
+              el.closest('[hidden], [aria-hidden="true"], .assistant-panel, .mobile-menu')) return;
+          var parent = el;
+          while (parent) {
+            var st = getComputedStyle(parent);
+            if (st.display === 'none' || st.visibility === 'hidden' || st.position === 'fixed') return;
+            parent = parent.parentElement;
+          }
+          pos = {zone:3,position:rect.top >= 0 ? rect.top : 1000000 + Math.abs(rect.top)};
+        }
+        if (!pos) return;
+        // Invisible capped keys must not have their retry windows renewed
+        // by every viewport scan before they ever become visible.
+        if ((counts[key] || 0) >= MAX_SENDS_PER_KEY && !background) {
+          capRetryAt[lang][key] = Date.now() + CAP_RETRY_MS;
+        }
         seen[key] = true;
         items.push({ key: key, el: el, zone: pos.zone, top: pos.position });
       }
@@ -1641,11 +1662,11 @@
           // the failure, and only a painted translation clears it.
           var counts = keySendCounts[lang] = keySendCounts[lang] || {};
           Object.keys(payload).forEach(function (payloadKey) {
-            if (d.translations[payloadKey] === undefined) {
+            if (typeof d.translations[payloadKey] !== 'string' || !d.translations[payloadKey].trim()) {
               counts[payloadKey] = (counts[payloadKey] || 0) + 1;
             }
           });
-          notifyTranslationRecovery();
+          if (Object.keys(d.translations).length) notifyTranslationRecovery();
           return d;
         }).catch(function (e) {
           // v39: an intentional viewport-move abort is not an error — it
@@ -1765,6 +1786,7 @@
 
   function completeBatchReveal(seq, lang, orderedKeys) {
     if (lang !== currentLang) return; // stale language — nothing to reveal
+    if (seq < revealNextToApply) { if (orderedKeys && orderedKeys.length) applyKeys(lang, orderedKeys); return; }
     pendingReveals[seq] = orderedKeys;
     if (seq > revealNextToApply) scheduleRevealWatchdog(lang);
     drainReveals(lang);
@@ -1787,6 +1809,7 @@
   }
 
   function enqueueViewportBatch(batch, lang) {
+    var generation = languageGeneration;
     var counts = keySendCounts[lang] = keySendCounts[lang] || {};
     batch.keys.forEach(function (key) {
       inflightKeys[lang] = inflightKeys[lang] || {};
@@ -1798,15 +1821,14 @@
     batch.seq = revealSeqCounter++;
 
     var batchIsVisible = function () {
-      return currentLang === lang && batch.keys.some(keyIntersectsViewport);
+      return currentLang === lang && generation === languageGeneration && (batch.background || batch.keys.some(keyIntersectsViewport));
     };
 
     fetchSection(lang, batch.sources, batchIsVisible, function () {
       return elementPriority(batch.anchor);
     }).then(function (d) {
+      if (currentLang !== lang || generation !== languageGeneration) return;
       releaseBatchKeys(lang, batch.keys);
-
-      if (currentLang !== lang) return;
       if (d && d.__iaSkipped) {
         // Discarded because the viewport moved on; the next scan re-collects.
         completeBatchReveal(batch.seq, lang, null);
@@ -1866,6 +1888,7 @@
       }
       scheduleViewportVerify(lang);
     }).catch(function () {
+      if (currentLang !== lang || generation !== languageGeneration) return;
       releaseBatchKeys(lang, batch.keys);
       completeBatchReveal(batch.seq, lang, null);
       scheduleViewportVerify(lang);
@@ -1940,20 +1963,9 @@
   // keys are released immediately and the next scan re-collects the text
   // if it ever becomes visible again.
   function abortStaleViewportRequests() {
-    if (currentLang === 'en' || !activeViewportRequests.length) return;
-    var entries = activeViewportRequests.slice();
-    for (var i = 0; i < entries.length; i++) {
-      var entry = entries[i];
-      try {
-        if (entry.keys.some(keyIntersectsViewport)) continue; // still wanted
-      } catch (e) { continue; }
-      entry.controller.__iaViewportAbort = true;
-      try { entry.controller.abort(); } catch (e) {}
-      activeViewportRequests = activeViewportRequests.filter(function (other) {
-        return other !== entry;
-      });
-      abortedStaleBatches++;
-    }
+    // Already sent model work should finish and be cached. Only queued
+    // obsolete viewport work is discarded; switching languages still aborts.
+    processApiQueue();
   }
 
   // v40: release the retry windows (batch-error streaks, per-key cap
@@ -2014,6 +2026,22 @@
     }
     var items = collectViewportWork(lang);
     if (items.length) enqueueViewportBatches(items, lang);
+    else if (!hasInflight(lang) && !requestQueue.length && activeApiRequests === 0) {
+      // While idle, translate one background batch at a time. This ensures
+      // the remainder of the document is prepared rather than starting
+      // from zero on every scroll; foreground work always gets priority.
+      var backgroundItems = collectViewportWork(lang, true);
+      var nextBatch = buildStrictBatches(backgroundItems)[0];
+      if (nextBatch) {
+        nextBatch.background = true;
+        nextBatch.keys.forEach(function(key) {
+          if ((keySendCounts[lang] && keySendCounts[lang][key] || 0) >= MAX_SENDS_PER_KEY) {
+            (capRetryAt[lang] = capRetryAt[lang] || {})[key] = Date.now() + CAP_RETRY_MS;
+          }
+        });
+        enqueueViewportBatch(nextBatch, lang);
+      }
+    }
     processApiQueue();
   }
 
@@ -2331,7 +2359,8 @@
 
   function selectLang(lang, viaUser) {
     var target = normalize(lang) || 'en';
-    if (viaUser) setCookie(LOCALE_COOKIE, target, LOCALE_COOKIE_DAYS);
+    if (viaUser) { userSelectedLanguage = true; setCookie(LOCALE_COOKIE, target, LOCALE_COOKIE_DAYS); }
+    languageGeneration++;
 
     // A slow request for the previously selected language must not block the
     // newly selected language. Abort the browser-side fetch immediately.
@@ -2465,7 +2494,7 @@
     startRescanWatchdog();
     startCloudflareStatusMonitor();
     detectLocale().then(function (lang) {
-      if (lang && lang !== 'en') selectLang(lang, false);
+      if (!userSelectedLanguage && lang && lang !== 'en') selectLang(lang, false);
     });
   }
 

@@ -115,6 +115,10 @@ jobs:
         env:
           SITE_URL: https://insight-analytics.ca
         run: node .github/scripts/verify-unified-assistant.cjs
+      - name: Verify multi-scroll Italian translation
+        env:
+          SITE_URL: https://insight-analytics.ca
+        run: node .github/scripts/verify-italian-scroll.cjs
       - name: Verify production theme, AI response and real translation
         env:
           SITE_URL: https://insight-analytics.ca

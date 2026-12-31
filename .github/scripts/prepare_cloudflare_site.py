@@ -53,7 +53,7 @@ for file in OUT.rglob("*"):
     if file.suffix.lower() == ".html":
         text = text.replace("js/sw-register.js?v=5.0.0", "js/sw-register.js?v=5.1.0-no-auto-reload")
         text = text.replace("js/pull-to-refresh.js?v=4.94.0", "js/pull-to-refresh.js?v=4.95.0-gesture-fix")
-        text = re.sub(r"i18n\.js\?v=[^\"'&<>\s]+", "i18n.js?v=3.9.0-url-integrity", text)
+        text = re.sub(r"i18n\.js\?v=[^\"'&<>\s]+", "i18n.js?v=4.0.0-continuous-translation", text)
         text = re.sub(r"styles\.css\?v=[^\"'&<>\s]+", "styles.css?v=5.0.0-unified-assistant", text)
     if file.parent in (OUT / "dashboards/custom-html", OUT / "dashboards-preview/custom-html"):
         text = text.replace("navigator.serviceWorker.register('../service-worker.js').catch(function() {});", "/* dashboard uses parent site registration; no nested service worker */")

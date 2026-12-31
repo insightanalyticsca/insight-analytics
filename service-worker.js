@@ -26,7 +26,7 @@ const APP_SHELL = [
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.95.0-gesture-fix',
   './js/sw-register.js?v=5.1.0-no-auto-reload',
-  './js/i18n.js?v=3.9.0-url-integrity',
+  './js/i18n.js?v=4.0.0-continuous-translation',
   './js/ai-search.js?v=4.0.0-compat',
   './data/groq-config.json',
   './manifest.json',
