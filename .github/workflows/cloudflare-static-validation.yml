@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          changed_paths="$(jq -r '[.head_commit.added[]?, .head_commit.modified[]?, .head_commit.removed[]?] | .[]?' "${GITHUB_EVENT_PATH}")"
+          changed_paths="$(jq -r '[.commits[]?.added[]?, .commits[]?.modified[]?, .commits[]?.removed[]?] | .[]?' "${GITHUB_EVENT_PATH}")"
           if printf '%s\n' "${changed_paths}" | grep -Eq '^(wrangler\.jsonc|\.assetsignore|\.github/scripts/inject_insights_i18n\.py|index\.html|insights/|faq/|demos/|solutions-showcase/|js/|css/)'; then
             echo "required=true" >> "${GITHUB_OUTPUT}"
             echo "A static-site asset changed; waiting for and testing the Cloudflare Preview."
@@ -485,6 +485,8 @@ jobs:
           check_page "/"
           check_page "/index.html"
           check_page "/insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"
+          check_page "/insights/blue-yonder-names-salil-joshi-interim-ceo-amid-broader-leadership-changes.html"
+          check_page "/insights/the-token-economics-trap-why-most-enterprise-ai-doesnt-need-an-llm.html"
           check_page "/faq/"
           check_page "/demos/"
           check_page "/solutions-showcase/"
