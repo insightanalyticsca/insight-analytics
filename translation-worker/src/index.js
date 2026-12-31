@@ -48,6 +48,20 @@ const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:8000'
 ]);
 
+// Cloudflare creates immutable preview hosts in this exact namespace pattern.
+// Permit those previews for validation without opening CORS to arbitrary
+// workers.dev origins or unrelated Workers in the account.
+function isAllowedOrigin(origin) {
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'https:' &&
+      /^[a-f0-9]+-insight-analytics\.insight-analytics\.workers\.dev$/i.test(parsed.hostname);
+  } catch (_) {
+    return false;
+  }
+}
+
 function cors(origin) {
   const headers = {
     'Vary': 'Origin',
