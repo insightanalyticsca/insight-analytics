@@ -104,6 +104,9 @@ jobs:
           api=https://api.cloudflare.com/client/v4
           cf() { curl --silent --show-error --max-time 30 -H "Authorization: Bearer $CF_TOKEN" "$api$1"; }
           domain=insight-analytics.ca
+          echo "Public DNS and HTTPS for $domain (read-only):"
+          if command -v dig >/dev/null; then for type in NS A AAAA CNAME; do dig +short "$domain" "$type" || true; done; fi
+          curl --silent --show-error --max-time 20 -I "https://$domain/" | grep -Ei "^(HTTP/|server:|location:|cf-ray:|x-github-request-id:)" || true
           zones=$(cf "/zones?name=$domain&account.id=$CF_ACCOUNT")
           echo "Custom-domain zone:"
           jq -c '{success, errors, result:[.result[]? | {name,status}]}' <<< "$zones"

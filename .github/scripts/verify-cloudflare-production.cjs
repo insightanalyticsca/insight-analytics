@@ -74,8 +74,15 @@ const assert = require('node:assert/strict');
       await charts.first().waitFor({timeout: 45000});
       assert.ok(await charts.count() > 0, key + ': no chart tiles');
       if (key === 'it-ops') {
-        const visual = frame.frameLocator('.canvas-grid .canvas-tile iframe').first();
-        await visual.locator('canvas, svg').first().waitFor({timeout: 30000});
+        // The uptime visual is an HTML data table and ticket visuals are HTML KPI cards.
+        const uptime = frame.frameLocator('[data-visual-id="its-uptime"] iframe');
+        await uptime.locator('.main-table tbody .svc-row').first().waitFor({timeout: 30000});
+        for (const id of ['its-ticket-volume-open', 'its-ticket-volume-close']) {
+          const ticket = frame.frameLocator('[data-visual-id="' + id + '"] iframe');
+          const value = ticket.locator('.ticket-value');
+          await value.waitFor({timeout: 30000});
+          assert.match((await value.innerText()).trim(), /\d/, id + ': missing rendered KPI');
+        }
       } else {
         await frame.locator('.universal-canvas [data-chart-id] canvas, .universal-canvas [data-chart-id] svg').first().waitFor({timeout: 30000});
       }
