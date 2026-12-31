@@ -1,0 +1,40 @@
+name: Diagnose live AI availability
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/diagnose-ai-rate-limit.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare shared Worker and production gateway
+        run: |
+          python3 -u - <<'PY'
+          import json, urllib.request, urllib.error, re
+          body=json.dumps({'model':'qwen/qwen3.8-27b','messages':[{'role':'user','content':'Reply with OK.'}],'max_tokens':16,'stream':False}).encode()
+          for label,url in [('production gateway','https://insight-analytics.ca/api/groq-proxy'),('direct proxy','https://groq-proxy.insight-analytics.workers.dev/groq-proxy')]:
+              req=urllib.request.Request(url,data=body,headers={'Origin':'https://insight-analytics.ca','Referer':'https://insight-analytics.ca/','Content-Type':'application/json','Accept':'application/json','User-Agent':'Insight Analytics QA'})
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as response:
+                      status,data,headers=response.status,response.read(10000),response.headers
+              except urllib.error.HTTPError as e:
+                  status,data,headers=e.code,e.read(10000),e.headers
+              except Exception as e:
+                  print(label,type(e).__name__);continue
+              print(label,'HTTP',status)
+              for key in ['Retry-After','x-ratelimit-limit-requests','x-ratelimit-remaining-requests','x-ratelimit-reset-requests','x-ratelimit-limit-tokens','x-ratelimit-remaining-tokens','x-ratelimit-reset-tokens']:
+                  if headers.get(key): print(key,headers[key])
+              try:
+                  d=json.loads(data)
+                  if status!=200:
+                      err=d.get('error',d)
+                      if isinstance(err,dict): err={key:err.get(key) for key in ('message','code','type') if key in err}
+                      s=re.sub(r'(?:gsk_|sk-)[A-Za-z0-9_-]+','[redacted]',str(err))
+                      print('Error:',s[:850])
+                  else: print('Response received:',bool(d.get('choices')))
+              except Exception: print('Response format: non-JSON')
+          PY
