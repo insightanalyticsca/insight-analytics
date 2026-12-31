@@ -44,6 +44,23 @@ jobs:
           wranglerVersion: "4.136.3"
           command: deploy --config translation-worker/wrangler.toml
 
+      - name: Verify live Japanese translation preserves URL paths and link attributes
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          python3 -u - <<'PY'
+          import json, urllib.request
+          endpoint='https://ia-google-translation.insight-analytics.workers.dev/translate'
+          url='https://insight-analytics.ca/demos/universal-dashboard-builder.html?view=1#chart'
+          source='Open the dashboard at '+url+' or <a href="/faq/">read our FAQ</a>.'
+          request=urllib.request.Request(endpoint,data=json.dumps({'lang':'ja','strings':{'qa.url.integrity':source}}).encode(),headers={'Content-Type':'application/json','Origin':'https://insight-analytics.ca'},method='POST')
+          with urllib.request.urlopen(request,timeout=90) as response:
+              value=json.load(response).get('translations',{}).get('qa.url.integrity','')
+          assert value and value!=source, 'Japanese translation missing'
+          assert url in value and 'href="/faq/"' in value, 'URL or href changed'
+          assert any('\u3040'<=c<='\u30ff' or '\u4e00'<=c<='\u9fff' for c in value), 'Japanese text not found'
+          print('PASS: Japanese worker translation preserved the complete URL, query, fragment and original href.')
+          PY
+
       - name: Report skipped deployment
         if: steps.secrets.outputs.ready != 'true'
         run: echo "Worker source is committed, but deployment awaits CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."

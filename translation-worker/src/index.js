@@ -150,8 +150,7 @@ function maskProtectedTerms(text) {
   // Split on tag markers so a closing link marker cannot become part of a URL.
   masked = masked.split(/(ZXQIA_TAG_\d{4}_QXZ)/g).map(function(part) {
     if (/^ZXQIA_TAG_\d{4}_QXZ$/.test(part)) return part;
-    return part.replace(/(?:https?:\/\/|www\.|mailto:|tel:)[^\s<>"'()[\]{}]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[^\s<>"'()[\]{}]*)?|(?:\.\.?\/|\/)[A-Za-z][A-Za-z0-9._~!  const terms = [];
-  for (const term of PROTECTED_TERMS) {*+,;=:@%/?#-]*/gi, function(match) {
+    return part.replace(/(?:https?:\/\/|www\.|mailto:|tel:)[^\s<>"'()[\]{}]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[^\s<>"'()[\]{}]*)?|(?:\.\.?\/|\/)[A-Za-z][A-Za-z0-9._~!$&*+,;=:@%/?#-]*/gi, function(match) {
       const marker = 'ZXQIA_TERM_' + String(terms.length).padStart(4, '0') + '_QXZ';
       terms.push({marker:marker,term:match});
       return marker;
