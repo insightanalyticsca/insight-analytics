@@ -153,7 +153,6 @@ jobs:
             -H "X-GitHub-Api-Version: 2022-11-28" \
             --get \
             --data-urlencode "state=open" \
-            --data-urlencode "head=${GITHUB_REPOSITORY_OWNER}:${GITHUB_REF_NAME}" \
             --data-urlencode "per_page=100" \
             "${pulls_url}")"
 
@@ -162,6 +161,8 @@ jobs:
           # match the immutable build comment to this run's exact SHA below.
           pr_number="$(jq -r --arg branch "${GITHUB_REF_NAME}" '[.[]? | select(.head.ref == $branch)] | first | .number // empty' <<<"${pull_requests}")"
           if [[ -z "${pr_number}" ]]; then
+            echo "Open pull requests visible to this workflow token (safe branch metadata):"
+            jq -c '[.[]? | {number, head_ref: .head.ref, head_repo: .head.repo.full_name}]' <<<"${pull_requests}" || true
             echo "::error::No open pull request was found for branch ${GITHUB_REF_NAME}."
             exit 1
           fi
@@ -174,7 +175,7 @@ jobs:
           # tying the exact source commit to its immutable deployment URL.
           # Poll briefly because the build check and bot comment can finish
           # within a few seconds of one another.
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 120); do
             curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${GH_TOKEN}" \
@@ -233,8 +234,8 @@ jobs:
               exit 0
             fi
 
-            echo "Waiting for Cloudflare's immutable deployment URL for ${GITHUB_SHA} (poll ${attempt}/60)."
-            sleep 3
+            echo "Waiting for Cloudflare's immutable deployment URL for ${GITHUB_SHA} (poll ${attempt}/120)."
+            sleep 5
           done
 
           echo "::error::Cloudflare deployed the commit, but its PR bot did not publish a matching immutable preview URL."
