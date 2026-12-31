@@ -30,6 +30,8 @@ on:
 permissions:
   contents: read
   checks: read
+  issues: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -133,66 +135,101 @@ jobs:
         if: github.ref == 'refs/heads/migration/cloudflare-audit'
         shell: bash
         env:
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
-            echo "Cloudflare deployment read-back skipped: account credentials are not configured."
-            exit 0
-          fi
 
-          response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
-            -H "Authorization: Bearer ${CF_API_TOKEN}" \
-            -H "Content-Type: application/json" \
-            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews?name=migration/cloudflare-audit&per_page=20")"
+          # Resolve the open PR for this exact branch/commit.
+          pulls_url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls"
+          pull_requests="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            --get \
+            --data-urlencode "state=open" \
+            --data-urlencode "head=${GITHUB_REPOSITORY_OWNER}:${GITHUB_REF_NAME}" \
+            --data-urlencode "per_page=100" \
+            "${pulls_url}")"
 
-          if ! jq -e '.success == true' <<<"$response" >/dev/null; then
-            jq -r '(.errors // [])[] | "Cloudflare preview lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$response"
+          pr_number="$(jq -r --arg sha "${GITHUB_SHA}" '[.[]? | select(.head.sha == $sha)] | first | .number // empty' <<<"${pull_requests}")"
+          if [[ -z "${pr_number}" ]]; then
+            echo "::error::No open pull request was found for branch ${GITHUB_REF_NAME} at commit ${GITHUB_SHA}."
             exit 1
           fi
+          echo "Resolved migration pull request: #${pr_number}"
 
-          previews="$(jq -c '[.result[]? | {id, name, slug, deployed_on, urls}]' <<<"$response")"
-          echo "Matching Cloudflare previews: $previews"
+          comments_url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${pr_number}/comments?per_page=100"
+          comments_file="/tmp/ia-cloudflare-pr-comments.json"
 
-          ids="$(jq -r '.result[]?.id' <<<"$response")"
-          if [[ -z "$ids" ]]; then
-            echo "::error::No Cloudflare preview has been created for this branch."
-            exit 1
-          fi
+          # Cloudflare's PR bot comment includes a machine-readable payload
+          # tying the exact source commit to its immutable deployment URL.
+          # Poll briefly because the build check and bot comment can finish
+          # within a few seconds of one another.
+          for attempt in $(seq 1 60); do
+            curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "${comments_url}" -o "${comments_file}"
 
-          found_current_commit=false
-          while IFS= read -r preview_id; do
-            [[ -z "$preview_id" ]] && continue
-            deployments="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
-              -H "Authorization: Bearer ${CF_API_TOKEN}" \
-              -H "Content-Type: application/json" \
-              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews/${preview_id}/deployments?per_page=20")"
+            if python3 - "${GITHUB_SHA}" "${GITHUB_OUTPUT}" "${comments_file}" <<'PY'
+          import base64
+          import json
+          import re
+          import sys
 
-            if ! jq -e '.success == true' <<<"$deployments" >/dev/null; then
-              jq -r '(.errors // [])[] | "Preview deployment lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$deployments"
-              exit 1
+          commit_sha, output_path, comments_path = sys.argv[1:4]
+          comments = json.loads(open(comments_path, encoding="utf-8").read())
+
+          for comment in reversed(comments):
+              if comment.get("user", {}).get("login") != "cloudflare-workers-and-pages[bot]":
+                  continue
+
+              body = comment.get("body") or ""
+              match = re.search(r"\\[cloudflare-bot-data\\]:\\s*#([A-Za-z0-9+/=]+)", body)
+              if not match:
+                  continue
+
+              try:
+                  payload = json.loads(base64.b64decode(match.group(1), validate=True))
+              except (ValueError, json.JSONDecodeError):
+                  continue
+
+              for row in payload.get("rows", []):
+                  if row.get("commit_hash") != commit_sha:
+                      continue
+
+                  status = str(row.get("status") or "").lower()
+                  urls = row.get("deployment_urls") or []
+                  preview_url = next(
+                      (
+                          url.rstrip("/")
+                          for url in urls
+                          if isinstance(url, str)
+                          and url.startswith("https://")
+                          and ".workers.dev" in url
+                      ),
+                      None,
+                  )
+
+                  if status == "deployed" and preview_url:
+                      with open(output_path, "a", encoding="utf-8") as output:
+                          output.write(f"preview_url={preview_url}\\n")
+                      print(f"Cloudflare bot confirmed commit {commit_sha} deployed to {preview_url}")
+                      sys.exit(0)
+
+          sys.exit(1)
+          PY
+            then
+              exit 0
             fi
 
-            matching="$(jq -c --arg sha "$GITHUB_SHA" '[.result[]? | select(.annotations["workers/commit_sha"] == $sha) | {id, created_on, annotations}]' <<<"$deployments")"
-            if [[ "$matching" != "[]" ]]; then
-              deployment_id="$(jq -r --arg sha "$GITHUB_SHA" '[.result[]? | select(.annotations["workers/commit_sha"] == $sha)] | sort_by(.created_on) | last | .id // empty' <<<"$deployments")"
-              if [[ -z "$deployment_id" ]]; then
-                echo "::error::Matching deployment did not include a deployment ID."
-                exit 1
-              fi
-              deployment_prefix="${deployment_id:0:8}"
-              preview_url="https://${deployment_prefix}-insight-analytics.insight-analytics.workers.dev"
-              echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
-              echo "Verified exact Cloudflare preview deployment for commit $GITHUB_SHA: $preview_url"
-              found_current_commit=true
-            fi
-          done <<<"$ids"
+            echo "Waiting for Cloudflare's immutable deployment URL for ${GITHUB_SHA} (poll ${attempt}/60)."
+            sleep 3
+          done
 
-          if [[ "$found_current_commit" != "true" ]]; then
-            echo "::error::No Cloudflare preview deployment matches commit $GITHUB_SHA."
-            exit 1
-          fi
+          echo "::error::Cloudflare deployed the commit, but its PR bot did not publish a matching immutable preview URL."
+          exit 1
 
 
       - name: Smoke test Cloudflare preview website and production translation CORS
