@@ -198,6 +198,70 @@ jobs:
             jq -c '{success, errors, messages}' <<<"${logs_json}" || true
           fi
 
+      - name: Verify repaired migration Preview and service CORS
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_URL="https://migration-cloudflare-audit-insight-analytics.insight-analytics.workers.dev"
+          paths=(
+            "/"
+            "/index.html"
+            "/insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"
+            "/faq/"
+            "/demos/"
+            "/solutions-showcase/"
+          )
+          for path in "${paths[@]}"; do
+            body="$(mktemp)"
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 30 -o "${body}" -w "%{http_code}" "${BASE_URL}${path}")"
+            if [[ "${status}" != "200" ]]; then
+              echo "::error::Repaired Preview returned HTTP ${status} for ${path}"
+              head -c 600 "${body}" || true
+              rm -f "${body}"
+              exit 1
+            fi
+            if ! grep -q '/js/i18n.js' "${body}"; then
+              echo "::error::Translation runtime tag missing from repaired Preview page ${path}"
+              head -c 600 "${body}" || true
+              rm -f "${body}"
+              exit 1
+            fi
+            echo "PASS HTTP 200 + translation runtime ${path}"
+            rm -f "${body}"
+          done
+
+          for asset in "/js/i18n.js" "/js/app.js" "/css/styles.css" "/manifest.json" "/sw.js"; do
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 -o /dev/null -w "%{http_code}" "${BASE_URL}${asset}")"
+            if [[ "${status}" != "200" ]]; then
+              echo "::error::Repaired Preview asset ${asset} returned HTTP ${status}"
+              exit 1
+            fi
+            echo "PASS HTTP 200 ${asset}"
+          done
+
+          check_preview_cors() {
+            local label="$1"
+            local endpoint="$2"
+            local headers
+            headers="$(mktemp)"
+            local status allow
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
+              -D "${headers}" -o /dev/null -w "%{http_code}" -X OPTIONS \
+              -H "Origin: ${BASE_URL}" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type" "${endpoint}")"
+            allow="$(awk 'tolower($1) == "access-control-allow-origin:" {gsub(/\r/, "", $2); print $2}' "${headers}" | tail -n 1)"
+            if [[ "${allow}" == "${BASE_URL}" ]]; then
+              echo "PASS ${label} preview CORS HTTP ${status}"
+            else
+              echo "::warning::${label} preview CORS still rejects browser origin (HTTP ${status}; allow-origin=${allow:-<missing>})."
+            fi
+            rm -f "${headers}"
+          }
+          check_preview_cors "Translation" "https://ia-google-translation.insight-analytics.workers.dev/translate"
+          check_preview_cors "Groq" "https://groq-proxy.insight-analytics.workers.dev/groq-proxy"
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
