@@ -136,6 +136,56 @@ jobs:
           echo "::error::Timed out waiting for the Cloudflare Workers Builds preview check."
           exit 1
 
+      - name: Inspect saved Cloudflare preview build settings before URL lookup
+        if: always() && github.ref == 'refs/heads/migration/cloudflare-audit'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "INFO: Cloudflare configuration inspection skipped; credentials unavailable."
+            exit 0
+          fi
+          checks_json="$(curl --silent --show-error --fail --connect-timeout 10 --max-time 30 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100")"
+          build_url="$(jq -r '[.check_runs[]? | select(.name == "Workers Builds: insight-analytics") | .details_url] | last // empty' <<<"${checks_json}")"
+          build_uuid="${build_url##*/}"
+          if [[ -z "${build_uuid}" || "${build_uuid}" == "${build_url}" ]]; then
+            echo "INFO: Cloudflare build UUID is not available yet."
+            exit 0
+          fi
+          scripts_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts")"
+          worker_tag="$(jq -r '.result[]? | select(.id == "insight-analytics") | .tag // empty' <<<"${scripts_json}" | head -n 1)"
+          if [[ -n "${worker_tag}" ]]; then
+            config_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/workers/${worker_tag}")"
+            echo "Saved Cloudflare build commands:"
+            jq -c '{success, errors, messages, production_build_command: .result.production_settings.build_command, preview_build_command: .result.previews_base_config.build_command, preview_command: .result.previews_base_config.deploy_command, previews_enabled: .result.previews_enabled}' <<<"${config_json}" || true
+          fi
+          metadata_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}")"
+          jq -c '{success, errors, messages, result: {build_uuid: .result.build_uuid, status: .result.status, build_outcome: .result.build_outcome, build_command: .result.build_trigger_metadata.build_command, deploy_command: .result.build_trigger_metadata.deploy_command, commit_hash: .result.build_trigger_metadata.commit_hash, branch: .result.build_trigger_metadata.branch}}' <<<"${metadata_json}" || true
+          logs_json="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/builds/builds/${build_uuid}/logs")"
+          if jq -e '.success == true' <<<"${logs_json}" >/dev/null; then
+            jq -r '.result.lines[]? | if type == "array" then [ .[] | select(type == "string") ] | join(" ") elif type == "string" then . else tostring end' <<<"${logs_json}" \
+              | grep -Ei 'Executing user|inject_insights_i18n|Site translation injection|Traceback|error|failed|wrangler preview|Preview URL' || true
+          else
+            jq -c '{success, errors, messages}' <<<"${logs_json}" || true
+          fi
+
       - name: Resolve exact Cloudflare preview deployment for this commit
         id: preview_lookup
         if: github.ref == 'refs/heads/migration/cloudflare-audit'
