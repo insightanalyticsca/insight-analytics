@@ -16,9 +16,6 @@ on:
       - "js/**"
       - "css/**"
       - "translation-worker/src/**"
-      - "js/**"
-      - "css/**"
-      - "translation-worker/src/**"
   push:
     branches:
       - migration/cloudflare-audit
@@ -32,6 +29,9 @@ on:
       - "faq/**"
       - "demos/**"
       - "solutions-showcase/**"
+      - "js/**"
+      - "css/**"
+      - "translation-worker/src/**"
 
 permissions:
   contents: read
@@ -348,8 +348,10 @@ jobs:
             status="$(awk 'toupper($1) ~ /^HTTP\// { code=$2 } END { print code }' "$headers")"
             echo "PASS HTTP $status $path"
             if [[ "$path" == *.html || "$path" == "/" || "$path" == */ ]]; then
-              if ! grep -q '/js/i18n.js' "$body"; then
-                echo "::error::Translation runtime missing from $path"
+              # Pages may load the translator directly, or through app.js,
+              # which injects /js/i18n.js at runtime when no direct tag exists.
+              if ! grep -qE '/js/(i18n|app)\.js' "$body"; then
+                echo "::error::Neither the translation runtime nor its app.js loader is present in $path"
                 echo "Response excerpt for diagnosis:"
                 head -c 900 "$body" || true
                 echo ""
