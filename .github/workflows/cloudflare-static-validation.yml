@@ -88,3 +88,48 @@ jobs:
 
       - name: Validate Wrangler configuration and static asset manifest (dry run)
         run: npx --yes wrangler@4.136.3 deploy --dry-run --outdir=/tmp/ia-wrangler-dry-run
+
+      - name: Check Cloudflare preview deployment (read-only)
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_API_TOKEN:-}" || -z "${CF_ACCOUNT_ID:-}" ]]; then
+            echo "Cloudflare deployment read-back skipped: account credentials are not configured."
+            exit 0
+          fi
+
+          response="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews?name=migration/cloudflare-audit&per_page=20")"
+
+          if ! jq -e '.success == true' <<<"$response" >/dev/null; then
+            jq -r '(.errors // [])[] | "Cloudflare preview lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$response"
+            exit 1
+          fi
+
+          previews="$(jq -c '[.result[]? | {id, name, slug, deployed_on, urls}]' <<<"$response")"
+          echo "Matching Cloudflare previews: $previews"
+
+          ids="$(jq -r '.result[]?.id' <<<"$response")"
+          if [[ -z "$ids" ]]; then
+            echo "No preview has been created for this branch yet."
+            exit 0
+          fi
+
+          while IFS= read -r preview_id; do
+            [[ -z "$preview_id" ]] && continue
+            deployments="$(curl --silent --show-error --connect-timeout 10 --max-time 30 \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/workers/insight-analytics/previews/${preview_id}/deployments?per_page=10")"
+            if jq -e '.success == true' <<<"$deployments" >/dev/null; then
+              jq -c '[.result[]? | {id, created_on, annotations}]' <<<"$deployments"
+            else
+              jq -r '(.errors // [])[] | "Preview deployment lookup: " + ((.code // "unknown")|tostring) + " — " + (.message // "No message")' <<<"$deployments"
+            fi
+          done <<<"$ids"
+
