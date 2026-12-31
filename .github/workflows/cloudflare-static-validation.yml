@@ -1,0 +1,90 @@
+name: Validate Cloudflare static site build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - ".github/scripts/inject_insights_i18n.py"
+      - ".github/workflows/cloudflare-static-validation.yml"
+      - "index.html"
+      - "insights/**"
+      - "faq/**"
+      - "demos/**"
+      - "solutions-showcase/**"
+  push:
+    branches:
+      - migration/cloudflare-audit
+    paths:
+      - "wrangler.jsonc"
+      - ".assetsignore"
+      - ".github/scripts/inject_insights_i18n.py"
+      - ".github/workflows/cloudflare-static-validation.yml"
+      - "index.html"
+      - "insights/**"
+      - "faq/**"
+      - "demos/**"
+      - "solutions-showcase/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Run the production HTML translation injection
+        run: python3 .github/scripts/inject_insights_i18n.py
+
+      - name: Verify translation runtime is injected into nested pages
+        shell: python
+        run: |
+          from pathlib import Path
+          import sys
+
+          checks = [
+              Path("index.html"),
+              Path("insights/2027-trends-for-ai-and-agents-leading-scale-and-delivering-impact.html"),
+              Path("faq/index.html"),
+              Path("demos/index.html"),
+              Path("solutions-showcase/index.html"),
+          ]
+
+          failed = []
+          for path in checks:
+              if not path.is_file():
+                  failed.append(f"Missing expected page: {path}")
+                  continue
+              html = path.read_text(encoding="utf-8")
+              if "/js/i18n.js" not in html:
+                  failed.append(f"Translation runtime was not injected: {path}")
+
+          # Solutions Showcase intentionally gets the translator but not the
+          # top-of-page notice, preserving its existing layout.
+          showcase = Path("solutions-showcase/index.html").read_text(encoding="utf-8")
+          if 'id="ia-ai-note"' in showcase:
+              failed.append("Solutions Showcase unexpectedly received the translation notice.")
+
+          if failed:
+              print("\n".join(failed))
+              sys.exit(1)
+
+          print(f"Translation injection verified for {len(checks)} representative pages.")
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate Wrangler configuration and static asset manifest (dry run)
+        run: npx --yes wrangler@4.136.3 deploy --dry-run --outdir=/tmp/ia-wrangler-dry-run
