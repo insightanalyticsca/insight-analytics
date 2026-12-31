@@ -1,0 +1,42 @@
+name: Prepare Cloudflare DNS zone (no nameserver changes)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prepare-cloudflare-domain.yml']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Discover or create pending domain zone and begin DNS scan
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          domain=insight-analytics.ca
+          api=https://api.cloudflare.com/client/v4
+          cf() { curl --silent --show-error --max-time 60 -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" "$@"; }
+          zones=$(cf "$api/zones?name=$domain&account.id=$CF_ACCOUNT")
+          jq -e '.success == true' <<< "$zones" >/dev/null || { jq '{success,errors}' <<< "$zones"; exit 1; }
+          zone=$(jq -r '.result[0].id // empty' <<< "$zones")
+          if [[ -z "$zone" ]]; then
+            body=$(jq -nc --arg domain "$domain" --arg account "$CF_ACCOUNT" '{name:$domain,type:"full",account:{id:$account}}')
+            created=$(cf -X POST "$api/zones" -d "$body")
+            jq '{success,errors,result:(.result | if . then {name,status,name_servers} else null end)}' <<< "$created"
+            jq -e '.success == true' <<< "$created" >/dev/null || exit 1
+            zone=$(jq -r '.result.id' <<< "$created")
+          fi
+          details=$(cf "$api/zones/$zone")
+          jq '{success,errors,result:(.result | if . then {name,status,name_servers} else null end)}' <<< "$details"
+          jq -e '.success == true' <<< "$details" >/dev/null
+          status=$(jq -r '.result.status' <<< "$details")
+          if [[ "$status" != active ]]; then
+            scan=$(cf -X POST "$api/zones/$zone/dns_records/scan/trigger")
+            jq '{success,errors}' <<< "$scan"
+            jq -e '.success == true' <<< "$scan" >/dev/null || exit 1
+          fi
+          echo "No registrar, DNS record, Worker routing, email or GitHub visibility changes were performed."
+          echo "Before changing nameservers, compare the full registrar DNS export with the new zone."

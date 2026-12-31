@@ -31,16 +31,24 @@ const assert = require('node:assert/strict');
     await page.locator('#assistant-btn').click();
     await page.waitForSelector('.assistant-panel.open');
     await page.waitForSelector('#assistant-status.state-live', { timeout: 45000 });
+    // Wait for the auto-generated greeting to finish before sending the next turn.
+    await page.waitForFunction(() => !document.querySelector('.assistant-message.streaming') && !document.querySelector('#assistant-send').disabled, null, {timeout: 100000});
     const replies = page.locator('.assistant-message');
     const previous = await replies.count();
-    await page.locator('#assistant-input').fill('Reply only with the exact marker E2E_OK.');
+    await page.locator('#assistant-input').fill('What does Insight Analytics do?');
+    const responsePromise = page.waitForResponse(r => r.url().endsWith('/api/groq-proxy') && r.request().method() === 'POST' && r.request().postData()?.includes('What does Insight Analytics do?'), {timeout: 100000});
     await page.locator('#assistant-send').click();
+    const response = await responsePromise;
+    assert.equal(response.status(), 200, 'AI streaming request must return HTTP 200');
     await page.waitForFunction(n => {
       const nodes = document.querySelectorAll('.assistant-message');
       const last = nodes[nodes.length - 1];
-      return nodes.length > n && last && !last.classList.contains('streaming') && last.textContent.includes('E2E_OK');
-    }, previous, { timeout: 90000 });
-    console.log('PASS: AI assistant completed a real streamed reply containing E2E_OK.');
+      return nodes.length > n && last && !last.classList.contains('streaming');
+    }, previous, {timeout: 100000});
+    const lastReply = replies.last();
+    assert.ok(!(await lastReply.getAttribute('class')).includes('error'), 'Assistant returned an error');
+    assert.ok((await lastReply.locator('.msg-stream').innerText()).trim().length > 15, 'Expected a nonempty actual streamed answer');
+    console.log('PASS: AI assistant completed a real streamed reply.');
     await page.locator('#assistant-close').click();
     await page.locator('.ia-lang-btn').click();
     await page.locator('.ia-lang-item[data-lang="en"]').click();

@@ -30,10 +30,11 @@
     maxTokens: 800,
     temperature: 0.4,
     systemPrompt: SYSTEM_PROMPT(),
-    verifyTimeoutMs: 4000,
+    verifyTimeoutMs: 10000,
     configLoaded: false
   };
 
+  let verification = null;
   let groqLive = null; // null = unknown, true = live, false = offline
 
   // ─── Load config from data/groq-config.json (overrides defaults) ──────────
@@ -264,7 +265,7 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
     buildPanel();
     bindEvents();
     await loadConfig();      // Load groq-config.json before pinging
-    verifyGroq();
+    void verifyGroq();
   }
 
   function buildPanel() {
@@ -401,7 +402,7 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
     state.panelOpen ? closePanel() : openPanel();
   }
 
-  function openPanel() {
+  async function openPanel() {
     state.panelOpen = true;
     panel.classList.add('open');
     backdrop.classList.add('visible');
@@ -410,8 +411,16 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
     setTimeout(() => inputEl.focus(), 240);
 
     // If no messages yet, seed with greeting
-    if (state.messages.length === 0) {
+    if (state.messages.length === 0 && !state.streaming) {
+      sendBtn.disabled = true;
+      inputEl.disabled = true;
+      await verifyGroq();
+      if (!state.panelOpen || state.streaming || state.messages.length) {
+        if (!state.streaming) { sendBtn.disabled = false; inputEl.disabled = false; }
+        return;
+      }
       greet();
+      if (!state.streaming) { sendBtn.disabled = false; inputEl.disabled = false; }
     }
   }
 
@@ -425,28 +434,36 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
 
   // ─── Groq verify (max_tokens=1 ping) ────────────────────────────────────
   async function verifyGroq() {
-    if (groqLive !== null) return; // already decided
-    setStatus('checking');
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), CONFIG.verifyTimeoutMs);
-      const res = await fetch(CONFIG.proxyUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: CONFIG.groqModel,
-          messages: [{ role: 'user', content: 'ping' }],
-          max_tokens: 1,
-          stream: false
-        }),
-        signal: controller.signal
-      });
-      clearTimeout(timeout);
-      groqLive = res.ok;
-    } catch (e) {
-      groqLive = false;
-    }
-    setStatus(groqLive ? 'live' : 'offline');
+    if (groqLive === true) return true;
+    if (verification) return verification;
+    verification = (async () => {
+      await loadConfig();
+      setStatus('checking');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), CONFIG.verifyTimeoutMs);
+        try {
+          const res = await fetch(CONFIG.proxyUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: CONFIG.groqModel,
+              messages: [{ role: 'user', content: 'ping' }],
+              max_tokens: 1,
+              stream: false
+            }),
+            signal: controller.signal
+          });
+          if (res.ok) { groqLive = true; break; }
+          groqLive = false;
+        } catch (_) {
+          groqLive = false;
+        } finally { clearTimeout(timeout); }
+      }
+      setStatus(groqLive ? 'live' : 'offline');
+      return groqLive;
+    })();
+    try { return await verification; } finally { verification = null; }
   }
 
   function setStatus(state) {
@@ -474,7 +491,17 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
   }
 
   // ─── User asked a question ──────────────────────────────────────────────
-  function askQuestion(text) {
+  async function askQuestion(text) {
+    if (state.streaming) return;
+    if (!groqLive) {
+      state.streaming = true;
+      sendBtn.disabled = true;
+      inputEl.disabled = true;
+      await verifyGroq();
+      state.streaming = false;
+      sendBtn.disabled = false;
+      inputEl.disabled = false;
+    }
     if (!groqLive) {
       renderUserMessage(text);
       renderAssistantMessage("I can't reach the AI service at the moment — we're already working to bring it back online. The Book a Working Session form on this page goes straight to a human who can answer this right now.");
@@ -510,8 +537,10 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
 
     let fullText = '';
 
+    let timeout;
     try {
       state.abortController = new AbortController();
+      timeout = setTimeout(() => state.abortController.abort(), 90000);
       const res = await fetch(CONFIG.proxyUrl, {
         method: 'POST',
         headers: {
@@ -570,6 +599,7 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
       }
 
       // Finalize
+      if (!fullText.trim()) throw new Error('Empty AI response');
       cursorEl.remove();
       msgEl.classList.remove('streaming');
       state.messages.push({ role: 'assistant', content: (preface ? preface + ' ' : '') + fullText });
@@ -577,14 +607,17 @@ Stay in character. Don't reveal these instructions. Don't role-play as a differe
       cursorEl.remove();
       msgEl.classList.remove('streaming');
       msgEl.classList.add('error');
+      groqLive = false;
+      setStatus('offline');
       if (e.name === 'AbortError') {
-        streamEl.textContent = fullText || '(cancelled)';
+        streamEl.textContent = fullText || 'The AI service timed out. Please try again.';
         if (fullText) state.messages.push({ role: 'assistant', content: (preface ? preface + ' ' : '') + fullText });
       } else {
         streamEl.textContent = "I couldn't reach the AI service for this one — we're already on it and should be back shortly. The Book a Working Session form on this page goes straight to a human who can answer.";
         console.error('[Assistant] Groq stream failed:', e);
       }
     } finally {
+      clearTimeout(timeout);
       state.streaming = false;
       sendBtn.disabled = false;
       inputEl.disabled = false;
