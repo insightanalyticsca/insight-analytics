@@ -22,7 +22,7 @@ const APP_SHELL = [
   './404.html',
   './css/styles.css?v=5.0.0-unified-assistant',
   './js/app.js?v=5.77.0-theme-safe',
-  './js/assistant.js?v=2.0.0-unified',
+  './js/assistant.js?v=2.1.0-provider-fallback',
   './js/hero-animation.js?v=4.94.0',
   './js/pull-to-refresh.js?v=4.95.0-gesture-fix',
   './js/sw-register.js?v=5.1.0-no-auto-reload',

@@ -52,7 +52,7 @@ def translator_tag() -> str:
 
 
 
-ASSISTANT_SCRIPT = '  <script src="/js/assistant.js?v=2.0.0-unified" defer></script>' + "\n"
+ASSISTANT_SCRIPT = '  <script src="/js/assistant.js?v=2.1.0-provider-fallback" defer></script>' + "\n"
 
 def inject_assistant(html: str) -> str:
     """Keep one floating assistant on pages that previously had either AI tool."""

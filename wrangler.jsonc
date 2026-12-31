@@ -32,5 +32,8 @@
       "pattern": "www.insight-analytics.ca",
       "custom_domain": true
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }

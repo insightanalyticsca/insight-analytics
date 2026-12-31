@@ -40,6 +40,7 @@ const assert = require('node:assert/strict');
     await page.locator('#assistant-send').click();
     const response = await responsePromise;
     let aiFailure = null;
+    console.log('Assistant live provider:', response.headers()['x-ia-ai-provider'] || 'not reported');
     if (response.status() !== 200) aiFailure = 'AI upstream returned HTTP ' + response.status();
     await page.waitForFunction(n => {
       const nodes = document.querySelectorAll('.assistant-message');
