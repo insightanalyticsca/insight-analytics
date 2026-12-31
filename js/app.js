@@ -34,11 +34,19 @@
   const themeLabel = document.getElementById("theme-label");
 
   function getPreferredTheme() {
-    const stored = localStorage.getItem(THEME_KEY);
-    if (stored === "light" || stored === "dark") return stored;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
+    // Storage can be unavailable in private browsing, embedded previews, or
+    // restricted PWA contexts. Theme selection must still work without it.
+    try {
+      const stored = window.localStorage.getItem(THEME_KEY);
+      if (stored === "light" || stored === "dark") return stored;
+    } catch (storageError) { /* fall through to the system preference */ }
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    } catch (mediaError) {
+      return "light";
+    }
   }
 
   function applyTheme(theme) {
@@ -54,7 +62,8 @@
   function toggleTheme() {
     const current = root.getAttribute("data-theme") || getPreferredTheme();
     const next = current === "dark" ? "light" : "dark";
-    localStorage.setItem(THEME_KEY, next);
+    try { window.localStorage.setItem(THEME_KEY, next); }
+    catch (storageError) { /* apply for this page even when persistence is blocked */ }
     applyTheme(next);
   }
 
