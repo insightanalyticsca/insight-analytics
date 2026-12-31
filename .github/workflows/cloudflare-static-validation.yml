@@ -104,7 +104,7 @@ jobs:
           jq -c '{success, errors, messages, result: {preview_id: .result.preview_id, branch: .result.branch, settings: {build_command: .result.settings.build_command, deploy_command: .result.settings.deploy_command, root_directory: .result.settings.root_directory}}}' <<<"${preview_json}" || true
 
       - name: Repair stale migration Preview build settings and rebuild
-        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        if: github.ref == 'refs/heads/migration/cloudflare-audit' && steps.preview_needed.outputs.required == 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -154,6 +154,8 @@ jobs:
             echo "PASS: Updated only the migration Preview build command."
           else
             echo "PASS: Migration Preview already has the expected build command."
+            echo "The normal Cloudflare branch build will use this existing setting; no duplicate manual build is needed."
+            exit 0
           fi
 
           build_body="$(jq -n --arg sha "${GITHUB_SHA}" '{commit_hash: $sha}')"
