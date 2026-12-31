@@ -157,9 +157,12 @@ jobs:
             --data-urlencode "per_page=100" \
             "${pulls_url}")"
 
-          pr_number="$(jq -r --arg sha "${GITHUB_SHA}" '[.[]? | select(.head.sha == $sha)] | first | .number // empty' <<<"${pull_requests}")"
+          # A newer push may advance the PR head while this older push run
+          # is still waiting for Cloudflare. Resolve the PR by branch, then
+          # match the immutable build comment to this run's exact SHA below.
+          pr_number="$(jq -r --arg branch "${GITHUB_REF_NAME}" '[.[]? | select(.head.ref == $branch)] | first | .number // empty' <<<"${pull_requests}")"
           if [[ -z "${pr_number}" ]]; then
-            echo "::error::No open pull request was found for branch ${GITHUB_REF_NAME} at commit ${GITHUB_SHA}."
+            echo "::error::No open pull request was found for branch ${GITHUB_REF_NAME}."
             exit 1
           fi
           echo "Resolved migration pull request: #${pr_number}"
