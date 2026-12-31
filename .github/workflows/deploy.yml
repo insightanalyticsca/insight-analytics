@@ -76,7 +76,7 @@ jobs:
           path: '.'
       - id: deployment
         uses: actions/deploy-pages@v4
-      - name: End-to-end verify production theme, AI assistant, and translation
+      - name: End-to-end verify production and Preview theme, AI assistant, and translation
         shell: bash
         run: |
           set -euo pipefail
@@ -90,8 +90,8 @@ jobs:
 
           async function verifySite(browser, siteUrl) {
             const label = siteUrl.includes('workers.dev') ? 'Cloudflare Preview' : 'production';
-            const context = await browser.newContext();
-            const page = await context.newPage({ viewport: { width: 1440, height: 1000 } });
+            const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+            const page = await context.newPage();
             page.setDefaultTimeout(30000);
             page.on('pageerror', error => console.error('[' + label + ' browser page error]', error.message));
 
