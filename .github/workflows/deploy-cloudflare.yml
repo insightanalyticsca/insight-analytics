@@ -107,6 +107,10 @@ jobs:
           status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $SITE_URL" "$SITE_URL/api/send-email")
           test "$status" = 204
           echo "PASS: contact API route is available (no email sent)"
+      - name: Verify translated link targets and original attributes
+        env:
+          SITE_URL: https://insight-analytics.ca
+        run: node .github/scripts/verify-translation-links.cjs
       - name: Verify production theme, AI response and real translation
         env:
           SITE_URL: https://insight-analytics.ca

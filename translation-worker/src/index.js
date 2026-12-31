@@ -146,6 +146,17 @@ function countOccurrences(haystack, needle) {
 function maskProtectedTerms(text) {
   let masked = String(text || '').replace(/\u00a0/g, ' ');
   const terms = [];
+  // Keep literal URLs, email addresses and relative paths byte-for-byte.
+  // Split on tag markers so a closing link marker cannot become part of a URL.
+  masked = masked.split(/(ZXQIA_TAG_\d{4}_QXZ)/g).map(function(part) {
+    if (/^ZXQIA_TAG_\d{4}_QXZ$/.test(part)) return part;
+    return part.replace(/(?:https?:\/\/|www\.|mailto:|tel:)[^\s<>"'()[\]{}]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[^\s<>"'()[\]{}]*)?|(?:\.\.?\/|\/)[A-Za-z][A-Za-z0-9._~!  const terms = [];
+  for (const term of PROTECTED_TERMS) {*+,;=:@%/?#-]*/gi, function(match) {
+      const marker = 'ZXQIA_TERM_' + String(terms.length).padStart(4, '0') + '_QXZ';
+      terms.push({marker:marker,term:match});
+      return marker;
+    });
+  }).join('');
   for (const term of PROTECTED_TERMS) {
     const words = term.split(' ').map(escapeRegExp);
     const pattern = new RegExp(words.join('(?:\\s|ZXQIA_TAG_\\d{4}_QXZ)+'), 'g');
@@ -1233,7 +1244,7 @@ export default {
     // here). Bump the namespace so every poisoned response-cache entry
     // expires at once.
     const cacheKey = new Request(
-      new URL('/__ia_translation_cache/v16/' + cacheHash, url.origin).toString(),
+      new URL('/__ia_translation_cache/v17/' + cacheHash, url.origin).toString(),
       { method: 'GET' }
     );
 
@@ -1263,7 +1274,7 @@ export default {
       const lookups = await Promise.all(keys.map(async function (key) {
         const stringHash = await sha256Hex(lang + '\u0000' + stableStrings[key]);
         const stringCacheKey = new Request(
-          new URL('/__ia_translation_string/v3/' + stringHash, url.origin).toString(),
+          new URL('/__ia_translation_string/v4/' + stringHash, url.origin).toString(),
           { method: 'GET' }
         );
         try {
@@ -1343,7 +1354,7 @@ export default {
           return sha256Hex(lang + '\u0000' + stableStrings[key]).then(function (hash) {
             return edgeCache.put(
               new Request(
-                new URL('/__ia_translation_string/v2/' + hash, url.origin).toString(),
+                new URL('/__ia_translation_string/v4/' + hash, url.origin).toString(),
                 { method: 'GET' }
               ),
               new Response(JSON.stringify({ t: freshTranslations[key] }), {

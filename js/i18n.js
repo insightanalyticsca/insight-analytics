@@ -77,7 +77,7 @@
   // regex never matched, so degenerate output like "Mga Konektado" repeated
   // fifty times passed validation and was cached). Re-fetch stored
   // translations so previously cached garbage expires at once.
-  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v34_';
+  var TRANSLATION_CACHE_PREFIX = 'ia_translations_v35_';
   // Translation keys are reused across different pages. Scope persistent cache
   // to the current pathname so a translation from another page can never be
   // injected into an unrelated section with the same key.
@@ -260,7 +260,7 @@
   // structure — the same key always means the same English source, so their
   // translations are safely reusable across pages. Static keys (nav.cta,
   // ia.translation.notice, ...) stay page-scoped.
-  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v3_';
+  var GLOBAL_CACHE_PREFIX = 'ia_translations_global_v4_';
   var GLOBAL_CACHE_MAX_KEYS = 600;
   var translationsGlobalByLang = {};
 
@@ -343,7 +343,6 @@
   // English copy and the verify pass re-tries the key.
   function ensureTagIntegrity(lang, key, el, val, t) {
     var originalHtml = el.getAttribute('data-i18n-original') || '';
-    if (originalHtml.indexOf('<') === -1) return true;   // plain text source
     if (val === originalHtml) return true;               // literal passthrough
     if (tagSequence(originalHtml) === tagSequence(val)) return true;
     delete t[key];
@@ -418,12 +417,58 @@
   // Bare hostnames, URLs or host/path strings must never be sent to the
   // model: it translated visible link text into French slugs
   // ("insight-analytics.ca/dashboards/..." -> ".../tableaux-de-bord/...").
+  function urlLiterals(text) {
+    return String(text || '').match(/(?:https?:\/\/|www\.|mailto:|tel:)[^\s<>"'()[\]{}]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[^\s<>"'()[\]{}]*)?|(?:\.\.?\/|\/)[A-Za-z][A-Za-z0-9._~!$&*+,;=:@%/?#-]*/gi) || [];
+  }
+
   function isUrlLikeText(text) {
     var t = String(text || '').trim();
-    if (!t) return false;
-    if (/^(https?:\/\/|www\.)/i.test(t)) return true;
-    if (!/\s/.test(t) && /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(\/\S*)?$/i.test(t)) return true;
-    return false;
+    var matches = urlLiterals(t);
+    return matches.length === 1 && matches[0] === t;
+  }
+
+  // Translation may change human-visible text only. Reconstruct every
+  // descendant element attribute from the English source, never from a
+  // provider response or shared translation cache. This includes href, src,
+  // action, target, id, data attributes and query/fragment strings.
+  function preserveOriginalMarkup(originalHtml, translatedHtml) {
+    var original = document.createElement('template');
+    var translated = document.createElement('template');
+    original.innerHTML = originalHtml;
+    translated.innerHTML = translatedHtml;
+    var roots = Array.prototype.slice.call(original.content.querySelectorAll('*'));
+    var painted = Array.prototype.slice.call(translated.content.querySelectorAll('*'));
+    if (roots.length !== painted.length) return null;
+    for (var i = 0; i < roots.length; i++) {
+      var source = roots[i], result = painted[i];
+      if (source.localName !== result.localName || source.namespaceURI !== result.namespaceURI) return null;
+      Array.prototype.slice.call(result.attributes).forEach(function(attr) {
+        if (!source.hasAttribute(attr.name)) result.removeAttribute(attr.name);
+      });
+      Array.prototype.slice.call(source.attributes).forEach(function(attr) {
+        // Existing sanitization still excludes executable event handlers.
+        if (/^on/i.test(attr.name)) { result.removeAttribute(attr.name); return; }
+        if (/^(href|src|action|formaction|xlink:href)$/i.test(attr.name) &&
+            /^\s*javascript\s*:/i.test(attr.value)) { result.removeAttribute(attr.name); return; }
+        if (result.getAttribute(attr.name) !== attr.value) {
+          if (attr.namespaceURI) result.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+          else result.setAttribute(attr.name, attr.value);
+        }
+      });
+      if (source.localName === 'a' && isUrlLikeText(source.textContent)) {
+        result.innerHTML = source.innerHTML;
+      }
+    }
+    if (isUrlLikeText(original.content.textContent)) return originalHtml;
+    // Visible literal URLs, addresses and paths in sentences must survive
+    // exactly as authored; reject any old cached value that rewrote one.
+    var originalText = original.content.textContent || '';
+    var translatedText = translated.content.textContent || '';
+    var literals = urlLiterals(originalText);
+    for (var j = 0; j < literals.length; j++) {
+      if (translatedText.indexOf(literals[j]) === -1) return null;
+    }
+    return translated.innerHTML;
   }
 
   function autoTagPageContent() {
@@ -1101,7 +1146,16 @@
           return;
         }
       }
-      var finalHtml = sanitize(cleanValue(stripEmptyPairInjections(val, el.getAttribute('data-i18n-original') || '')));
+      var originalMarkup = el.getAttribute('data-i18n-original') || '';
+      var finalHtml = preserveOriginalMarkup(originalMarkup,
+        sanitize(cleanValue(stripEmptyPairInjections(val, originalMarkup))));
+      if (finalHtml === null) {
+        delete t[key];
+        deleteGlobalTranslation(lang, key);
+        saveTranslationCache(lang);
+        noteKeyFailure(lang, key);
+        return;
+      }
       // Freshness gate: the page may have rewritten this element while a
       // request was in flight (streamed AI brief, refreshed source label).
       // Painting a stale value would clobber the new content — the exact
@@ -1135,6 +1189,10 @@
       var val = t[key];
       if (typeof val !== 'string' || !val.length) return;
       if (appliedElements.get(el) === val) return;
+      var originalPlaceholder = el.getAttribute('data-i18n-ph-original') || '';
+      var placeholderLiterals = urlLiterals(originalPlaceholder);
+      if (isUrlLikeText(originalPlaceholder)) val = originalPlaceholder;
+      else if (placeholderLiterals.some(function(url) { return val.indexOf(url) < 0; })) return;
       el.setAttribute('placeholder', cleanValue(val));
       appliedElements.set(el, val);
       resetKeyStreak(lang, key);
