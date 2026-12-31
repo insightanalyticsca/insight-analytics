@@ -1,0 +1,88 @@
+name: Verify production email and traffic integrations
+on:
+  workflow_dispatch:
+    inputs:
+      send_test_email:
+        description: Send one identified contact-form test to the existing site mailbox
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-site-integrations.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      SITE_URL: https://insight-analytics.ca
+      TRAFFIC_ACCESS_KEY: ${{ secrets.TRAFFIC_ACCESS_KEY }}
+      SEND_TEST_EMAIL: ${{ (github.event_name == 'workflow_dispatch' && inputs.send_test_email) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[test-contact-once]')) }}
+    steps:
+      - name: Check original email service and persistent traffic backend
+        run: |
+          python3 -u - <<'PY'
+          import json, os, urllib.request, urllib.error, urllib.parse, time
+          site=os.environ['SITE_URL']
+          tracking='https://groq-proxy.insight-analytics.workers.dev/groq-proxy'
+          def request(url, payload=None, method=None, origin=site):
+              headers={'User-Agent':'InsightAnalytics-IntegrationQA/1.0','Origin':origin,'Accept':'application/json'}
+              if payload is not None: headers['Content-Type']='application/json'
+              req=urllib.request.Request(url, data=json.dumps(payload).encode() if payload is not None else None, headers=headers, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=35) as response:
+                      return response.status, response.read(100000), response.headers
+              except urllib.error.HTTPError as exc:
+                  return exc.code, exc.read(100000), exc.headers
+          def as_json(data):
+              try: return json.loads(data)
+              except Exception: return None
+          def describe(label,status,body):
+              d=as_json(body)
+              print(label, 'HTTP', status, 'JSON keys:', list(d) if isinstance(d,dict) else ('array' if isinstance(d,list) else 'non-JSON'),flush=True)
+              if isinstance(d,dict):
+                  for key in ('error','message','success','ok'):
+                      if key in d:
+                          value=d[key]
+                          if isinstance(value,dict): value=value.get('message',value.get('code','structured error'))
+                          if isinstance(value,(str,bool,int)): print(' ',key, str(value)[:220],flush=True)
+          for host in [site,'https://www.insight-analytics.ca']:
+              try:
+                  status,body,headers=request(host+'/api/groq-proxy',method='OPTIONS',origin=host)
+                  print('Custom domain',host,'gateway',status,'allow',headers.get('Allow',''),flush=True)
+              except Exception as exc: print('Custom domain check failed:',host,type(exc).__name__,flush=True)
+          for label,url in [('Direct tracker stats',tracking+'?op=stats'),('Site gateway stats',site+'/api/groq-proxy?op=stats')]:
+              status,body,_=request(url)
+              data=as_json(body)
+              print(label,'HTTP',status,'totals', {k:data.get(k) for k in ('visits','ips') if k in data} if isinstance(data,dict) else 'unavailable',flush=True)
+          for operation in ('visits','devices'):
+              status,body,_=request(site+'/api/groq-proxy?op='+operation)
+              print('Unauthenticated',operation,'HTTP',status,flush=True)
+          secret=os.environ.get('TRAFFIC_ACCESS_KEY','')
+          if secret:
+              datasets={}
+              for operation in ('visits','devices'):
+                  qs=urllib.parse.urlencode({'op':operation,'password':secret,'site':'main'})
+                  status,body,_=request(site+'/api/groq-proxy?'+qs)
+                  data=as_json(body)
+                  if status!=200 or not isinstance(data,dict): print('FAIL: authorized',operation,'HTTP',status); continue
+                  datasets[operation]=data
+                  print('PASS: authorized',operation,'JSON fields',list(data.keys()),flush=True)
+              if 'visits' in datasets and 'devices' in datasets:
+                  # Send aggregate counts only; no IPs, identifiers or raw visit records in QA.
+                  snapshot=datasets['visits']
+                  cumulative=snapshot.get('cumulative',{})
+                  prompt='Analyze this actual traffic summary in one short paragraph. Recent rows: '+str(len(snapshot.get('visits',[])))+'. All-time visits: '+str(cumulative.get('totalVisits','unavailable'))+'. Distinct endpoints: '+str(cumulative.get('distinctIPs','unavailable'))+'.'
+                  status,body,_=request(site+'/api/groq-proxy',{'model':'qwen/qwen3.8-27b','messages':[{'role':'user','content':prompt}],'max_tokens':120,'stream':False})
+                  d=as_json(body); reply=((d or {}).get('choices') or [{}])[0].get('message',{}).get('content','') if isinstance(d,dict) else ''
+                  print('Traffic AI','HTTP',status,'nonempty response:',bool(reply.strip()),flush=True)
+          else: print('SKIP: protected traffic records and AI insight require existing TRAFFIC_ACCESS_KEY repository secret.',flush=True)
+          # The actual email submission is explicit and one-time, never part of routine deployments.
+          if os.environ.get('SEND_TEST_EMAIL')=='true':
+              status,body,_=request(site+'/api/send-email',{'name':'Cloudflare migration verification','email':'dev@insight-analytics.ca','company':'Insight Analytics — internal QA','message':'TEST ONLY: Cloudflare migration API delivery diagnostic, December 31, 2026. No reply or action required.'})
+              describe('Contact form backend',status,body)
+              if status!=200: print('FAIL: automatic email submission was not accepted; mailbox delivery cannot be confirmed.',flush=True)
+              else: print('PASS: email endpoint accepted submission; mailbox receipt still needs confirmation.',flush=True)
+          else: print('Email sending skipped (no explicit test requested).',flush=True)
+          PY
