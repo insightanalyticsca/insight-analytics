@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           changed_paths="$(jq -r '[.commits[]?.added[]?, .commits[]?.modified[]?, .commits[]?.removed[]?] | .[]?' "${GITHUB_EVENT_PATH}")"
-          if printf '%s\n' "${changed_paths}" | grep -Eq '^(wrangler\.jsonc|\.assetsignore|\.github/scripts/inject_insights_i18n\.py|index\.html|insights/|faq/|demos/|solutions-showcase/|js/|css/)'; then
+          if printf '%s\n' "${changed_paths}" | grep -Eq '^(wrangler\.jsonc|\.assetsignore|\.github/scripts/inject_insights_i18n\.py|\.github/workflows/cloudflare-static-validation\.yml|index\.html|insights/|faq/|demos/|solutions-showcase/|js/|css/)'; then
             echo "required=true" >> "${GITHUB_OUTPUT}"
             echo "A static-site asset changed; waiting for and testing the Cloudflare Preview."
           else
