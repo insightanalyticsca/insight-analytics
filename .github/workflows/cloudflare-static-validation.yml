@@ -238,7 +238,7 @@ jobs:
             rm -f "${body}"
           done
 
-          for asset in "/js/i18n.js" "/js/app.js" "/css/styles.css" "/manifest.json" "/sw.js"; do
+          for asset in "/js/i18n.js" "/js/app.js" "/css/styles.css" "/manifest.json" "/service-worker.js"; do
             status="$(curl --silent --show-error --location --connect-timeout 10 --max-time 20 -o /dev/null -w "%{http_code}" "${BASE_URL}${asset}")"
             if [[ "${status}" != "200" ]]; then
               echo "::error::Repaired Preview asset ${asset} returned HTTP ${status}"
