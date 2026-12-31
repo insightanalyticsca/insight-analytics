@@ -91,6 +91,7 @@
           t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
         document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.style.colorScheme = t;
       } catch (e) {}
     })();
   </script>
@@ -1230,7 +1231,7 @@
   </footer>
 
   <!-- Scripts (relative paths for GitHub Pages subdirectory serving) -->
-  <script src="./js/app.js?v=5.76.0-extref" defer></script>
+  <script src="./js/app.js?v=5.77.0-theme-safe" defer></script>
   <script src="./js/hero-animation.js?v=4.94.0" defer></script>
   <script src="./js/pull-to-refresh.js?v=4.94.0" defer></script>
 
