@@ -48,6 +48,20 @@ const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:8000'
 ]);
 
+function isAllowedOrigin(origin) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) return true;
+
+  // Permit only this site's HTTPS Cloudflare Workers Builds preview hosts:
+  // stable branch URLs and immutable deployment URLs share this exact suffix.
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'https:' &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*-insight-analytics\\.insight-analytics\\.workers\\.dev$/i.test(parsed.hostname);
+  } catch (_) {
+    return false;
+  }
+}
+
 function cors(origin) {
   const headers = {
     'Vary': 'Origin',
@@ -56,7 +70,7 @@ function cors(origin) {
     'Access-Control-Max-Age': '86400',
     'Access-Control-Expose-Headers': 'X-IA-Translation-Cache, Retry-After'
   };
-  if (origin && ALLOWED_ORIGINS.has(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  if (isAllowedOrigin(origin)) headers['Access-Control-Allow-Origin'] = origin;
   return headers;
 }
 
@@ -1061,7 +1075,7 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const headers = cors(origin);
 
-    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    if (origin && !isAllowedOrigin(origin)) {
       return json({ error: { message: 'Origin not allowed.' } }, 403);
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers });
