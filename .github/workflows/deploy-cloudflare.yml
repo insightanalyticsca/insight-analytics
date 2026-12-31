@@ -87,20 +87,6 @@ jobs:
             done
             if [[ "$ready" != true ]]; then echo "::error::Production CORS failed for $endpoint ($status; origin ${allow:-missing})"; exit 1; fi
           done
-      - name: Verify same-origin API gateway
-        env:
-          SITE_URL: https://insight-analytics.ca
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --max-time 60 "$SITE_URL/api/groq-proxy" -H "Content-Type: application/json" -H "Origin: $SITE_URL" -d '{"model":"qwen/qwen3.8-27b","messages":[{"role":"user","content":"Reply only E2E_OK"}],"max_tokens":30,"stream":false}' -o /tmp/groq.json
-          python3 -c 'import json; d=json.load(open("/tmp/groq.json")); assert "E2E_OK" in d["choices"][0]["message"]["content"], "Groq response missing expected marker"'
-          echo "PASS: real Groq response through same-origin gateway"
-          curl --fail --silent --show-error --max-time 30 "$SITE_URL/api/markets-proxy?fx=1" -o /tmp/markets.json
-          python3 -m json.tool /tmp/markets.json >/dev/null
-          echo "PASS: markets API produces JSON"
-          status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $SITE_URL" "$SITE_URL/api/send-email")
-          test "$status" = 204
-          echo "PASS: contact API route is available (no email sent)"
       - name: Install browser test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
@@ -109,6 +95,18 @@ jobs:
         env:
           SITE_URL: https://insight-analytics.ca
         run: node .github/scripts/verify-no-reload.cjs
+      - name: Verify same-origin API gateway
+        env:
+          SITE_URL: https://insight-analytics.ca
+        run: |
+          set -euo pipefail
+          # Actual Groq streaming is tested by the browser; avoid a duplicate rate-limited request.
+          curl --fail --silent --show-error --max-time 30 "$SITE_URL/api/markets-proxy?fx=1" -o /tmp/markets.json
+          python3 -m json.tool /tmp/markets.json >/dev/null
+          echo "PASS: markets API produces JSON"
+          status=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $SITE_URL" "$SITE_URL/api/send-email")
+          test "$status" = 204
+          echo "PASS: contact API route is available (no email sent)"
       - name: Verify production theme, AI response and real translation
         env:
           SITE_URL: https://insight-analytics.ca
