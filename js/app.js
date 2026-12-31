@@ -639,7 +639,7 @@
         "Looking forward to your reply.\n\n" +
         "— " + name + "\n" +
         frame + "\n" +
-        "  Sent via  insightanalyticsca.github.io/insight-analytics/\n" +
+        "  Sent via  insight-analytics.ca\n" +
         frame
       );
       const mailtoFallback = "mailto:" + contactEmail + "?subject=" + encodeURIComponent(subjectFallback) + "&body=" + bodyFallback;
@@ -860,10 +860,8 @@
    * in index.html — so only the homepage was tracked. Insight articles
    * getting organic Google clicks were invisible to the tracker.
    *
-   * The activity panel IIFE in index.html has its own copy of this code
-   * too (it needs the EP variable for the gear panel). The duplicate
-   * beacon from the homepage is harmless — the worker deduplicates by
-   * ts+ip.
+   * The homepage uses this same beacon; the admin panel only reads stats.
+   * Keep the beacon direct to preserve original client IP, user agent and geo.
    * ------------------------------------------------------------------ */
   (function() {
     var BEACON_EP = 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy';

@@ -56,6 +56,10 @@ for file in OUT.rglob("*"):
     if file.parent in (OUT / "dashboards/custom-html", OUT / "dashboards-preview/custom-html"):
         text = text.replace("navigator.serviceWorker.register('../service-worker.js').catch(function() {});", "/* dashboard uses parent site registration; no nested service worker */")
     if file.relative_to(OUT).as_posix() == "js/app.js":
+        # The visit beacon must reach the analytics Worker from the visitor's
+        # browser, not from a service binding that obscures IP/UA/geo metadata.
+        text = text.replace("var BEACON_EP = '/api/groq-proxy';",
+                            "var BEACON_EP = 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy';")
         text = text.replace("href.indexOf('/dashboards-preview/') === 0 ||", "href.indexOf('/dashboards-preview/') === 0 || href.indexOf('/dashboards/') === 0 ||")
     # The assistant is present on nested pages as well as the homepage.
     if file.relative_to(OUT).as_posix() == "js/assistant.js":
@@ -82,6 +86,7 @@ text = text.replace('if (url.origin !== self.location.origin) return;', 'if (url
 sw.write_text(text, encoding="utf-8")
 assert (OUT / "js/assistant.js").is_file()
 assert "/api/groq-proxy" in (OUT / "js/assistant.js").read_text(encoding="utf-8")
+assert "var BEACON_EP = 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy';" in (OUT / "js/app.js").read_text(encoding="utf-8")
 assert not (OUT / ".github").exists() and not (OUT / "translation-worker").exists()
 assert "https://insightanalyticsca.github.io/dashboards/custom-html/" not in (OUT / "index.html").read_text(encoding="utf-8")
 assert (OUT / "dashboards/custom-html/executive-meridian-universal.html").is_file()
