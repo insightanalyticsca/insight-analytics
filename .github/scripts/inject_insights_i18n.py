@@ -51,6 +51,35 @@ def translator_tag() -> str:
     return TRANSLATOR_FALLBACK
 
 
+
+ASSISTANT_BUTTON = """<button class="assistant-btn" id="assistant-btn" type="button" aria-label="Ask Insight Analytics AI" aria-expanded="false" title="Ask Insight Analytics AI"><i class="fas fa-sparkles" aria-hidden="true"></i><span class="assistant-btn-label">Ask AI</span></button>"""
+ASSISTANT_SCRIPT = '  <script src="/js/assistant.js?v=1.0.0-groq-worker" defer></script>\\n'
+
+def inject_assistant(html: str) -> str:
+    """Restore the shared AI assistant button/runtime on pages with the site nav."""
+    if 'id="assistant-btn"' not in html and "id='assistant-btn'" not in html:
+        theme_button = re.compile(
+            r'(<button\\b(?=[^>]*\\bid=[\"\\\']theme-toggle[\"\\\'])[^>]*>.*?</button\\s*>)',
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        match = theme_button.search(html)
+        if match:
+            html = html[:match.end()] + "\\n        " + ASSISTANT_BUTTON + html[match.end():]
+
+    if 'id="assistant-btn"' in html or "id='assistant-btn'" in html:
+        script_pattern = re.compile(
+            r'<script\\b[^>]*src=[\"\\\'][^\"\\\']*/js/assistant\\.js(?:\\?[^\"\\\']*)?[\"\\\'][^>]*>\\s*</script\\s*>',
+            flags=re.IGNORECASE,
+        )
+        if script_pattern.search(html):
+            html = script_pattern.sub(ASSISTANT_SCRIPT.strip(), html)
+        else:
+            close = re.search(r"</body\\s*>", html, flags=re.IGNORECASE)
+            if close:
+                html = html[:close.start()] + ASSISTANT_SCRIPT + html[close.start():]
+    return html
+
+
 def inject(path: Path, translator: str) -> bool:
     html = path.read_text(encoding="utf-8")
     original = html
@@ -63,6 +92,9 @@ def inject(path: Path, translator: str) -> bool:
         r'<script\b[^>]*src=["\'][^"\']*/js/i18n\.js(?:\?[^"\']*)?["\'][^>]*>\s*</script\s*>',
         flags=re.IGNORECASE,
     )
+
+    if not is_solutions_showcase:
+        html = inject_assistant(html)
 
     if is_solutions_showcase:
         # Remove any notice left by an earlier deployment, but preserve every
