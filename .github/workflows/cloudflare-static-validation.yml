@@ -16,6 +16,9 @@ on:
       - "js/**"
       - "css/**"
       - "translation-worker/src/**"
+      - "js/**"
+      - "css/**"
+      - "translation-worker/src/**"
   push:
     branches:
       - migration/cloudflare-audit
