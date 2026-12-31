@@ -1,6 +1,10 @@
 name: Cloudflare migration audit
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/cloudflare-migration-audit.yml"
   push:
     branches:
       - migration/cloudflare-audit
