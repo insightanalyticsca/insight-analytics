@@ -2,7 +2,7 @@
  * Insight Analytics — AI Assistant
  *
  * Architecture:
- *  - Reuses the same Netlify Edge Function Groq proxy as the dashboards site:
+ *  - Reuses the same Cloudflare Worker Groq proxy as the dashboards site:
  *    https://groq-proxy.insight-analytics.workers.dev/groq-proxy
  *    The proxy holds the GROQ_API_KEY server-side; the browser only sees the
  *    proxy URL. CORS already allows insight-analytics.ca + insightanalyticsca.github.io.
@@ -180,7 +180,7 @@ If the visitor seems qualified (has a real problem we can solve, asks about spec
 
 If the visitor asks about pricing, say: "Pricing depends on scope — most engagements start with a 4-6 week working session where we bring one of your recurring reports or stubborn questions and show you the same data, unified and ready to act on. The contact form below is the fastest way to get a concrete quote."
 
-If the visitor asks technical questions about Groq, the proxy architecture, or how the AI on this site works, answer honestly: streaming SSE via a Netlify Edge Function proxy, server-side GROQ_API_KEY, qwen/qwen3.8-27b, in-memory 24h cache, fallback to honest "AI offline" if Groq is unreachable.
+If the visitor asks technical questions about Groq, the proxy architecture, or how the AI on this site works, answer honestly: streaming SSE via a Cloudflare Worker proxy, server-side GROQ_API_KEY, qwen/qwen3.8-27b, in-memory 24h cache, fallback to honest "AI offline" if Groq is unreachable.
 
 Never invent case studies, numbers, or features that aren't in your brief above. If asked about something we don't do, say "That's not something Insight Analytics does today" and pivot to what we do cover.
 
