@@ -89,6 +89,20 @@ jobs:
       - name: Validate Wrangler configuration and static asset manifest (dry run)
         run: npx --yes wrangler@4.136.3 deploy --dry-run --outdir=/tmp/ia-wrangler-dry-run
 
+      - name: Deploy isolated Cloudflare preview (never production)
+        if: github.ref == 'refs/heads/migration/cloudflare-audit'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
+            echo "::error::Cloudflare deployment credentials are missing."
+            exit 1
+          fi
+          npx --yes wrangler@4.136.3 preview --name migration-cloudflare-audit --message "PR #1 isolated migration preview"
+
       - name: Check Cloudflare preview deployment (read-only)
         shell: bash
         env:
