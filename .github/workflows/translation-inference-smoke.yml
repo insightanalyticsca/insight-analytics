@@ -15,6 +15,42 @@ jobs:
   smoke-test:
     runs-on: ubuntu-latest
     steps:
+      - name: Verify production and Preview translation CORS
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://ia-google-translation.insight-analytics.workers.dev/translate"
+          for origin in \
+            "https://insight-analytics.ca" \
+            "https://89e8e01d-insight-analytics.insight-analytics.workers.dev"; do
+            headers="$(curl --silent --show-error --max-time 15 -D - -o /dev/null \
+              -X OPTIONS \
+              -H "Origin: $origin" \
+              -H "Access-Control-Request-Method: POST" \
+              -H "Access-Control-Request-Headers: content-type" \
+              "$endpoint")"
+            printf '%s\\n' "$headers"
+            grep -Fqi "access-control-allow-origin: $origin" <<< "$headers"
+          done
+          echo "Production and Preview CORS preflights passed."
+      - name: Test a minimal production translation
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --max-time 45 \
+            -H "Origin: https://insight-analytics.ca" \
+            -H "Content-Type: application/json" \
+            -X POST \
+            --data '{"lang":"fr","strings":{"smoke.short":"Our services"}}' \
+            https://ia-google-translation.insight-analytics.workers.dev/translate)"
+          echo "Response: $response"
+          TRANSLATION_RESPONSE="$response" python - <<'PY'
+          import json, os, sys
+          value = json.loads(os.environ["TRANSLATION_RESPONSE"]).get("translations", {}).get("smoke.short", "")
+          if not value or value.strip().lower() == "our services":
+              sys.exit("Minimal production translation was empty or unchanged.")
+          print("Minimal production translation passed:", value)
+          PY
       - name: Test Blue Yonder article title and formatted paragraph
         shell: bash
         run: |
