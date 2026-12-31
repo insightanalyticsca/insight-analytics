@@ -76,3 +76,79 @@ jobs:
           path: '.'
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: End-to-end verify production theme, AI assistant, and translation
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node <<'NODE'
+          const { chromium } = require('playwright');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+            page.setDefaultTimeout(30000);
+            page.on('pageerror', error => console.error('[browser page error]', error.message));
+
+            try {
+              await page.goto('https://insight-analytics.ca/?production-e2e=' + Date.now(), {
+                waitUntil: 'domcontentloaded',
+                timeout: 60000
+              });
+
+              await page.waitForSelector('#theme-toggle');
+              await page.waitForFunction(() =>
+                ['light', 'dark'].includes(document.documentElement.getAttribute('data-theme'))
+              );
+
+              const originalTheme = await page.locator('html').getAttribute('data-theme');
+              await page.locator('#theme-toggle').click();
+              await page.waitForFunction(previous =>
+                document.documentElement.getAttribute('data-theme') !== previous,
+                originalTheme,
+                { timeout: 10000 }
+              );
+              const changedTheme = await page.locator('html').getAttribute('data-theme');
+              if (changedTheme !== (originalTheme === 'dark' ? 'light' : 'dark')) {
+                throw new Error('Theme toggle did not switch to the opposite theme.');
+              }
+              await page.locator('#theme-toggle').click();
+              console.log('PASS: production light/dark theme toggle.');
+
+              await page.waitForSelector('#assistant-btn', { timeout: 20000 });
+              await page.locator('#assistant-btn').click();
+              await page.waitForSelector('.assistant-panel.open', { timeout: 10000 });
+              await page.waitForSelector('#assistant-status.state-live', { timeout: 20000 });
+
+              const beforeMessages = await page.locator('.assistant-message .msg-bubble').count();
+              await page.locator('#assistant-input').fill('Reply with exactly E2E_OK.');
+              await page.locator('#assistant-send').click();
+              await page.waitForFunction(before => {
+                const nodes = Array.from(document.querySelectorAll('.assistant-message .msg-bubble'));
+                return nodes.length > before && nodes[nodes.length - 1].textContent.trim().length > 0;
+              }, beforeMessages, { timeout: 60000 });
+              console.log('PASS: production AI assistant opens, verifies live, and receives a streamed answer.');
+
+              await page.locator('#assistant-close').click();
+              const originalHeading = await page.locator('h1').first().innerText();
+              await page.locator('.ia-lang-btn').click();
+              await page.locator('.ia-lang-item[data-lang="fr"]').click();
+              await page.waitForFunction(() =>
+                document.querySelector('.ia-lang-code')?.textContent === 'FR'
+              );
+              await page.waitForFunction(original =>
+                document.querySelector('h1') &&
+                document.querySelector('h1').innerText.trim() !== original.trim(),
+                originalHeading,
+                { timeout: 90000 }
+              );
+              console.log('PASS: production language selector triggers visible French translation.');
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
