@@ -30,6 +30,7 @@ jobs:
           node --check js/app.js
           node --check js/assistant.js
           node --check js/i18n.js
+          node .github/scripts/verify-market-deltas.mjs
           node --check translation-worker/src/index.js
       - name: Confirm Cloudflare deployment credentials
         env:
@@ -92,6 +93,10 @@ jobs:
         env:
           SITE_URL: https://insight-analytics.ca
         run: node .github/scripts/verify-native-markets.mjs
+      - name: Verify production market deltas and summary logic
+        env:
+          SITE_URL: https://insight-analytics.ca
+        run: node .github/scripts/verify-market-deltas.mjs
       - name: Install browser test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1

@@ -752,6 +752,18 @@
   }
 
   // ─── Fetch LIVE indices + gold + commodities via Netlify proxy (Yahoo server-side) ───
+  // Worker-normalized daily bar data. Refuse a missing/unvalidated delta
+  // instead of displaying 0% or accepting an unrelated reference price.
+  function marketQuote(q) {
+    var valid = q.changeBasis === 'reported-daily-bars' && Number.isFinite(q.changePct) &&
+      typeof q.dailyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.dailyDate);
+    return {price:q.price,change:valid?q.changePct:null,asOf:q.dailyDate||null,
+      basis:valid?'daily-bar':null};
+  }
+  function deltaTooltip(q) {
+    return q && q.basis === 'daily-bar' ? 'Reported daily-bar change · ' + q.asOf :
+      q && q.basis === 'rolling-24h' ? 'Rolling 24-hour change' : 'Change unavailable';
+  }
   async function fetchIndices() {
     try {
       var symbols = [
@@ -779,7 +791,7 @@
       d.quotes.forEach(function (q) {
         if (q.price != null && keyMap[q.symbol]) {
           var k = keyMap[q.symbol];
-          liveData[k] = { price: q.price, change: q.changePct };
+          liveData[k] = marketQuote(q);
           anyOk = true;
           // ─── ALSO store the proxy's closes/timestamps/volumes arrays
           // as liveData[k + 'History'] so renderTrends() uses fresh live
@@ -920,7 +932,7 @@
       var symKey = { 'EURUSD': 'EUR', 'GBPUSD': 'GBP', 'JPYUSD': 'JPY', 'CADUSD': 'CAD', 'AUDUSD': 'AUD', 'CHFUSD': 'CHF', 'CNYUSD': 'CNY' };
       results[2].value.quotes.forEach(function (q) {
         var baseSym = q.symbol.replace('=X', '');
-        if (symKey[baseSym] && q.changePct != null) {
+        if (symKey[baseSym] && marketQuote(q).change != null) {
           fxPct[symKey[baseSym]] = q.changePct;
         }
       });
@@ -982,7 +994,8 @@
         var sym = t.symbol.replace('USDT', '');
         liveData[sym.toLowerCase()] = {
           price: parseFloat(t.lastPrice),
-          change: parseFloat(t.priceChangePercent)
+          change: Number.isFinite(parseFloat(t.priceChangePercent)) ? parseFloat(t.priceChangePercent) : null,
+          basis: 'rolling-24h', asOf: Number.isFinite(t.closeTime) ? new Date(t.closeTime).toISOString() : null
         };
       });
       // 30-day BTC klines for the trend chart — same endpoint that just
@@ -1011,7 +1024,7 @@
   function renderKPIs(binanceOk) {
     var fifthKpi;
     if (liveData.btc) {
-      fifthKpi = { label: 'BTC/USD', data: { price: liveData.btc.price, change: liveData.btc.change }, fmt: function (v) { return fmt(v, 0); }, prefix: '$' };
+      fifthKpi = { label: 'BTC/USD', data: liveData.btc, fmt: function (v) { return fmt(v, 0); }, prefix: '$' };
     } else {
       fifthKpi = { label: 'Crude Oil', data: liveData.crudeOil, fmt: function (v) { return fmt(v, 2); }, prefix: '$' };
     }
@@ -1025,8 +1038,8 @@
     ];
     var html = kpis.map(function (k) {
       if (k.data) {
-        var chg = k.data.change || 0;
-        var dir = chg >= 0 ? 'up' : 'down';
+        var chg = k.data.change;
+        var dir = Number.isFinite(chg) ? (chg >= 0 ? 'up' : 'down') : '';
         // Check if price changed since last render → add flash class
         var prev = prevKPIPrices[k.label];
         var changed = prev !== undefined && prev !== k.data.price;
@@ -1034,7 +1047,7 @@
         prevKPIPrices[k.label] = k.data.price;
         return '<div class="bmd-kpi' + flash + '"><div class="bmd-kpi-label">' + k.label + '</div>' +
           '<div class="bmd-kpi-val">' + k.prefix + k.fmt(k.data.price) + '</div>' +
-          '<div class="bmd-kpi-change ' + dir + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</div></div>';
+          '<div class="bmd-kpi-change ' + dir + '" title="' + deltaTooltip(k.data) + '">' + (Number.isFinite(chg) ? ((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%') : '—') + '</div></div>';
       } else {
         return '<div class="bmd-kpi"><div class="bmd-kpi-label">' + k.label + '</div>' +
           '<div class="bmd-kpi-val bmd-kpi-val-unavailable">—</div>' +
@@ -1141,7 +1154,7 @@
     // slot. The BTC source is already indicated by the BTC ($) legend
     // entry, so qualifying it in the source pill is redundant.
     setSrcLabel('bmd-src-trends',
-      hasHist ? 'Yahoo history+live' : 'Yahoo live',
+      hasHist ? 'Yahoo daily history' : 'Yahoo daily bars',
       true
     );
 
@@ -1230,7 +1243,7 @@
 
     var hasLive = Object.keys(sectorLive).length > 0;
     var hasHist = sectorsList.length > 0;
-    setSrcLabel('bmd-src-sectors', hasLive ? 'Yahoo live' : (hasHist ? 'Yahoo history' : 'no data'), hasLive || hasHist);
+    setSrcLabel('bmd-src-sectors', hasLive ? 'Yahoo daily bars' : (hasHist ? 'Yahoo history' : 'no data'), hasLive || hasHist);
     charts.sectors.setOption({
       backgroundColor: 'transparent',
       tooltip: {
@@ -1410,10 +1423,10 @@
     var html = futuresList.map(function (f) {
       var live = liveData[f.key];
       if (live && live.price != null) {
-        var chg = live.change || 0;
-        var dir = chg >= 0 ? 'up' : 'down';
+        var chg = live.change;
+        var dir = Number.isFinite(chg) ? (chg >= 0 ? 'up' : 'down') : '';
         var arrow = chg >= 0 ? '▲' : '▼';
-        var price = f.prefix + Number(live.price).toFixed(2);
+        var price = f.prefix + Number(live.price).toFixed(f.key === 'natGas' ? 3 : 2);
         // Check if price changed since last render → add flash class
         var prev = prevFuturesPrices[f.key];
         var changed = prev !== undefined && prev !== live.price;
@@ -1422,7 +1435,7 @@
         return '<div class="bmd-future-card' + flash + '">' +
           '<div class="bmd-future-name">' + f.name + '</div>' +
           '<div class="bmd-future-price">' + price + '</div>' +
-          '<div class="bmd-future-chg ' + dir + '">' + arrow + ' ' + Math.abs(chg).toFixed(2) + '%</div>' +
+          '<div class="bmd-future-chg ' + dir + '" title="' + deltaTooltip(live) + '">' + (Number.isFinite(chg) ? (arrow + ' ' + Math.abs(chg).toFixed(2) + '%') : '—') + '</div>' +
           '</div>';
       } else {
         return '<div class="bmd-future-card"><div class="bmd-future-name">' + f.name + '</div><div class="bmd-future-price" style="opacity:.3">—</div><div class="bmd-future-chg">—</div></div>';
@@ -1432,7 +1445,7 @@
     var srcEl = document.getElementById('bmd-src-futures');
     if (srcEl) {
       var anyLive = futuresList.some(function (f) { return liveData[f.key] && liveData[f.key].price != null; });
-      setSrcLabel('bmd-src-futures', anyLive ? 'Yahoo live' : 'waiting for Yahoo…', anyLive);
+      setSrcLabel('bmd-src-futures', anyLive ? 'Yahoo daily bars' : 'waiting for Yahoo…', anyLive);
     }
   }
 
@@ -1447,7 +1460,7 @@
       var keyMap = { 'ES=F': 'esFuture', 'NQ=F': 'nqFuture', 'YM=F': 'ymFuture', 'RTY=F': 'rtyFuture', 'CL=F': 'crudeOil', 'GC=F': 'gold', 'SI=F': 'silver', 'HG=F': 'copper', 'NG=F': 'natGas', 'ZW=F': 'wheat', 'ZC=F': 'corn', 'ZS=F': 'soybean' };
       d.quotes.forEach(function (q) {
         if (keyMap[q.symbol] && q.price != null) {
-          liveData[keyMap[q.symbol]] = { price: q.price, change: q.changePct };
+          liveData[keyMap[q.symbol]] = marketQuote(q);
         }
       });
       return true;
@@ -1466,7 +1479,7 @@
       if (!liveData.sectorLive) liveData.sectorLive = {};
       d.quotes.forEach(function (q) {
         if (q.price != null) {
-          liveData.sectorLive[q.symbol] = { price: q.price, change: q.changePct };
+          liveData.sectorLive[q.symbol] = marketQuote(q);
         }
       });
       return true;
@@ -1504,8 +1517,8 @@
         // EUR/USD % = EUR_pct - 0 = EUR_pct.
         var pct1 = directPct[c] || 0;
         var pct2 = directPct[c2] || 0;
-        var crossChg = pct1 - pct2;
-        fxData.push([ci2, ci, parseFloat(crossChg.toFixed(2))]);
+        var crossChg = pct2 > -100 ? ((1 + pct1 / 100) / (1 + pct2 / 100) - 1) * 100 : null;
+        fxData.push([ci2, ci, Number.isFinite(crossChg) ? parseFloat(crossChg.toFixed(2)) : null]);
       } else if (hasFrankfurter && c !== 'USD' && c2 !== 'USD') {
         // Frankfurter fallback (non-USD pairs only — Frankfurter rates are
         // USD-based, so USD pairs can't be computed from them)
@@ -1534,7 +1547,7 @@
       var hasAnyData = hasYahoo || hasFrankfurter;
       var fetchAttempted = liveData._fxLastFetchTime != null;
       var lastFetchOk = liveData._fxLastFetchOk !== false;  // undefined → treat as ok
-      if (hasYahoo) setSrcLabel('bmd-src-fx', 'Yahoo Finance live', true);
+      if (hasYahoo) setSrcLabel('bmd-src-fx', 'Yahoo daily bars', true);
       else if (hasFrankfurter) setSrcLabel('bmd-src-fx', 'Frankfurter/ECB live', true);
       else if (!fetchAttempted) setSrcLabel('bmd-src-fx', 'loading…', false);
       else if (!hasAnyData && !lastFetchOk) setSrcLabel('bmd-src-fx', 'rate fetch failed', false);
@@ -1623,389 +1636,69 @@
       }]
     });
     // Label already set above (line ~887) with the correct source:
-    //   'Frankfurter/ECB live' | 'Yahoo Finance live' | 'rate fetch failed'
+    //   'Frankfurter/ECB live' | 'Yahoo daily bars' | 'rate fetch failed'
     // (The old 'demo (ECB fallback)' label was overriding it here.)
   }
 
   // ─── AI Brief (Groq streaming) ──────────────────────────────────────────
-  function buildSummary() {
-    // ── Equity source: live futures when GLOBEX is open + NYSE is closed ───
-    // The previous version always used ^GSPC / ^IXIC / ^DJI / ^GSPTSE (the
-    // cash index), but when NYSE is closed and GLOBEX futures are trading
-    // (overnight Sun-Thu + pre-market), the cash index is FROZEN at the
-    // last session close. The user sees the futures tile ticking up
-    // (using ES=F live data) while the AI brief says "S&P 500 closed
-    // down 4.35%" (using ^GSPC stale change-vs-prior-day). That mismatch
-    // is what was reported — fixing it here.
-    //
-    // When GLOBEX is open AND NYSE is closed, the AI brief now uses the
-    // LIVE futures price+change (ES=F, NQ=F, YM=F, RTY=F) and labels
-    // them as futures, not as the cash index. The brief prompt below
-    // also gets a "sessionState.equitiesLive = true|false" flag so it
-    // knows whether to use present continuous ("is up") or past tense
-    // ("closed up").
-    var sess = getTradingSessionState();
-    var useFutures = sess.globexOpen && !sess.nyseOpen;
-
-    var spLabel, spPrice, spChange;
-    var nsLabel, nsPrice, nsChange;
-    var djLabel, djPrice, djChange;
-    if (useFutures && liveData.esFuture && liveData.esFuture.price != null) {
-      spLabel = 'S&P 500 FUTURES (ES=F, live GLOBEX)'; spPrice = liveData.esFuture.price; spChange = liveData.esFuture.change;
-    } else if (liveData.sp500) {
-      spLabel = sess.nyseOpen ? 'S&P 500 (live NYSE)' : 'S&P 500 (last NYSE close)'; spPrice = liveData.sp500.price; spChange = liveData.sp500.change;
-    }
-    if (useFutures && liveData.nqFuture && liveData.nqFuture.price != null) {
-      nsLabel = 'NASDAQ FUTURES (NQ=F, live GLOBEX)'; nsPrice = liveData.nqFuture.price; nsChange = liveData.nqFuture.change;
-    } else if (liveData.nasdaq) {
-      nsLabel = sess.nyseOpen ? 'NASDAQ (live NYSE)' : 'NASDAQ (last NYSE close)'; nsPrice = liveData.nasdaq.price; nsChange = liveData.nasdaq.change;
-    }
-    if (useFutures && liveData.ymFuture && liveData.ymFuture.price != null) {
-      djLabel = 'Dow Jones FUTURES (YM=F, live GLOBEX)'; djPrice = liveData.ymFuture.price; djChange = liveData.ymFuture.change;
-    } else if (liveData.dow) {
-      djLabel = sess.nyseOpen ? 'Dow Jones (live NYSE)' : 'Dow Jones (last NYSE close)'; djPrice = liveData.dow.price; djChange = liveData.dow.change;
-    }
-
-    var parts = [];
-    if (spPrice != null) parts.push(spLabel + ': ' + fmt(spPrice, 0) + ' (' + (spChange >= 0 ? '+' : '') + spChange.toFixed(2) + '%)');
-    if (nsPrice != null) parts.push(nsLabel + ': ' + fmt(nsPrice, 0) + ' (' + (nsChange >= 0 ? '+' : '') + nsChange.toFixed(2) + '%)');
-    if (djPrice != null) parts.push(djLabel + ': ' + fmt(djPrice, 0) + ' (' + (djChange >= 0 ? '+' : '') + djChange.toFixed(2) + '%)');
-    if (liveData.tsx) parts.push('TSX: ' + fmt(liveData.tsx.price, 0) + ' (' + (liveData.tsx.change >= 0 ? '+' : '') + liveData.tsx.change.toFixed(2) + '%)');
-    if (liveData.btc) parts.push('BTC: $' + fmt(liveData.btc.price, 0) + ' (' + (liveData.btc.change >= 0 ? '+' : '') + liveData.btc.change.toFixed(2) + '%)');
-    if (liveData.eth) parts.push('ETH: $' + fmt(liveData.eth.price, 0) + ' (' + (liveData.eth.change >= 0 ? '+' : '') + liveData.eth.change.toFixed(2) + '%)');
-    if (liveData.sol) parts.push('SOL: $' + fmt(liveData.sol.price, 2) + ' (' + (liveData.sol.change >= 0 ? '+' : '') + liveData.sol.change.toFixed(2) + '%)');
-    if (liveData.gold) parts.push('Gold: $' + fmt(liveData.gold.price, 0) + ' (' + (liveData.gold.change >= 0 ? '+' : '') + liveData.gold.change.toFixed(2) + '%)');
-    if (liveData.crudeOil) parts.push('Crude Oil: $' + fmt(liveData.crudeOil.price, 2) + ' (' + (liveData.crudeOil.change >= 0 ? '+' : '') + liveData.crudeOil.change.toFixed(2) + '%)');
-    if (liveData.natGas) parts.push('Natural Gas: $' + fmt(liveData.natGas.price, 2) + ' (' + (liveData.natGas.change >= 0 ? '+' : '') + liveData.natGas.change.toFixed(2) + '%)');
-    if (liveData.silver) parts.push('Silver: $' + fmt(liveData.silver.price, 2) + ' (' + (liveData.silver.change >= 0 ? '+' : '') + liveData.silver.change.toFixed(2) + '%)');
-    if (liveData.copper) parts.push('Copper: $' + fmt(liveData.copper.price, 2) + ' (' + (liveData.copper.change >= 0 ? '+' : '') + liveData.copper.change.toFixed(2) + '%)');
-    if (liveData.wheat) parts.push('Wheat: $' + fmt(liveData.wheat.price, 2) + ' (' + (liveData.wheat.change >= 0 ? '+' : '') + liveData.wheat.change.toFixed(2) + '%)');
-    if (liveData.corn) parts.push('Corn: $' + fmt(liveData.corn.price, 2) + ' (' + (liveData.corn.change >= 0 ? '+' : '') + liveData.corn.change.toFixed(2) + '%)');
-    if (liveData.soybean) parts.push('Soybean: $' + fmt(liveData.soybean.price, 2) + ' (' + (liveData.soybean.change >= 0 ? '+' : '') + liveData.soybean.change.toFixed(2) + '%)');
-    return parts.join('. ') + (parts.length ? '.' : '');
-  }
-
-  // ─── Trading-session calendar — drives market-context for the prompt ────
-  // Returns info about which traditional markets are open RIGHT NOW. Crypto
-  // (BTC/ETH/SOL) is 24/7/365 and never pauses, so it's handled separately
-  // in the prompt-builder below.
-  function getTradingSessionState() {
-    var now = new Date();
-    var day = now.getDay();  // 0=Sun ... 6=Sat
-    var hoursUtc = now.getUTCHours();
-    var minsUtc = now.getUTCMinutes();
-    var month = now.getUTCMonth();  // 0=Jan ... 11=Dec
-    // EDT (2nd Sun March → 1st Sun November): UTC-4. Approximation good
-    // enough for market-open checks (off-by-an-hour only at open/close).
-    var isDST = (month >= 2 && month <= 10);
-    var etOffset = isDST ? -4 : -5;
-    var hoursET = (hoursUtc + etOffset + 24) % 24;
-    var minsET = minsUtc;
-    var minsSinceMidnightET = hoursET * 60 + minsET;
-
-    // Forex: 24/5, opens Sun 17:00 ET, closes Fri 17:00 ET
-    var forexOpen;
-    if (day === 0) forexOpen = minsSinceMidnightET >= 17 * 60;
-    else if (day === 6) forexOpen = false;
-    else if (day === 5) forexOpen = minsSinceMidnightET < 17 * 60;
-    else forexOpen = true;
-
-    // GLOBEX/CME Futures: Sun 18:00 ET → Fri 17:00 ET, daily halt 17-18 ET
-    var globexOpen;
-    if (day === 0) globexOpen = minsSinceMidnightET >= 18 * 60;
-    else if (day === 6) globexOpen = false;
-    else if (day === 5) globexOpen = minsSinceMidnightET < 17 * 60;
-    else globexOpen = !(minsSinceMidnightET >= 17 * 60 && minsSinceMidnightET < 18 * 60);
-
-    // NYSE/Nasdaq: Mon-Fri 9:30-16:00 ET
-    var nyseOpen;
-    if (day === 0 || day === 6) nyseOpen = false;
-    else nyseOpen = minsSinceMidnightET >= (9 * 60 + 30) && minsSinceMidnightET < 16 * 60;
-
-    // Crypto: 24/7/365
-    var cryptoOpen = true;
-
-    // Build label that the prompt + badge can use
-    var sessionLabel;
-    if (day === 6) sessionLabel = 'Markets closed (weekend)';
-    else if (nyseOpen) sessionLabel = 'NYSE/Nasdaq cash session open';
-    else if (globexOpen) sessionLabel = 'GLOBEX futures session active (overnight)';
-    else if (forexOpen) sessionLabel = 'Forex session active';
-    else sessionLabel = 'Markets closed (after-hours)';
-
-    return {
-      cryptoOpen: cryptoOpen,
-      forexOpen: forexOpen,
-      globexOpen: globexOpen,
-      nyseOpen: nyseOpen,
-      sessionLabel: sessionLabel,
-      hoursET: hoursET,
-      minsSinceMidnightET: minsSinceMidnightET,
-      day: day,
-    };
-  }
-
-  // ─── Determine what asset class should LEAD the brief ───────────────────
-  // After 10 PM ET overnight and before next morning's equity open, plus
-  // all through the weekend, stocks are static (reflecting last session
-  // close). The brief should LEAD with whatever is actually trading:
-  //
-  //   • Mon-Fri 9:30 AM - 4:00 PM ET  → equities-led (NYSE cash session)
-  //   • Mon-Thu 4:00 PM - 10:00 PM ET  → futures-led (GLOBEX overnight) +
-  //                                       brief recap of today's equity close
-  //   • Mon-Thu 10:00 PM - 9:30 AM ET → futures-led + crypto (deep overnight
-  //                                       + pre-market; user's request)
-  //   • Fri 4:00 PM - 10:00 PM ET      → futures-led + recap Friday close
-  //   • Fri 10:00 PM ET → Sun 6:00 PM ET → crypto-led (GLOBEX closed for
-  //                                       weekend; only crypto trades)
-  //   • Sun 6:00 PM - 9:30 AM Mon ET   → futures-led + weekend crypto recap
-  //
-  // Returns:
-  //   focus:          'equities' | 'futures' | 'crypto' | 'forex'
-  //   leadInstruction: prompt directive for WHAT HAPPENED section
-  //   badgeLabel:     short label for the session badge (e.g. "FUTURES FOCUS")
-  //   badgeTooltip:   longer explanation for hover
-  function getBriefFocus(sessionState) {
-    var hoursET = sessionState.hoursET;
-    var minsET = sessionState.minsSinceMidnightET;
-    var day = sessionState.day;
-
-    // ── Weekend: Friday 10 PM ET → Sunday 6 PM ET ──────────────────────
-    // GLOBEX closed Fri 17:00 ET, reopens Sun 18:00 ET.
-    // During this window, only crypto trades. Lead with crypto.
-    var isWeekendCrypto;
-    if (day === 6) isWeekendCrypto = true;  // Saturday all day
-    else if (day === 5 && minsET >= 22 * 60) isWeekendCrypto = true;  // Friday after 10 PM ET
-    else if (day === 0 && minsET < 18 * 60) isWeekendCrypto = true;  // Sunday before 6 PM ET
-    else isWeekendCrypto = false;
-
-    if (isWeekendCrypto) {
-      return {
-        focus: 'crypto',
-        leadInstruction: 'LEAD WITH CRYPTO. Open WHAT HAPPENED with the most significant crypto moves (BTC/ETH/SOL). Then briefly mention that equity/index/FX/commodity prices reflect Friday\'s session close. Futures (GLOBEX) resume Sunday 6 PM ET.',
-        badgeLabel: 'CRYPTO FOCUS',
-        badgeTooltip: 'Weekend — only crypto trades. Equities, FX, futures, and commodities all reflect Friday\'s session close. GLOBEX futures resume Sunday 6 PM ET.'
-      };
-    }
-
-    // ── Deep overnight / pre-market (Mon-Thu/Fri 10 PM ET → 9:30 AM ET next day) ──
-    // NYSE closed, GLOBEX active. User's specific request: lead with futures + crypto.
-    var isOvernight;
-    if (day >= 1 && day <= 5 && (minsET >= 22 * 60 || minsET < (9 * 60 + 30))) {
-      isOvernight = true;
-    }
-    // Sunday evening GLOBEX session: 6 PM → midnight (extends into Mon pre-market)
-    if (day === 0 && minsET >= 18 * 60) isOvernight = true;
-
-    if (isOvernight && sessionState.globexOpen) {
-      return {
-        focus: 'futures',
-        leadInstruction: 'LEAD WITH FUTURES + CRYPTO. Open WHAT HAPPENED with the most significant futures and crypto moves (Crude, Gold, NatGas, BTC, ETH, etc.) since these are the markets actually trading right now. Mention today\'s / Friday\'s equity close in ONE subordinate clause ("equities closed higher in the prior session"). Do NOT lead with equity recap.',
-        badgeLabel: 'FUTURES FOCUS',
-        badgeTooltip: 'Overnight / pre-market session. GLOBEX futures and crypto are trading live. Equities reflect the prior session close. NYSE reopens 9:30 AM ET.'
-      };
-    }
-
-    // ── Early after-hours (Mon-Thu 4:00 PM - 10:00 PM ET) ─────────────
-    // NYSE just closed, GLOBEX active. Lead with futures, recap equity close.
-    if (sessionState.globexOpen && !sessionState.nyseOpen && minsET >= 16 * 60 && minsET < 22 * 60) {
-      return {
-        focus: 'futures',
-        leadInstruction: 'LEAD WITH FUTURES. Open WHAT HAPPENED with the most significant overnight futures moves (Crude, Gold, NatGas, equity index futures ES/NQ/YM/RTY). Then briefly recap today\'s equity cash session close in one or two sentences. Crypto (BTC/ETH/SOL) is always live — mention if it\'s making a notable move.',
-        badgeLabel: 'FUTURES FOCUS',
-        badgeTooltip: 'After-hours GLOBEX session. Futures + crypto trading live. Equities reflect today\'s 4 PM ET close. NYSE reopens 9:30 AM ET tomorrow.'
-      };
-    }
-
-    // ── Standard cash session (Mon-Fri 9:30 AM - 4:00 PM ET) ──────────
-    if (sessionState.nyseOpen) {
-      return {
-        focus: 'equities',
-        leadInstruction: 'LEAD WITH EQUITIES. Open WHAT HAPPENED with the most significant equity/index moves (S&P 500, NASDAQ, Dow, TSX). Then cover other asset classes (crypto, commodities, FX) in priority order based on size of move.',
-        badgeLabel: 'NYSE OPEN',
-        badgeTooltip: 'NYSE/Nasdaq cash session is open. All asset classes trading live.'
-      };
-    }
-
-    // ── Forex-only window (rare edge case) ───────────────────────────
-    if (sessionState.forexOpen && !sessionState.globexOpen && !sessionState.nyseOpen) {
-      return {
-        focus: 'forex',
-        leadInstruction: 'LEAD WITH FX. Open WHAT HAPPENED with the most significant currency pair moves. Crypto (BTC/ETH/SOL) is always live — mention if notable. Equity/index/commodity prices reflect prior session close.',
-        badgeLabel: 'FOREX FOCUS',
-        badgeTooltip: 'Forex session active. Equities, futures, commodities reflect prior close. Crypto always trades.'
-      };
-    }
-
-    // ── Fallback (shouldn't usually hit) ──────────────────────────────
-    return {
-      focus: 'crypto',
-      leadInstruction: 'LEAD WITH CRYPTO. Crypto markets (BTC/ETH/SOL) never close. Other asset classes reflect their most recent session close.',
-      badgeLabel: 'CRYPTO FOCUS',
-      badgeTooltip: 'Only crypto is trading live right now. Other asset classes reflect prior session close.'
-    };
-  }
-
-  // Build the AI brief prompt with session-aware tense rule.
-  // The markets dashboard is ALWAYS live (it pulls live Yahoo/Binance quotes),
-  // but the underlying traditional markets may be closed (after-hours /
-  // weekend / holiday). The prompt needs to differentiate per asset class:
-  //   - Crypto (BTC/ETH/SOL): always trades 24/7/365 → use present continuous
-  //     ("Bitcoin is up nearly 1%") because the price IS moving right now.
-  //   - Equities/indices (S&P/NASDAQ/Dow/TSX): when NYSE is OPEN → present
-  //     continuous ("S&P 500 is leading gains"). When NYSE is CLOSED → past
-  //     tense for the move + present stative for the level ("S&P 500 closed
-  //     up 0.45% at 5,801") because the price reflects the last session close.
-  //   - Forex (FX pairs): when forex is OPEN (Sun 17:00 ET → Fri 17:00 ET) →
-  //     present continuous. When closed → past tense.
-  //   - Futures/commodities (Crude, Gold, NatGas, Wheat, etc.): when GLOBEX
-  //     is OPEN → present continuous. When closed → past tense ("settled
-  //     lower" / "closed down").
-  function buildAIBriefPrompt(summary, sessionState, briefFocus) {
-    var tradOpen = sessionState.nyseOpen || sessionState.globexOpen || sessionState.forexOpen;
-    var cryptoNote = 'Crypto markets (BTC/ETH/SOL) never close (24/7/365) — those prices are always live intraday.';
-    var tradNote = tradOpen
-      ? 'Traditional markets are OPEN right now — equity/index/commodity/FX prices reflect live intraday quotes.'
-      : 'Traditional markets are CLOSED right now (' + sessionState.sessionLabel + '). Equity/index prices reflect the most recent session close. Crypto continues to trade live.';
-
-    // ─── Equity source clarification (added 2026-11-05) ────────────────
-    // When GLOBEX is open and NYSE is closed (overnight Sun-Thu, pre-market),
-    // the LIVE summary feeds equity futures (ES=F, NQ=F, YM=F, RTY=F) — NOT
-    // the cash index (^GSPC, ^IXIC, ^DJI). The summary labels reflect this:
-    //   "S&P 500 FUTURES (ES=F, live GLOBEX): 7402 (+0.27%)"
-    // means the futures contract is currently trading live at +0.27% on the
-    // session. This is NOT the same as the S&P 500 cash index close, which
-    // is frozen until the next NYSE open.
-    //
-    // When NYSE is open, the summary uses the cash index:
-    //   "S&P 500 (live NYSE): 5801 (+0.45%)"
-    // Both summary labels include explicit "(live GLOBEX)" or "(live NYSE)"
-    // or "(last NYSE close)" suffixes so the model knows what the number
-    // represents. Read the label carefully and use it verbatim — don't
-    // substitute "S&P 500" for "S&P 500 FUTURES" or vice versa.
-    var useFuturesForEquities = sessionState.globexOpen && !sessionState.nyseOpen;
-    var equitiesSourceNote = useFuturesForEquities
-      ? 'EQUITY SOURCE NOTE: NYSE is closed but GLOBEX futures are trading. The summary below uses LIVE futures data (ES=F, NQ=F, YM=F) — these prices are ticking in real time. The percentage change shown is the futures contract\'s change on the current session, NOT the cash index change from yesterday\'s close. Treat these as LIVE quotes — use present continuous tense ("S&P futures are up 0.27%", "NASDAQ futures are gaining"). The cash index price is not available until NYSE reopens.'
-      : (sessionState.nyseOpen
-          ? 'EQUITY SOURCE NOTE: NYSE is open. The summary below uses the LIVE cash index (^GSPC, ^IXIC, ^DJI). Use present continuous tense ("S&P 500 is up 0.45%").'
-          : 'EQUITY SOURCE NOTE: Both NYSE and GLOBEX are closed. The summary below uses the LAST SESSION\'s cash index close. Use past tense ("S&P 500 closed up 0.45%").');
-
-    // ─── Per-asset-class tense rules ────────────────────────────────────
-    // Different asset classes are in different trading states at any given
-    // moment. The brief must use the right tense per asset class — otherwise
-    // the model says "S&P 500 is posting gains" when in reality the S&P
-    // closed 4 hours ago and that price is static until tomorrow's open.
-    var cryptoTense = 'PRESENT CONTINUOUS — "Bitcoin is up nearly 1%", "Ethereum is surging over 2%" (crypto is trading live right now, prices are moving)';
-    var equitiesTense;
-    var equitiesBanned;
-    if (sessionState.nyseOpen) {
-      equitiesTense = 'PRESENT CONTINUOUS — "S&P 500 is leading gains at +0.45%", "NASDAQ is outperforming" (NYSE/Nasdaq cash session is open, prices are moving intraday)';
-      equitiesBanned = '';  // no banned phrases when market is open
-    } else {
-      equitiesTense = 'PAST TENSE for the session move + PRESENT STATIVE for the level — "S&P 500 closed up 0.45% at 5,801", "Dow Jones finished 1.01% higher at 42,345", "NASDAQ ended the session up 1.05%" (NYSE/Nasdaq is closed — ' + sessionState.sessionLabel + ' — prices reflect the last session close, NOT live intraday movement)';
-      equitiesBanned = 'BANNED phrases for equities (NYSE is closed): "S&P 500 is up", "S&P 500 is posting", "NASDAQ is leading", "NASDAQ is outperforming", "Dow is rising", "equities are rallying", "indices are climbing". ' +
-        'USE INSTEAD: "S&P 500 closed up X%", "NASDAQ finished X% higher", "Dow ended the session at Y", "equities closed higher", "indices ended the day up".';
-    }
-    var fxTense;
-    var fxBanned;
-    if (sessionState.forexOpen) {
-      fxTense = 'PRESENT CONTINUOUS — "EUR/USD is firming", "USD/JPY is slipping" (forex session is active, prices are moving)';
-      fxBanned = '';
-    } else {
-      fxTense = 'PAST TENSE — "EUR/USD closed higher", "USD/JPY finished lower" (forex is closed — prices reflect the last session close)';
-      fxBanned = 'BANNED phrases for FX (forex is closed): "EUR/USD is firming", "USD/JPY is slipping", "USD/CAD is rising". USE INSTEAD: "EUR/USD closed higher", "USD/JPY finished lower".';
-    }
-    var futuresTense;
-    var futuresBanned;
-    if (sessionState.globexOpen) {
-      futuresTense = 'PRESENT CONTINUOUS — "Crude oil is slipping", "Natural gas is dropping nearly 3%", "Gold is firming" (GLOBEX futures session is open, prices are moving)';
-      futuresBanned = '';
-    } else {
-      futuresTense = 'PAST TENSE — "Crude oil settled lower", "Natural gas closed down 2.91%", "Gold finished firm" (GLOBEX is closed — prices reflect the last settlement)';
-      futuresBanned = 'BANNED phrases for futures/commodities (GLOBEX is closed): "Crude oil is slipping", "Natural gas is dropping", "Gold is firming", "Silver is falling". USE INSTEAD: "Crude oil settled lower", "Natural gas closed down", "Gold finished firm".';
-    }
-
-    // Build the asset-class tense guide — placed at TOP of prompt so Groq
-    // reads it FIRST, before any "live markets" framing biases it toward
-    // present continuous everywhere.
-    var nyseState = sessionState.nyseOpen ? 'OPEN' : 'CLOSED';
-    var globexState = sessionState.globexOpen ? 'OPEN' : 'CLOSED';
-    var forexState = sessionState.forexOpen ? 'OPEN' : 'CLOSED';
-    var cryptoState = 'OPEN (24/7/365)';
-
-    var tenseGuide = [
-      '═══════════════════════════════════════════════════════════════════════════',
-      'TENSE RULE — MOST IMPORTANT INSTRUCTION. READ THIS BEFORE WRITING ANYTHING.',
-      '═══════════════════════════════════════════════════════════════════════════',
-      '',
-      'BRIEF FOCUS: ' + (briefFocus ? briefFocus.focus.toUpperCase() : 'AUTO'),
-      (briefFocus ? briefFocus.leadInstruction : ''),
-      '',
-      'Current trading session state (computed at brief-generation time):',
-      '  • NYSE / Nasdaq (equities & indices): ' + nyseState + (sessionState.nyseOpen ? '' : ' — ' + sessionState.sessionLabel),
-      '  • GLOBEX / CME (futures & commodities): ' + globexState + (sessionState.globexOpen ? '' : ' — ' + sessionState.sessionLabel),
-      '  • Forex (FX pairs): ' + forexState + (sessionState.forexOpen ? '' : ' — forex is closed'),
-      '  • Crypto (BTC/ETH/SOL): ' + cryptoState,
-      '',
-      'Each asset class has its own tense. Match the tense to the asset class:',
-      '',
-      'CRYPTO (BTC, ETH, SOL): ' + cryptoTense,
-      'EQUITIES & INDICES (S&P 500, NASDAQ, Dow, TSX): ' + equitiesTense,
-      'FX (EUR/USD, USD/JPY, GBP/USD, USD/CAD, etc.): ' + fxTense,
-      'FUTURES & COMMODITIES (Crude, Gold, NatGas, Wheat, Corn, Copper, Silver, Soybean, S&P ES, NASDAQ NQ, Dow YM, Russell RTY): ' + futuresTense,
-      ''
+  // One source of facts for both the rendered summary and the model. Dates
+  // describe reported observations, not a guessed exchange trading session.
+  function buildSummary(headlineOnly) {
+    var groups = {};
+    var instruments = [
+      ['natGas','Natural gas'],['copper','Copper'],['crudeOil','Crude oil'],['gold','Gold'],
+      ['esFuture','S&P 500 futures'],['nqFuture','NASDAQ futures'],
+      ['ymFuture','Dow futures'],['rtyFuture','Russell futures'],
+      ['sp500','S&P 500 cash index'],['nasdaq','NASDAQ cash index'],['dow','Dow Jones cash index'],
+      ['tsx','TSX cash index'],['silver','Silver'],['wheat','Wheat'],['corn','Corn'],['soybean','Soybean'],
+      ['btc','Bitcoin'],['eth','Ethereum'],['sol','Solana']
     ];
-    if (equitiesBanned) tenseGuide.push(equitiesBanned, '');
-    if (fxBanned) tenseGuide.push(fxBanned, '');
-    if (futuresBanned) tenseGuide.push(futuresBanned, '');
-    // Critical: tell the model whether the summary uses live futures or
-    // stale cash index for equities. Without this, the model was reading
-    // "S&P 500: 7353 (-4.35%)" from ^GSPC (yesterday's close change) and
-    // saying "S&P 500 closed down 4.35%" — but the futures tile was showing
-    // ES=F at +0.27% live, causing the user to see two different stories.
-    tenseGuide.push(equitiesSourceNote, '');
-    tenseGuide.push(
-      '',
-      'MIXED-ASSET EXAMPLES (these show the correct mixed-tense phrasing):',
-      '  • If NYSE OPEN + crypto always open: "Equities are posting a broad rally while Bitcoin is up nearly 1%."',
-      '  • If NYSE CLOSED + crypto always open: "S&P 500 closed up 0.45% in the prior session while Bitcoin is up nearly 1% overnight."',
-      '  • If all traditional CLOSED (weekend): "Equities, FX, and commodities all reflect Friday\'s session close — Bitcoin is up nearly 1% over the weekend."',
-      '',
-      'For WHAT TO EXPECT: use future tense — "if the trend continues, the S&P will likely approach 5,800 by week-end". Do not say "is approaching" — futures are predictions, not present state.',
-      'For WHAT TO DO: use imperative — "Trim commodity exposure…", "Add to crypto positions…".',
-      '',
-      '═══════════════════════════════════════════════════════════════════════════',
-      'SELF-CHECK before outputting: scan each sentence for "-ing" verbs applied',
-      'to closed-market assets. If you find any (e.g., "S&P 500 is up" when NYSE',
-      'is closed), rewrite that sentence in past tense before finalizing.',
-      '═══════════════════════════════════════════════════════════════════════════',
-      ''
-    );
+    instruments.forEach(function(item) {
+      if (headlineOnly && !['natGas','copper','crudeOil','gold','esFuture','nqFuture','btc','eth'].includes(item[0])) return;
+      var q=liveData[item[0]];
+      if (!q || !Number.isFinite(q.price) || !Number.isFinite(q.change)) return;
+      if (q.basis === 'daily-bar' && q.asOf) {
+        var group='Reported daily-bar changes (' + q.asOf + ')';
+        (groups[group]||(groups[group]=[])).push(item[1]+': '+(q.change>=0?'+':'')+q.change.toFixed(2)+'%');
+      } else if (q.basis === 'rolling-24h' && q.asOf) {
+        var age=Date.now()-Date.parse(q.asOf);
+        if (!Number.isFinite(age) || age < -60000 || age > 10*60*1000) return;
+        var group='Crypto rolling 24-hour changes (as of '+q.asOf.slice(0,16).replace('T',' ')+' UTC)';
+        (groups[group]||(groups[group]=[])).push(item[1]+': '+(q.change>=0?'+':'')+q.change.toFixed(2)+'%');
+      }
+    });
+    return Object.keys(groups).map(function(group){return group+': '+groups[group].join('; ')+'.';}).join(' ');
+  }
 
+  function renderMarketFacts() {
+    var el=document.getElementById('bmd-ai-happened');
+    var facts=buildSummary(true)||buildSummary();
+    if(el){el.classList.remove('bmd-shimmer');el.textContent=facts||'No validated market changes available yet.';}
+  }
+
+  function getTradingSessionState() {
+    // A weekday clock is not an exchange calendar. Never claim an active
+    // exchange session solely from the browser clock; report the data basis.
+    var now=new Date();
+    var et=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+    var part=function(k){return et.find(function(p){return p.type===k;}).value;};
+    var date=part('year')+'-'+part('month')+'-'+part('day');
+    var holiday=part('month')==='01'&&part('day')==='01';
+    return {sessionLabel:holiday?'New Year’s Day — traditional markets on holiday schedule':'Traditional quotes are reported daily bars; trading-session status is not inferred',date:date};
+  }
+
+  function getBriefFocus(sessionState) {
+    return {badgeLabel:'DATED MARKET DATA',badgeTooltip:sessionState.sessionLabel+'; crypto changes use a rolling 24-hour window.'};
+  }
+
+  function buildAIBriefPrompt(summary, sessionState) {
     return [
-      tenseGuide.join('\n'),
-      'You are an AI market analyst producing a markets brief for an executive dashboard. Data below is fetched from Yahoo Finance (indices, sectors, futures, FX) and Binance (crypto) at the moment this brief is generated. Prices for closed-market assets reflect their most recent session close; prices for open-market assets reflect live intraday quotes.',
-      '',
-      'OUTPUT FORMAT — exactly 4 sections, each on its own line, starting with the section header in uppercase followed by a colon:',
-      '  WHAT HAPPENED: <2-3 sentences covering the most significant market moves — equities, crypto, commodities, FX. Cite specific instruments and percentage moves from the data. APPLY THE TENSE RULE ABOVE PER ASSET CLASS.>',
-      '  WHY IT MATTERS: <2-3 sentences of business context — what is driving the moves (risk-on/off, sector rotation, macro data, commodity supply, FX positioning). Use present tense for ongoing drivers ("the move reflects…").>',
-      '  WHAT TO EXPECT: <2-3 sentences describing the direction the trend points IF IT CONTINUES. Direction only — no specific price targets, no confidence percentages.>',
-      '  WHAT TO DO: <2-3 sentences of positioning guidance grounded in the data pattern.>',
-      '',
-      'MARKET CONTEXT:',
-      '- ' + cryptoNote,
-      '- ' + tradNote,
-      '',
-      'HARD RULES (non-negotiable):',
-      '1. Every number you cite MUST come from the provided data. Do not invent prices or percentages.',
-      '2. NEVER produce a calibrated confidence percentage (e.g., "82% confidence"). You are not a statistical model.',
-      '3. NEVER produce a specific price target (e.g., "BTC will hit $75,000 by Friday"). Direction only.',
-      '4. Plain English. Do NOT use markdown bold (no ** asterisks). Tight prose, no preamble before WHAT HAPPENED.',
-      '5. TENSE: Apply the TENSE RULE at the top of this prompt PER ASSET CLASS. The dashboard being "live" does NOT mean every asset is trading right now — only crypto trades 24/7. Equities trade only when NYSE is open. Futures trade only when GLOBEX is open. FX trades only when forex is open. Closed-market assets use past tense ("closed up", "finished higher", "settled lower"); open-market assets use present continuous ("is up", "is climbing", "is firming").',
-      '6. Before finalizing your output, RE-READ each sentence and verify the tense matches the asset class trading state. If NYSE is closed, "S&P 500 is up 0.58%" is WRONG — rewrite as "S&P 500 closed up 0.58%".',
-      '',
-      'LIVE MARKET SUMMARY:',
-      summary
+      'You are a market analyst. The factual WHAT HAPPENED section is generated deterministically by the application; do NOT write it.',
+      'Use only the validated observations below. Daily-bar changes are for the quoted series (futures are continuous series), not necessarily a particular contract settlement or an active session. Crypto uses a rolling window, not a traditional session.',
+      'Do not infer live or overnight trading from the date. Do not assert news, policy, supply, or other causes without evidence; explain implications conditionally.',
+      'Return exactly three single-line sections: WHY IT MATTERS:, WHAT TO EXPECT:, WHAT TO DO:. Use brief plain English. No numerical claims, prices, percentages, price targets or confidence scores anywhere. No invented facts. Use conditional possibilities, and suggest monitoring rather than individualized trade instructions.',
+      'Market context: '+sessionState.sessionLabel,
+      'Validated observations: '+summary
     ].join('\n');
   }
 
@@ -2023,29 +1716,9 @@
     if (!badge) return;
     var txt = badge.querySelector('[data-session-text]');
     if (!txt) return;
-    // Markets dashboard is always live (live data fetched)
-    badge.setAttribute('data-state', 'live');
-    // Use briefFocus.badgeLabel if available (more specific than just session state)
-    var label;
-    if (briefFocus && briefFocus.badgeLabel) {
-      label = 'LIVE · ' + briefFocus.badgeLabel;
-    } else if (sessionState.nyseOpen) {
-      label = 'LIVE · NYSE OPEN';
-    } else if (sessionState.globexOpen) {
-      label = 'LIVE · FUTURES OPEN';
-    } else if (sessionState.forexOpen) {
-      label = 'LIVE · FOREX OPEN';
-    } else {
-      label = 'LIVE · CRYPTO ONLY';
-    }
-    txt.textContent = label;
-    var tooltip = sessionState.sessionLabel;
-    if (briefFocus && briefFocus.badgeTooltip) {
-      tooltip += ' — ' + briefFocus.badgeTooltip;
-    } else {
-      tooltip += ' — Crypto markets (BTC/ETH/SOL) never close (24/7/365); traditional markets have specific trading windows. AI Brief applies present-continuous tense to assets currently trading, past tense to closed-market prices.';
-    }
-    badge.title = tooltip;
+    badge.setAttribute('data-state','live');
+    txt.textContent = briefFocus.badgeLabel;
+    badge.title = briefFocus.badgeTooltip;
   }
 
   function fetchAIBrief() {
@@ -2086,6 +1759,7 @@
       lastAIBriefTime = Date.now();  // gate the 5-min refresh interval
     }
 
+    renderMarketFacts();
     var prompt = buildAIBriefPrompt(summary, sessionState, briefFocus);
     fetch('https://startling-belekoy-b0ec70.netlify.app/groq-proxy', {
       method: 'POST',
@@ -2108,7 +1782,7 @@
             if (d === '[DONE]') return;
             try { var j = JSON.parse(d); var delta = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content || ''; if (delta) full += delta; } catch (e) {}
           });
-          parseBrief(full, true);
+          // Do not display unvalidated partial model output.
           return pump();
         });
       }
@@ -2122,7 +1796,7 @@
       if (attempt < MAX_ATTEMPTS - 1) {
         var backoff = BACKOFFS[attempt + 1];
         // Show "retrying" hint on the cells (so user knows it's not stuck)
-        ids.forEach(function (id) {
+        ids.slice(1).forEach(function (id) {
           var el = document.getElementById(id);
           if (el && (el.textContent === '' || el.textContent.indexOf('AI narrative is temporarily unavailable') === 0)) {
             el.classList.remove('bmd-shimmer');
@@ -2133,7 +1807,7 @@
         return;
       }
       // All retries exhausted — show honest message about what happened
-      ids.forEach(function (id) {
+      ids.slice(1).forEach(function (id) {
         var el = document.getElementById(id);
         if (el) {
           el.classList.remove('bmd-shimmer');
@@ -2143,79 +1817,21 @@
     });
   }
 
-  function parseBrief(text, streaming) {
-    if (!text) return;
-    // Strip markdown bold/italic markers
-    var clean = text.replace(/\*\*/g, '').replace(/\*/g, '').replace(/^#+\s*/gm, '').trim();
-    var ids = ['bmd-ai-happened', 'bmd-ai-why', 'bmd-ai-expect', 'bmd-ai-do'];
-
-    // Strategy 1: Search for section headers by name
+  function parseBrief(text) {
     var sections = [
-      { names: ['what happened', 'whathappened'], id: 'bmd-ai-happened' },
-      { names: ['why it matters', 'whyitmatters'], id: 'bmd-ai-why' },
-      { names: ['what to expect', 'whattoexpect'], id: 'bmd-ai-expect' },
-      { names: ['what to do', 'whattodo'], id: 'bmd-ai-do' }
+      ['WHY IT MATTERS','bmd-ai-why'], ['WHAT TO EXPECT','bmd-ai-expect'], ['WHAT TO DO','bmd-ai-do']
     ];
-    var lowerClean = clean.toLowerCase();
-    var positions = [];
-    sections.forEach(function (sec) {
-      sec.names.forEach(function (name) {
-        var idx = lowerClean.indexOf(name);
-        if (idx >= 0) positions.push({ start: idx + name.length, name: name, sectionId: sec.id });
-      });
+    var clean=String(text||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
+    sections.forEach(function(section){
+      var el=document.getElementById(section[1]); if(!el)return;
+      var lines=clean.split(/\r?\n/);
+      var matching=lines.filter(function(line){return line.trim().toUpperCase().startsWith(section[0]+':');});
+      var content=matching.length===1 ? matching[0].trim().slice(section[0].length+1).trim() : '';
+      // Numerical claims must never be supplied by the qualitative model.
+      var withoutNames=content.replace(/S\s*&\s*P\s*500|NASDAQ\s*100|Russell\s*2000|24[- ]hour/gi,'');
+      if(!content || /[\d%$€£]|\bpercent(?:age)?\b/i.test(withoutNames)) content='AI interpretation unavailable — the verified market figures are shown above.';
+      el.classList.remove('bmd-shimmer');el.textContent=content;
     });
-    positions.sort(function (a, b) { return a.start - b.start; });
-    var seen = {};
-    var uniquePositions = [];
-    positions.forEach(function (p) {
-      var sec = sections.find(function (s) { return s.id === p.sectionId; });
-      if (sec && !seen[p.sectionId]) { seen[p.sectionId] = true; uniquePositions.push(p); }
-    });
-
-    if (uniquePositions.length >= 3) {
-      // Extract content between each section header and the next
-      uniquePositions.forEach(function (pos, i) {
-        var contentStart = pos.start;
-        while (contentStart < clean.length && /[:\-\n\r\s]/.test(clean[contentStart])) contentStart++;
-        var contentEnd = (i + 1 < uniquePositions.length) ? uniquePositions[i + 1].start - uniquePositions[i + 1].name.length : clean.length;
-        var content = clean.substring(contentStart, contentEnd).trim();
-        // Strip leading section name (e.g. "WHAT HAPPENED:") if present
-        content = content.replace(/^(what happened|why it matters|what to expect|what to do)[:\-\s]*/i, '').trim();
-        // Strip leading number prefix (e.g. "1:", "2.", "3 -") — Groq
-        // often prefixes section headers with numbers.
-        content = content.replace(/^\d+[:\.\-\)\s]+/, '').trim();
-        // Strip TRAILING number prefix that leaked from the NEXT section's
-        // header (e.g. "...backdrop. 3:" — the "3:" is from "3: WHAT TO EXPECT").
-        // Matches: optional whitespace, then digits, then optional : . - ),
-        // at the very end of the string.
-        content = content.replace(/\s*\d+[:\.\-\)]?\s*$/, '').trim();
-        if (content) {
-          var el = document.getElementById(pos.sectionId);
-          if (el) { el.classList.remove('bmd-shimmer'); el.textContent = content; }
-        }
-      });
-      return;
-    }
-
-    // Strategy 2: Split by double-newline (paragraph breaks) — the AI often
-    // returns 4 paragraphs without explicit headers
-    var paragraphs = clean.split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 20; });
-
-    if (paragraphs.length >= 4) {
-      // Assign each paragraph to a cell in order
-      paragraphs.slice(0, 4).forEach(function (p, i) {
-        var el = document.getElementById(ids[i]);
-        if (el) { el.classList.remove('bmd-shimmer'); el.textContent = p; }
-      });
-      return;
-    }
-
-    // Strategy 3: If streaming and we have some text but < 4 paragraphs yet,
-    // put what we have in the first cell (will update as more streams in)
-    if (streaming && paragraphs.length > 0) {
-      var el0 = document.getElementById(ids[0]);
-      if (el0) { el0.classList.remove('bmd-shimmer'); el0.textContent = paragraphs[0]; }
-    }
   }
 
   // ─── Boot ────────────────────────────────────────────────────────────────
@@ -2298,7 +1914,7 @@
     if (indicesOk) liveSources.push('indices');
     if (binanceOk) liveSources.push('crypto');
     if (fxOk) liveSources.push('FX');
-    var statusText = liveSources.length ? ('Live: ' + liveSources.join(' · ')) : 'Demo data';
+    var statusText = liveSources.length ? ('Data: ' + liveSources.join(' · ')) : 'No current data';
     var statusEl = document.getElementById('bmd-live-status');
     if (statusEl) statusEl.textContent = statusText;
 
@@ -2430,7 +2046,7 @@
     if (indicesOk) liveSources.push('indices');
     if (binanceOk) liveSources.push('crypto');
     if (fxOk) liveSources.push('FX');
-    var statusText = liveSources.length ? ('Live: ' + liveSources.join(' · ')) : 'Demo data';
+    var statusText = liveSources.length ? ('Data: ' + liveSources.join(' · ')) : 'No current data';
     var statusEl = document.getElementById('bmd-live-status');
     if (statusEl) statusEl.textContent = statusText;
 
@@ -2459,6 +2075,7 @@
       try { renderFX(); } catch (e) {}
     }
 
+    renderMarketFacts();
     // Re-stream AI brief every 5 min (not every poll — too expensive)
     var now = Date.now();
     if (now - lastAIBriefTime > AI_BRIEF_INTERVAL_MS) {

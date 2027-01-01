@@ -1,4 +1,5 @@
 import { nativeMarkets } from './markets.js';
+import { normalizeMarketPayload } from './market-normalization.js';
 // Cloudflare-only gateway for the public site. No arbitrary URLs are accepted.
 const ROUTES = {
   '/api/groq-proxy': { upstream: 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy', methods: ['GET','POST'], binding: 'GROQ_PROXY' },
@@ -43,7 +44,13 @@ export default {
     if (origin && origin !== url.origin) return new Response('Origin not allowed', {status: 403});
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'Allow': route.methods.join(', '), 'Cache-Control': 'no-store' } });
     if (!route.methods.includes(request.method)) return new Response('Method not allowed', {status: 405, headers: { 'Allow': route.methods.join(', ') }});
-    if (route.native === 'markets') return nativeMarkets(request);
+    if (route.native === 'markets') {
+      const response=await nativeMarkets(request);
+      if (!response.ok || !url.searchParams.has('symbols')) return response;
+      const headers=new Headers(response.headers);
+      headers.set('X-IA-Delta-Basis','reported-daily-bars');
+      return Response.json(normalizeMarketPayload(await response.json()),{status:response.status,headers});
+    }
     // FX has been verified against the existing gateway. Preserve the legacy
     // fallback on a provider failure; quote cutover requires more validation.
     if (url.pathname === '/api/markets-proxy' && url.searchParams.get('fx') === '1' && !url.searchParams.has('symbols')) {
@@ -75,6 +82,12 @@ export default {
       if (assistantRequest && response.ok) out.set('X-IA-AI-Provider','groq');
       for (const name of ['access-control-allow-origin','access-control-allow-credentials','set-cookie']) out.delete(name);
       out.set('Cache-Control', 'no-store');
+      if (url.pathname === '/api/markets-proxy' && url.searchParams.has('symbols') && response.ok) {
+        const data=normalizeMarketPayload(await response.json());
+        out.delete('content-length');out.delete('content-encoding');out.delete('etag');
+        out.set('X-IA-Delta-Basis','reported-daily-bars');
+        return Response.json(data,{status:response.status,headers:out});
+      }
       return new Response(response.body, {status: response.status, statusText: response.statusText, headers: out});
     } catch (error) {
       if (assistantRequest && !assistantRequest.bodyUsed) {
