@@ -87,6 +87,11 @@ jobs:
             done
             if [[ "$ready" != true ]]; then echo "::error::Production CORS failed for $endpoint ($status; origin ${allow:-missing})"; exit 1; fi
           done
+      - name: Validate native market gateway without changing production traffic
+        continue-on-error: true
+        env:
+          SITE_URL: https://insight-analytics.ca
+        run: node .github/scripts/verify-native-markets.mjs
       - name: Install browser test runner
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1

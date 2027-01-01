@@ -15,7 +15,7 @@
  *       local incident, lawsuit gossip) are HARD-REJECTED regardless of score.
  *   2. Feature article: deep-dive on Insight Analytics' own capabilities.
  *
- * Groq is called via Netlify proxy (no API key needed).
+ * Groq is called via Cloudflare Worker gateway (no API key needed).
  * max_tokens: 1200 (enough for 500+ words)
  */
 
@@ -23,7 +23,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 const SITE_URL = 'https://insight-analytics.ca';
-const GROQ_PROXY = 'https://startling-belekoy-b0ec70.netlify.app/groq-proxy';
+const GROQ_PROXY = 'https://insight-analytics.ca/api/groq-proxy';
 const GROQ_MODEL = 'qwen/qwen3.8-27b';
 const REPO_ROOT = process.cwd();
 const NOW = new Date();

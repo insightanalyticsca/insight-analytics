@@ -1,6 +1,8 @@
+import { nativeMarkets } from './markets.js';
 // Cloudflare-only gateway for the public site. No arbitrary URLs are accepted.
 const ROUTES = {
   '/api/groq-proxy': { upstream: 'https://groq-proxy.insight-analytics.workers.dev/groq-proxy', methods: ['GET','POST'], binding: 'GROQ_PROXY' },
+  '/api/markets-native': { methods: ['GET'], native: 'markets' },
   '/api/markets-proxy': { upstream: 'https://startling-belekoy-b0ec70.netlify.app/markets-proxy', methods: ['GET'] },
   '/api/send-email': { upstream: 'https://startling-belekoy-b0ec70.netlify.app/send-email', methods: ['POST'] }
 };
@@ -41,6 +43,7 @@ export default {
     if (origin && origin !== url.origin) return new Response('Origin not allowed', {status: 403});
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'Allow': route.methods.join(', '), 'Cache-Control': 'no-store' } });
     if (!route.methods.includes(request.method)) return new Response('Method not allowed', {status: 405, headers: { 'Allow': route.methods.join(', ') }});
+    if (route.native === 'markets') return nativeMarkets(request);
     const upstream = new URL(route.upstream);
     upstream.search = url.search;
     const headers = new Headers();

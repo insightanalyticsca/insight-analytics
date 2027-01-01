@@ -45,7 +45,7 @@
  *   node adaptive-seo.mjs --force     # ignore cooldowns (for testing only)
  *
  * GROQ
- *   Uses the same Netlify edge proxy as auto-blog.mjs. Set GROQ_API_KEY
+ *   Uses the same Cloudflare Worker gateway as auto-blog.mjs. Set GROQ_API_KEY
  *   in env (or rely on the proxy's fallback).
  */
 
@@ -54,7 +54,7 @@ import { join, relative } from 'path';
 import { readdirSync, statSync } from 'fs';
 
 const SITE_URL = 'https://insight-analytics.ca';
-const GROQ_PROXY = 'https://startling-belekoy-b0ec70.netlify.app/groq-proxy';
+const GROQ_PROXY = 'https://insight-analytics.ca/api/groq-proxy';
 const GROQ_MODEL = 'qwen/qwen3.8-27b';  // matches auto-blog.mjs — no reasoning overhead
 const REPO_ROOT = process.cwd();
 const TODAY = new Date().toISOString().split('T')[0];

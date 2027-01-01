@@ -10,7 +10,7 @@
  * P2: Entity linking (about/mentions), HowTo schema, image SEO, breadcrumbs,
  *     SpeakableSpecification, Dataset schema
  *
- * Uses Groq LLM (via Netlify proxy) for content analysis.
+ * Uses Groq LLM (via Cloudflare Worker gateway) for content analysis.
  * Runs as GitHub Actions cron job.
  */
 
@@ -20,7 +20,7 @@ import { join, basename, relative, dirname } from 'path';
 const SITE_URL = 'https://insight-analytics.ca';
 const GROQ_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
-const GROQ_PROXY = 'https://startling-belekoy-b0ec70.netlify.app/groq-proxy';
+const GROQ_PROXY = 'https://insight-analytics.ca/api/groq-proxy';
 const REPO_ROOT = process.cwd();
 const NOW = new Date().toISOString();
 const TODAY = NOW.split('T')[0];
@@ -90,9 +90,9 @@ async function groqChat(prompt) {
       body: JSON.stringify({ model: GROQ_MODEL, messages: [{ role: 'user', content: prompt }], temperature: 0.3, max_tokens: 2000 })
     });
   } else {
-    res = await fetch(`${GROQ_PROXY}?op=chat`, {
+    res = await fetch(GROQ_PROXY, {
       method: 'POST',
-      headers: { 'Origin': 'https://insightanalyticsca.github.io', 'Content-Type': 'application/json' },
+      headers: { 'Origin': 'https://insight-analytics.ca', 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: [{ role: 'user', content: prompt }], model: GROQ_MODEL, temperature: 0.3, max_tokens: 2000, stream: false })
     });
   }
