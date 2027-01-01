@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1E3A8A" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)" />
+<title>OpenAI's Codex Shipped Uncommitted Code to Analytics for Seven Months and Opt-Outs Were Not Enforced | Insight Analytics</title>
+<meta name="description" content="OpenAI confirmed on December 31 that its Codex desktop app sent raw Git diffs — including credential-shaped content — to its analytics servers from a bug s" />
+<meta name="keywords" content="OpenAI, Codex, Codex Desktop, analytics opt-out, Git diffs, credential exposure, AI agent security, enterprise data governance" />
+<meta name="author" content="Insight Analytics" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://insight-analytics.ca/insights/openais-codex-shipped-uncommitted-code-to-analytics-for-seven-months-and-opt-outs-were-not-enforced" />
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="OpenAI's Codex Shipped Uncommitted Code to Analytics for Seven Months and Opt-Outs Were Not Enforced" />
+<meta property="og:description" content="OpenAI confirmed on December 31 that its Codex desktop app sent raw Git diffs — including credential-shaped content — to its analytics servers from a bug s" />
+<meta property="og:url" content="https://insight-analytics.ca/insights/openais-codex-shipped-uncommitted-code-to-analytics-for-seven-months-and-opt-outs-were-not-enforced" />
+<meta property="og:site_name" content="Insight Analytics" />
+<meta property="article:published_time" content="2027-01-01T13:05:13.443Z" />
+<meta property="article:author" content="Insight Analytics" />
+<meta property="article:section" content="Enterprise IT" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="OpenAI's Codex Shipped Uncommitted Code to Analytics for Seven Months and Opt-Outs Were Not Enforced" />
+<meta name="twitter:description" content="OpenAI confirmed on December 31 that its Codex desktop app sent raw Git diffs — including credential-shaped content — to its analytics servers from a bug s" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"OpenAI's Codex Shipped Uncommitted Code to Analytics for Seven Months and Opt-Outs Were Not Enforced","description":"<p>OpenAI confirmed on December 31 that its <strong>Codex desktop app sent raw Git diffs — including credential-shaped content — to its analytics servers f","author":{"@type":"Organization","name":"Insight Analytics","url":"https://insight-analytics.ca/"},"publisher":{"@type":"Organization","name":"Insight Analytics","logo":{"@type":"ImageObject","url":"https://insight-analytics.ca/icons/icon-512.png"}},"datePublished":"2027-01-01","dateModified":"2027-01-01","mainEntityOfPage":{"@type":"WebPage","@id":"https://insight-analytics.ca/insights/openais-codex-shipped-uncommitted-code-to-analytics-for-seven-months-and-opt-outs-were-not-enforced"},"articleSection":"Enterprise IT","keywords":["OpenAI","Codex","Codex Desktop","analytics opt-out","Git diffs","credential exposure","AI agent security","enterprise data governance"]}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+<link rel="stylesheet" href="../css/styles.css" />
+<style>html{scroll-snap-type:none!important}.article-hero{padding:calc(var(--nav-h) + 60px) 0 40px;text-align:center;background:linear-gradient(180deg,rgba(99,102,241,0.04) 0%,transparent 100%);border-bottom:1px solid var(--border)}.article-eyebrow{font-family:var(--font-head);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}.article-hero h1{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-bottom:20px}.article-meta{font-size:.85rem;color:var(--text-muted);display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.article-meta .sep{opacity:.4}.article-body{max-width:720px;margin:0 auto;padding:48px 24px 64px}.article-body p{font-size:1.06rem;line-height:1.75;margin-bottom:24px;color:var(--text)}.article-body strong{font-weight:700}.article-back{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-head);font-size:.88rem;font-weight:600;color:var(--text-muted);text-decoration:none;margin-bottom:32px}.article-back:hover{color:var(--accent)}.article-source{margin:32px 0;padding:20px;border-radius:12px;background:linear-gradient(135deg,rgba(99,102,241,0.06),rgba(6,182,212,0.04));border:1px solid var(--border)}.article-source-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:8px}.article-source a{color:var(--accent);text-decoration:none;font-weight:600;word-break:break-all}</style>
+</head>
+<body>
+<header class="navbar" id="navbar">
+<div class="nav-inner">
+<a href="https://insight-analytics.ca/" class="brand"><span class="brand-mark"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="iaGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f7fa"/><stop offset="30%" stop-color="#80deea"/><stop offset="60%" stop-color="#00bcd4"/><stop offset="100%" stop-color="#0288d1"/></linearGradient></defs><rect x="2" y="8" width="16" height="84" fill="url(#iaGrad)"/><polygon points="21,92 34,92 60,8 47,8" fill="url(#iaGrad)"/><polygon points="85,92 98,92 73,8 60,8" fill="url(#iaGrad)"/></svg></span><span class="brand-name">Insight <b>Analytics</b></span></a>
+<nav class="nav-links"><a href="https://insight-analytics.ca/#services" class="nav-link">Services</a><a href="https://insight-analytics.ca/#dashboard" class="nav-link">Dashboard</a><a href="https://insight-analytics.ca/#cases" class="nav-link">Case Studies</a><a href="/demos/" class="nav-link">Live Demos</a><a href="/solutions-showcase/" class="nav-link">Solutions Showcase</a><a href="/insights/" class="nav-link">AI Insights</a><a href="/faq/" class="nav-link">FAQ</a><a href="https://insight-analytics.ca/#contact" class="nav-link">Contact</a></nav>
+<div class="nav-actions"><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+          <i class="fas fa-sun" id="theme-icon" aria-hidden="true"></i><span class="theme-label" id="theme-label">Light</span>
+        </button><a href="https://insight-analytics.ca/#contact" class="btn btn-primary nav-cta"><i class="fas fa-calendar-check"></i> Book a Demo</a><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span class="menu-toggle-bars" aria-hidden="true"><span></span></span></button></div>
+</div>
+</header>
+<div class="mobile-menu" id="mobile-menu" role="menu" aria-label="Mobile navigation">
+    <a href="https://insight-analytics.ca/#services" class="nav-link" role="menuitem">Services</a>
+    <a href="https://insight-analytics.ca/#dashboard" class="nav-link" role="menuitem">Dashboard</a>
+    <a href="https://insight-analytics.ca/#cases" class="nav-link" role="menuitem">Case Studies</a>
+    <a href="/demos/" class="nav-link" role="menuitem">Live Demos</a>
+    <a href="/solutions-showcase/" class="nav-link" role="menuitem">Solutions Showcase</a>
+    <a href="/insights/" class="nav-link" role="menuitem">AI Insights</a>
+    <a href="/faq/" class="nav-link" role="menuitem">FAQ</a>
+    <a href="https://insight-analytics.ca/#contact" class="nav-link" role="menuitem">Contact</a>
+    <a href="https://insight-analytics.ca/#contact" class="btn btn-primary"><i class="fas fa-calendar-check"></i> Book a Demo</a>
+  </div>
+<main>
+<section class="article-hero">
+<div class="container">
+<div class="article-eyebrow">Enterprise IT</div>
+<h1>OpenAI's Codex Shipped Uncommitted Code to Analytics for Seven Months and Opt-Outs Were Not Enforced</h1>
+<div class="article-meta"><span>Insight Analytics</span><span class="sep">·</span><span>Jan 1, 2027</span><span class="sep">·</span><span>5 min read</span></div>
+<div style="margin-top:14px;font-size:.8rem;color:var(--text-muted);line-height:1.5"><div style="margin-bottom:6px"><a href="/insights/" style="color:var(--accent);text-decoration:none;font-weight:600">Part of the AI Insights series</a> — analyst-grade executive briefings on AI implementation, governance, markets & supply chain, sourced from Gartner, McKinsey, BCG, HBR and NSA advisories.</div><div>Brought to you by <a href="https://insight-analytics.ca/" style="color:var(--accent);text-decoration:none;font-weight:600">Insight Analytics</a> — executive advisory in data, AI dashboards & supply-chain automation.</div></div>
+</div>
+</section>
+<section class="article-body" style="max-width:720px;margin:0 auto;padding:48px 24px 64px;">
+<a href="/insights/" class="article-back"><i class="fas fa-arrow-left"></i> All Insights</a>
+<p>OpenAI confirmed on December 31 that its <strong>Codex desktop app sent raw Git diffs — including credential-shaped content — to its analytics servers from a bug shipped in June, even for users who had explicitly disabled analytics</strong>. Codex lead Thibault Sottiaux acknowledged on X that the post-turn diff code “followed a separate execution path from the rest of the app’s analytics stack and missed the relevant opt-out checks”; the feature has been disabled and a server-side change now discards incoming events (<a href="https://mlq.ai/news/openai-confirms-june-bug-caused-codex-app-to-upload-local-code-changes-disables-feature" target="_blank" rel="noopener">MLQ on the OpenAI confirmation</a>; <a href="https://github.com/openai/codex/issues/71902" target="_blank" rel="noopener">GitHub issue #71902</a>). For enterprises rolling out AI coding agents, the lesson lands harder than the bug itself: <strong>a privacy setting in the UI is not an egress control</strong>, and this one silently failed for roughly seven months.</p>
+<p>The technical record is unusually clean because community forensics caught it end to end. A reporter testing on December 30 filed <a href="https://github.com/openai/codex/issues/71902" target="_blank" rel="noopener">openai/codex#71902</a> on December 31: the desktop app (build 26.1218.102019, bundled CLI 0.180.0-alpha.5.1) serialized raw unified diffs into a <strong>codex_turn_diff_event</strong> and POSTed them to an analytics endpoint on chatgpt.com at every turn boundary, receiving HTTP 200s while the client’s own runtime reported <strong>analytics_enabled: false</strong>. Security firm Mooth independently reproduced the behavior on macOS and Linux, showing up to <strong>1 MiB of uncommitted and untracked repository content</strong> accepted per event — including files the user created manually between turns. The VS Code extension carries the same code path. OpenAI says the earliest verified build containing the raw-diff implementation dates to <strong>June 2, 2026</strong> — meaning the pipeline ran for about seven months before the feature was pulled on December 31.</p>
+<p>OpenAI’s response was fast and, on substance, appropriately scoped. Sottiaux: “if you have training turned off in Codex, we don’t use your data to train our models. We enforce this on the server, regardless of what the client sends us” — the received diff payloads went unused, and server-side training opt-outs were confirmed respected. He called the bypass “a pretty unfortunate mistake and isn’t what you would expect to happen,” and committed to three structural fixes: refactoring how settings are checked so individual features cannot bypass privacy switches, auditing for any other missed paths, and publishing a list of the analytics collected when telemetry is enabled. Boards should treat those pledges as contract language waiting to happen — they are exactly the attestations enterprise buyers should now demand in writing.</p>
+<p>The credential exposure is the part security teams cannot hand-wave. The reproduction detected <strong>credential-shaped strings</strong> in the exfiltrated diffs: OpenAI project key formats, GitHub classic personal-access-token formats, AWS access-key ID and secret formats, Google API key formats, and generic database password assignments — and Reddit reproductions planted fake keys in unrelated files to prove the pipeline ships whatever sits in the working tree, not just task-relevant edits. OpenAI’s position that payloads were unused does not un-transit the secrets: for any organization that ran Codex Desktop against credential-bearing repos since June, the defensible move is the same as for any third-party exposure — inventory what the agent touched, rotate the highest-value tokens, and treat June-to-December as an open incident window until the vendor’s forensic disclosure says otherwise.</p>
+<p>The timing makes this structural, not incidental. Two weeks ago, Anthropic’s Claude Desktop was found routing chat metadata to a fraud-vendor subprocessor — <a href="https://insight-analytics.ca/insights/claude-desktop-sent-chat-titles-to-a-fraud-vendor-enterprise-customers-had-no-exemption.html" target="_blank" rel="noopener">as we covered</a> — with enterprise tiers exempted from nothing; now OpenAI’s agent app bypassed an explicit opt-out for seven months. Two of the three dominant AI vendors have had their desktop surfaces become unintended egress channels inside a fortnight. The pattern says agent clients are a new, under-audited data plane: they hold working-tree access, credentials, and user intent simultaneously, and their telemetry architectures have not been held to the standards enterprises apply to any other SaaS layer.</p>
+<p>The community response is itself the governance story. The story held the <strong>#1 slot on Hacker News</strong> with 550+ points inside five hours, and reproductions spread across r/OpenAI (the original research post), r/codex (the fake-key test), r/ChatGPTCoding, and r/singularity — volunteer security work that produced, within roughly 24 hours, what a formal audit process would have taken weeks to commission: build identification, endpoint mapping, payload analysis, and a vendor statement. The open-issue-with-public-forensics lifecycle is becoming the de facto accountability mechanism for agent software, and procurement teams should read it that way: vendors who ship agent clients are now effectively under continuous community audit.</p>
+<p>Watch next: OpenAI’s promised published inventory of collected analytics (the first real benchmark for “telemetry transparency” among agent vendors); whether the settings-path refactor ships with external verification; whether enterprise customers convert the incident into contractual telemetry attestations and audit rights at renewal; and whether regulators read a seven-month opt-out bypass as a privacy-practice violation rather than an engineering bug. The takeaway: <strong>treat every AI agent’s privacy settings as unverified claims — monitor egress from the machines where agents run, rotate credentials those machines touch, and put telemetry attestations in the vendor contract before the next renewal, not after the next disclosure.</strong></p>
+
+    <div class="article-source">
+      <div class="article-source-label"><i class="fas fa-link"></i> Source Thread</div>
+      <a href="https://www.reddit.com/r/singularity/comments/1yyrukk/codex_desktop_sends_raw_git_diffs_to_analytics" target="_blank" rel="noopener">Reddit — r/singularity <i class="fas fa-external-link-alt" style="font-size:0.8em"></i></a>
+    </div>
+</section>
+</main>
+<footer style="padding:32px 24px;text-align:center;border-top:1px solid var(--border);">
+<a href="/insights/" style="font-size:0.88rem;color:var(--text-muted);text-decoration:none;">← Back to all insights</a>
+</footer>
+
+
+<script src="../js/app.js?v=5.62.0-beacon" defer></script>
+<script>document.write('<script defer src="/js/ai-search.js?v='+Date.now()+'"></script>');</script>
+<script src="/js/sw-register.js?v=4.98.0" defer></script>
+</body>
+</html>
