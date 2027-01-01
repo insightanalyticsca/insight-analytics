@@ -44,6 +44,14 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'Allow': route.methods.join(', '), 'Cache-Control': 'no-store' } });
     if (!route.methods.includes(request.method)) return new Response('Method not allowed', {status: 405, headers: { 'Allow': route.methods.join(', ') }});
     if (route.native === 'markets') return nativeMarkets(request);
+    // FX has been verified against the existing gateway. Preserve the legacy
+    // fallback on a provider failure; quote cutover requires more validation.
+    if (url.pathname === '/api/markets-proxy' && url.searchParams.get('fx') === '1' && !url.searchParams.has('symbols')) {
+      try {
+        const native = await nativeMarkets(request);
+        if (native.ok) return native;
+      } catch (error) { console.warn('Native FX unavailable:', error?.name || 'Error'); }
+    }
     const upstream = new URL(route.upstream);
     upstream.search = url.search;
     const headers = new Headers();
