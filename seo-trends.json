@@ -1,5 +1,5 @@
 {
-  "collectedAt": "2027-01-01T14:29:51.279Z",
+  "collectedAt": "2027-01-02T13:00:27.319Z",
   "seedKeywords": [
     "ai dashboard",
     "executive dashboard",
@@ -37,7 +37,7 @@
     "organizational culture",
     "change management"
   ],
-  "totalTerms": 437,
+  "totalTerms": 438,
   "trends": [
     {
       "term": "ai dashboard",
@@ -196,7 +196,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by country",
+      "term": "carbon emissions",
       "volume": 100,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -299,6 +299,12 @@
     },
     {
       "term": "iese",
+      "volume": 100,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "iran",
       "volume": 100,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -460,7 +466,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions per capita by country",
+      "term": "carbon emissions by country",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -496,7 +502,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture definition",
+      "term": "organizational culture and leadership",
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -506,12 +512,6 @@
       "volume": 90,
       "source": "google-autocomplete",
       "seed": "change management"
-    },
-    {
-      "term": "year",
-      "volume": 90,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
     },
     {
       "term": "financial",
@@ -640,7 +640,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management certification",
+      "term": "risk management jobs texas",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -676,7 +676,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions meaning",
+      "term": "carbon emissions per capita by country",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -712,7 +712,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture and leadership",
+      "term": "organizational culture theory",
       "volume": 80,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -856,7 +856,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management tarkov",
+      "term": "risk management jobs california",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -892,7 +892,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions data centers",
+      "term": "carbon emissions meaning",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -928,7 +928,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture theory",
+      "term": "organizational culture examples",
       "volume": 70,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1090,7 +1090,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management framework",
+      "term": "risk management tarkov",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1126,7 +1126,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions definition",
+      "term": "carbon emissions data centers",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1162,7 +1162,7 @@
       "seed": "ceo decision making"
     },
     {
-      "term": "organizational culture examples",
+      "term": "organizational culture meaning",
       "volume": 60,
       "source": "google-autocomplete",
       "seed": "organizational culture"
@@ -1187,12 +1187,6 @@
     },
     {
       "term": "faculty",
-      "volume": 60,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "stocks",
       "volume": 60,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1330,7 +1324,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management definition",
+      "term": "risk management certification",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1366,7 +1360,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by source",
+      "term": "carbon emissions definition",
       "volume": 50,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1426,13 +1420,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "leading",
+      "term": "year",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "companies",
+      "term": "leading",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1469,12 +1463,6 @@
     },
     {
       "term": "next",
-      "volume": 50,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "market",
       "volume": 50,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1618,7 +1606,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management salary",
+      "term": "risk management framework",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1654,7 +1642,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions calculator",
+      "term": "carbon emissions by source",
       "volume": 40,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -1714,7 +1702,19 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "companies",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "data",
+      "volume": 40,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "race",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1745,12 +1745,6 @@
     },
     {
       "term": "advantage",
-      "volume": 40,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "crisis",
       "volume": 40,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -1882,7 +1876,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management insurance",
+      "term": "risk management definition",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -1918,7 +1912,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions by year",
+      "term": "carbon emissions calculator",
       "volume": 30,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -2002,13 +1996,13 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "race",
+      "term": "trust",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "trust",
+      "term": "ahead",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2021,12 +2015,6 @@
     },
     {
       "term": "shape future",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "ahead",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2056,7 +2044,7 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "chinese",
+      "term": "strikes",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2069,6 +2057,12 @@
     },
     {
       "term": "talk",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "market",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2110,6 +2104,12 @@
       "seed": "rss-aggregate"
     },
     {
+      "term": "crisis",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
       "term": "challenges",
       "volume": 30,
       "source": "industry-rss",
@@ -2117,6 +2117,12 @@
     },
     {
       "term": "intelligence",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "energy",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2153,12 +2159,6 @@
     },
     {
       "term": "role",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "leadership",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2248,31 +2248,37 @@
       "seed": "rss-aggregate"
     },
     {
-      "term": "launches",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
-      "term": "fourth",
-      "volume": 30,
-      "source": "industry-rss",
-      "seed": "rss-aggregate"
-    },
-    {
       "term": "changing",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
-      "term": "bloomberg",
+      "term": "know",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
     },
     {
       "term": "boardroom",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "reignite",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "iran conflict",
+      "volume": 30,
+      "source": "industry-rss",
+      "seed": "rss-aggregate"
+    },
+    {
+      "term": "conflict",
       "volume": 30,
       "source": "industry-rss",
       "seed": "rss-aggregate"
@@ -2386,7 +2392,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management plan",
+      "term": "risk management salary",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2422,7 +2428,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions from ai",
+      "term": "carbon emissions by year",
       "volume": 20,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
@@ -2578,7 +2584,7 @@
       "seed": "profitability analysis"
     },
     {
-      "term": "risk management association",
+      "term": "risk management insurance",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "risk management"
@@ -2614,7 +2620,7 @@
       "seed": "sustainability strategy"
     },
     {
-      "term": "carbon emissions graph",
+      "term": "carbon emissions from ai",
       "volume": 10,
       "source": "google-autocomplete",
       "seed": "carbon emissions"
